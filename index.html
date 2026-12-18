@@ -75,6 +75,19 @@
   body.escuro nav button.ativo{background:var(--roxo-600);color:#fff}
   body.escuro .consulta-linha .linha-fina:hover, body.escuro .consulta-linha:nth-child(even) .linha-fina:hover{background:#4c3480}
   body.escuro .menu-acoes, body.escuro .menu-acoes button{background:#2e1b4d;color:var(--ink)}
+  .grafico-barras{display:flex;align-items:flex-end;gap:4px;height:220px;border-bottom:1px solid var(--roxo-200);padding:0 2px}
+  .grafico-mes{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%}
+  .grafico-barra{width:38%;max-width:26px;border-radius:5px 5px 0 0;cursor:pointer;min-height:2px;transition:filter .15s ease}
+  .grafico-barra:hover{filter:brightness(1.2)}
+  .grafico-rotulos{display:flex;gap:4px;padding:4px 2px 0}
+  .grafico-rotulos span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+  .saldo-mes{border:1px solid #bfe6d2;background:#f2fbf6;border-radius:9px;padding:6px 8px}
+  .saldo-mes.negativo{border-color:#f3c2c2;background:#fdf3f3}
+  .saldo-mes .mes{font-size:11px;font-weight:700;color:var(--muted)}
+  .saldo-mes .valor{font-size:12.5px;font-weight:800;color:#1d7a4c}
+  .saldo-mes.negativo .valor{color:#b3261e}
+  body.escuro .saldo-mes{background:#1d3a2a;border-color:#2e6b4a}
+  body.escuro .saldo-mes.negativo{background:#3d1d24;border-color:#7a2e3a}
 </style>
 </head>
 <body>
@@ -151,8 +164,17 @@
         <div class="kpis" id="dash-kpis" style="margin-top:10px"></div>
       </div>
       <div class="card">
-        <h2>Receitas x despesas — últimos 6 meses</h2>
-        <div id="dash-6meses"></div>
+        <h2>📈 Evolução Anual (Receitas x Despesas)</h2>
+        <p class="muted" style="margin:2px 0 8px">Comparativo mensal ao longo do ano · Clique em uma barra para detalhar o mês</p>
+        <div style="text-align:center;font-size:12px;margin-bottom:6px">
+          <span style="color:#2e9e6b">■</span> Receitas &nbsp; <span style="color:#e5484d">■</span> Despesas
+        </div>
+        <div id="dash-evolucao"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:12px">
+          <strong style="font-size:12px;letter-spacing:.4px">⚖️ SALDO LÍQUIDO MENSAL (RECEITAS − DESPESAS)</strong>
+          <strong id="dash-acumulado" style="font-size:13px"></strong>
+        </div>
+        <div id="dash-saldos" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:6px;margin-top:8px"></div>
       </div>
       <div class="card">
         <h2>Despesas do mês por categoria</h2>
@@ -818,7 +840,7 @@ function kpisHtml(rec, des, pendente) {
     <div class="kpi"><div class="rotulo">Receitas do mês</div><div class="numero" style="color:#2e7d4f">${brl(rec)}</div></div>
     <div class="kpi"><div class="rotulo">Despesas do mês</div><div class="numero" style="color:#b3261e">${brl(des)}</div></div>
     <div class="kpi"><div class="rotulo">Saldo do mês</div><div class="numero" style="color:${saldo >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldo)}</div></div>
-    <div class="kpi"><div class="rotulo">Pendente</div><div class="numero">${brl(pendente)}</div></div>`;
+`;
 }
 
 function barrasHtml(itens, cor, semPercentual) {
@@ -873,6 +895,28 @@ function renderInicio() {
       l => l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria"));
 }
 
+function detalharMes(ano, mes, tipo) {
+  const lista = resumoCache
+    .filter(l => noMes(l, ano, mes) && l.tipo === tipo)
+    .sort((a,b) => (a.data || "").localeCompare(b.data || ""));
+  const total = soma(lista, () => true);
+  const conteudo = document.createElement("div");
+  conteudo.innerHTML = `
+    <p style="text-align:center;margin:8px 0"><strong>${lista.length} lanç.</strong> ·
+      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${tipo === "receita" ? "+" : "−"} ${brl(total)}</strong></p>` +
+    (lista.length ? lista.map(l => `
+      <div class="linha-fina" title="${esc(l.descricao)}">
+        <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
+        <span class="desc">${esc(l.descricao)}</span>
+        <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
+        <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
+        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⏳"}</span>
+        <span class="valor" style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(l.valor)}</span>
+      </div>`).join("")
+    : `<p class="muted">Nenhum lançamento nesse mês.</p>`);
+  abrirModal(`${tipo === "receita" ? "Receitas" : "Despesas"} de ${MESES[mes - 1]}/${ano}`, conteudo);
+}
+
 function renderDashboard() {
   if (!$("d-ano").options.length) {
     const anoAtual = new Date().getFullYear();
@@ -887,22 +931,35 @@ function renderDashboard() {
     soma(doMes, l => l.tipo === "receita"),
     soma(doMes, l => l.tipo === "despesa"),
     soma(doMes.filter(l => !l.pago), l => l.tipo === "despesa"));
-  // últimos 6 meses até o mês selecionado
-  const meses = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(ano, mes - 1 - i, 1);
-    const lista = resumoCache.filter(l => noMes(l, d.getFullYear(), d.getMonth() + 1));
-    meses.push({ rotulo: `${MESES[d.getMonth()].slice(0,3)}/${String(d.getFullYear()).slice(2)}`,
-      rec: soma(lista, l => l.tipo === "receita"), des: soma(lista, l => l.tipo === "despesa") });
-  }
-  const maior = Math.max(...meses.flatMap(m => [m.rec, m.des]), 1);
-  $("dash-6meses").innerHTML = meses.map(m => `
-    <div class="barra-linha"><span class="nome" style="flex-basis:64px">${esc(m.rotulo)}</span>
-      <span class="barra-trilho"><span class="barra" style="display:block;width:${m.rec / maior * 100}%;background:#2e7d4f"></span></span>
-      <span class="valor" style="color:#2e7d4f">+ ${brl(m.rec)}</span></div>
-    <div class="barra-linha"><span class="nome" style="flex-basis:64px"></span>
-      <span class="barra-trilho"><span class="barra" style="display:block;width:${m.des / maior * 100}%;background:#b3261e"></span></span>
-      <span class="valor" style="color:#b3261e">− ${brl(m.des)}</span></div>`).join("");
+  // Evolução anual: 12 meses do ano selecionado
+  const mesesAbrev = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  const anoDados = mesesAbrev.map((rotulo, i) => {
+    const lista = resumoCache.filter(l => noMes(l, ano, i + 1));
+    return { rotulo, mes: i + 1,
+      rec: soma(lista, l => l.tipo === "receita"),
+      des: soma(lista, l => l.tipo === "despesa") };
+  });
+  const maiorAno = Math.max(...anoDados.flatMap(m => [m.rec, m.des]), 1);
+  $("dash-evolucao").innerHTML =
+    `<div class="grafico-barras">` + anoDados.map(m => `
+      <div class="grafico-mes">
+        <div class="grafico-barra" data-mes="${m.mes}" data-tipo="receita" title="Receitas de ${m.rotulo}/${ano}: ${brl(m.rec)}"
+             style="height:${Math.max(1, m.rec / maiorAno * 100)}%;background:#2e9e6b"></div>
+        <div class="grafico-barra" data-mes="${m.mes}" data-tipo="despesa" title="Despesas de ${m.rotulo}/${ano}: ${brl(m.des)}"
+             style="height:${Math.max(1, m.des / maiorAno * 100)}%;background:#e5484d"></div>
+      </div>`).join("") + `</div>
+     <div class="grafico-rotulos">${anoDados.map(m => `<span>${m.rotulo}</span>`).join("")}</div>`;
+  document.querySelectorAll(".grafico-barra").forEach(barra =>
+    barra.addEventListener("click", () => detalharMes(ano, Number(barra.dataset.mes), barra.dataset.tipo)));
+  const acumulado = anoDados.reduce((a, m) => a + m.rec - m.des, 0);
+  $("dash-acumulado").innerHTML =
+    `Acumulado no Ano: <span style="color:${acumulado >= 0 ? "#1d7a4c" : "#b3261e"}">${brl(acumulado)}</span>`;
+  $("dash-saldos").innerHTML = anoDados.map(m => {
+    const saldo = m.rec - m.des;
+    return `<div class="saldo-mes ${saldo < 0 ? "negativo" : ""}">
+      <div class="mes">${m.rotulo.toUpperCase()}</div>
+      <div class="valor">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div></div>`;
+  }).join("");
   $("dash-categorias").innerHTML = barrasHtml(
     agrupar(doMes.filter(l => l.tipo === "despesa"),
       l => l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria"));
