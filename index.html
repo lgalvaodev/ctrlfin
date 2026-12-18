@@ -106,6 +106,15 @@
     .kpis{grid-template-columns:1fr 1fr}
     .kpis .kpi:nth-child(3){grid-column:1 / -1;text-align:center}
   }
+  .matriz{border-collapse:collapse;width:100%;font-size:12px;min-width:760px}
+  .matriz th,.matriz td{padding:5px 7px;border-bottom:1px solid var(--roxo-100);text-align:right;white-space:nowrap}
+  .matriz th{color:var(--muted);font-size:11px;text-transform:uppercase;cursor:pointer;user-select:none}
+  .matriz th:first-child,.matriz td:first-child{text-align:left;position:sticky;left:0;background:#fff;font-weight:600}
+  .matriz tr.total td{font-weight:800}
+  .matriz td.clicavel{cursor:pointer}
+  .matriz td.clicavel:hover{background:var(--roxo-100)}
+  body.escuro .matriz th:first-child, body.escuro .matriz td:first-child{background:#241536}
+  @media(max-width:640px){.matriz{font-size:11px;min-width:680px}}
 </style>
 </head>
 <body>
@@ -121,7 +130,7 @@
     <form id="form-login">
       <label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required>
       <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
-      <button id="btn-entrar" type="submit" style="width:100%">Entrar no CTRL+FIN</button>
+      <button id="btn-entrar" type="submit" style="width:100%">Entrar</button>
       <p style="text-align:center;margin:10px 0 0">
         <a href="#" id="link-esqueci">Esqueci minha senha</a></p>
       <div id="erro-login" class="erro oculto"></div>
@@ -257,8 +266,21 @@
         </div>
       </div>
       <div id="subaba-matriz" class="oculto">
-        <div class="card"><h2>Matriz</h2>
-        <p class="muted">Em construção — aguardando as informações do Leonardo.</p></div>
+        <div class="card">
+          <h2>🧮 Matriz Anual Consolidada</h2>
+          <p class="muted" style="margin:2px 0 8px">Clique em qualquer cabeçalho (nome, mês ou total) para ordenar · Clique nos valores para detalhar</p>
+          <div class="grade2">
+            <div><label>Exibir por</label><select id="matriz-exibir">
+              <option value="categoria">Categoria</option>
+              <option value="descricao">Descrição</option>
+              <option value="tag">Tag</option></select></div>
+            <div><label>Tipo</label><select id="matriz-tipo">
+              <option value="">Receitas e Despesas</option>
+              <option value="receita">Só Receitas</option>
+              <option value="despesa">Só Despesas</option></select></div>
+          </div>
+          <div id="dash-matriz" style="overflow-x:auto;margin-top:10px"></div>
+        </div>
       </div>
     </div>
     <div id="pagina-config">
@@ -1124,6 +1146,82 @@ function renderItem(ano) {
     }));
 }
 
+let matrizOrdem = { campo: "total", crescente: false };
+function renderMatriz(ano) {
+  const exibir = $("matriz-exibir").value;
+  const tipo = $("matriz-tipo").value;
+  const chaveDe = l => exibir === "categoria"
+      ? (l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria")
+    : exibir === "descricao" ? l.descricao
+    : null;
+  const linhas = new Map();
+  const garantir = nome => {
+    if (!linhas.has(nome)) linhas.set(nome, { nome, meses: Array(12).fill(0), itens: Array.from({length:12}, () => []) });
+    return linhas.get(nome);
+  };
+  resumoCache.filter(l => (l.data || "").slice(0,4) === String(ano) && (!tipo || l.tipo === tipo))
+    .forEach(l => {
+      const mes = Number(l.data.slice(5,7)) - 1;
+      const sinal = l.tipo === "receita" ? 1 : -1;
+      const nomes = exibir === "tag"
+        ? (l.tags && l.tags.length ? l.tags : ["Sem tag"])
+        : [chaveDe(l)];
+      nomes.forEach(nome => {
+        const linha = garantir(nome);
+        linha.meses[mes] += sinal * Number(l.valor || 0);
+        linha.itens[mes].push(l);
+      });
+    });
+  let dados = [...linhas.values()].map(l => ({ ...l, total: l.meses.reduce((a,v) => a + v, 0) }));
+  const { campo, crescente } = matrizOrdem;
+  dados.sort((a,b) => {
+    const va = campo === "nome" ? a.nome : campo === "total" ? Math.abs(a.total) : Math.abs(a.meses[campo]);
+    const vb = campo === "nome" ? b.nome : campo === "total" ? Math.abs(b.total) : Math.abs(b.meses[campo]);
+    const cmp = typeof va === "string" ? va.localeCompare(vb) : va - vb;
+    return crescente ? cmp : -cmp;
+  });
+  const mesesAbrev = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  const totaisMes = mesesAbrev.map((_, i) => dados.reduce((a,l) => a + l.meses[i], 0));
+  const totalGeral = totaisMes.reduce((a,v) => a + v, 0);
+  const celula = v => v === 0 ? `<span class="muted">–</span>`
+    : `<span style="color:${v > 0 ? "var(--ink)" : "#b3261e"}">${v < 0 ? "" : ""}${brl(Math.abs(v))}</span>`;
+  const rotulo = exibir === "categoria" ? "Categoria" : exibir === "descricao" ? "Descrição" : "Tag";
+  $("dash-matriz").innerHTML = dados.length ? `
+    <table class="matriz">
+      <thead><tr>
+        <th data-campo="nome">${rotulo}</th>
+        ${mesesAbrev.map((m,i) => `<th data-campo="${i}">${m}</th>`).join("")}
+        <th data-campo="total">Total</th>
+      </tr></thead>
+      <tbody>
+        <tr class="total"><td>Total</td>
+          ${totaisMes.map(v => `<td>${celula(v)}</td>`).join("")}
+          <td>${celula(totalGeral)}</td></tr>
+        ${dados.map(l => `<tr>
+          <td title="${esc(l.nome)}">${esc(l.nome)}</td>
+          ${l.meses.map((v,i) => v === 0 ? `<td>${celula(0)}</td>`
+            : `<td class="clicavel" data-nome="${esc(l.nome)}" data-mes="${i}">${celula(v)}</td>`).join("")}
+          <td><strong>${celula(l.total)}</strong></td></tr>`).join("")}
+      </tbody>
+    </table>`
+    : `<p class="muted">Sem lançamentos no ano selecionado.</p>`;
+  document.querySelectorAll(".matriz th").forEach(th =>
+    th.addEventListener("click", () => {
+      const campoNovo = th.dataset.campo === "nome" || th.dataset.campo === "total"
+        ? th.dataset.campo : Number(th.dataset.campo);
+      if (matrizOrdem.campo === campoNovo) matrizOrdem.crescente = !matrizOrdem.crescente;
+      else matrizOrdem = { campo: campoNovo, crescente: campoNovo === "nome" };
+      renderMatriz(ano);
+    }));
+  document.querySelectorAll(".matriz td.clicavel").forEach(td =>
+    td.addEventListener("click", () => {
+      const linha = dados.find(l => l.nome === td.dataset.nome);
+      const mes = Number(td.dataset.mes);
+      detalharLista(`${linha.nome} · ${MESES[mes]}/${ano}`, linha.itens[mes],
+        tipo || (linha.meses[mes] >= 0 ? "receita" : "despesa"));
+    }));
+}
+
 function renderDashboard() {
   if (!$("d-ano").options.length) {
     const anoAtual = new Date().getFullYear();
@@ -1163,6 +1261,7 @@ function renderDashboard() {
       <div class="valor saldo-completo" style="font-size:8.5px;font-weight:400;white-space:nowrap">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div></div>`;
   }).join("");
   renderItem(ano);
+  renderMatriz(ano);
   const despesasPeriodo = doMes.filter(l => l.tipo === "despesa");
   const nomeCategoria = l => l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria";
   $("dash-categorias").innerHTML = graficoHorizontal(
@@ -1192,6 +1291,8 @@ function renderDashboard() {
 $("d-mes-num").addEventListener("change", renderDashboard);
 $("item-tipo").addEventListener("change", () => { $("item-categoria").value = ""; renderDashboard(); });
 $("item-categoria").addEventListener("change", renderDashboard);
+$("matriz-exibir").addEventListener("change", renderDashboard);
+$("matriz-tipo").addEventListener("change", renderDashboard);
 $("d-ano").addEventListener("change", renderDashboard);
 
 async function carregarResumo() {
