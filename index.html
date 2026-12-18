@@ -119,6 +119,8 @@
           <label>Cartão (se foi no cartão)</label><select name="cartao_id" id="lanc-cartao"></select>
           <label><input type="checkbox" name="pago" checked style="width:auto"> Já pago/recebido</label>
           <label><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (repete todo mês)</label>
+          <label>Tags (pode marcar mais de uma)</label>
+          <div id="lanc-tags"></div>
           <label>Observações</label><textarea name="observacoes"></textarea>
           <button type="submit">Salvar lançamento</button> <span class="muted msg"></span>
         </form>
@@ -241,6 +243,14 @@ ligar("form-cartao", "cartoes", d => {
 ligar("form-categoria", "categorias");
 
 
+
+const TAGS = ["Extra", "Variável", "Fixa", "Casa"];
+const htmlTags = (classe, indice) => TAGS.map(t =>
+  `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
+     <input type="checkbox" class="${classe}" data-indice="${indice ?? ""}" value="${t}" style="width:auto"> ${t}
+   </label>`).join("");
+$("lanc-tags").innerHTML = htmlTags("lanc-tag");
+
 let contasCache = [], cartoesCache = [], categoriasCache = [];
 const nomeDe = (lista, id) => (lista.find(x => x.id === id) || {}).nome || "";
 
@@ -260,7 +270,8 @@ async function carregarLancamentos() {
         ${l.categoria_id ? " · " + esc(nomeDe(categoriasCache, l.categoria_id)) : ""}
         ${l.conta_id ? " · " + esc(nomeDe(contasCache, l.conta_id)) : ""}
         ${l.cartao_id ? " · 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}
-        ${l.pago ? "" : " · ⏳ pendente"}${l.recorrente ? " · 🔁 recorrente" : ""}</div>
+        ${l.pago ? "" : " · ⏳ pendente"}${l.recorrente ? " · 🔁 recorrente" : ""}
+        ${(l.tags && l.tags.length) ? " · 🏷️ " + l.tags.map(esc).join(", ") : ""}</div>
       </div>`).join("")
     : `<p class="muted">Nenhum lançamento ainda.</p>`;
 }
@@ -272,6 +283,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   dados.recorrente = ev.target.elements.recorrente.checked;
   dados.valor = Number(dados.valor);
   ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
+  dados.tags = [...document.querySelectorAll(".lanc-tag")].filter(c => c.checked).map(c => c.value);
   dados.criado_por = perfil?.id;
   const { error } = await db.from("lancamentos").insert([dados]);
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Lançamento salvo ✓";
@@ -351,7 +363,14 @@ $("btn-previa").addEventListener("click", async () => {
         <input type="checkbox" class="imp-selecionado" data-indice="${i}" checked style="width:auto">
         <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
         ${esc(l.descricao)} <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span>
-        </label></div>`).join("")
+        </label>
+        <label style="margin-top:8px">Categoria</label>
+        <select class="imp-categoria" data-indice="${i}">
+          <option value="">Sem categoria</option>
+          ${categoriasCache.filter(c => c.tipo === l.tipo).map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
+        </select>
+        <div style="margin-top:6px"><span class="muted">Tags:</span> ${htmlTags("imp-tag", i)}</div>
+        </div>`).join("")
     : `<p class="muted">Não encontrei lançamentos nesse arquivo. Confira se é um extrato OFX ou CSV do banco.</p>`;
   mostrar("btn-importar", importacaoPendente.length > 0);
   $("imp-msg").textContent = "";
@@ -362,7 +381,15 @@ $("btn-previa").addEventListener("click", async () => {
 });
 $("btn-importar").addEventListener("click", async () => {
   const selecionados = [...document.querySelectorAll(".imp-selecionado")]
-    .filter(c => c.checked).map(c => importacaoPendente[Number(c.dataset.indice)]);
+    .filter(c => c.checked).map(c => {
+      const i = Number(c.dataset.indice);
+      const item = { ...importacaoPendente[i] };
+      const sel = document.querySelector(`.imp-categoria[data-indice="${i}"]`);
+      item.categoria_id = sel && sel.value ? sel.value : null;
+      item.tags = [...document.querySelectorAll(`.imp-tag[data-indice="${i}"]`)]
+        .filter(t => t.checked).map(t => t.value);
+      return item;
+    });
   if (!selecionados.length) { $("imp-msg").textContent = "Nenhum lançamento selecionado para importar."; return; }
   $("btn-importar").disabled = true;
   const { data, error } = await db.from("lancamentos")
