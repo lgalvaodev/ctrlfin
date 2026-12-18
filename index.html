@@ -135,7 +135,7 @@
   </nav>
   <main>
     <div class="card topo">
-      <div><strong id="quem"></strong><div id="papel" class="muted"></div></div>
+      <div><strong id="quem"></strong></div>
       <button id="btn-sair" class="secundario" type="button">Sair</button>
     </div>
 
@@ -461,7 +461,6 @@ async function carregar() {
   const { data: p } = await db.from("perfis").select("*").eq("id", session.user.id).single();
   perfil = p;
   $("quem").textContent = p ? "Olá, " + p.nome : session.user.email;
-  $("papel").textContent = p ? (p.papel === "administrador" ? "Administrador" : "Usuário") : "Perfil ainda não liberado";
   let paginaSalva = "inicio";
   try { paginaSalva = localStorage.getItem("ctrlfin-pagina") || "inicio"; } catch (e) {}
   abrirPagina(paginaSalva);
