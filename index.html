@@ -103,8 +103,16 @@
           <button type="submit">Adicionar categoria</button> <span class="muted msg"></span>
         </form>
       </div>
-    </div>
 
+      <div class="card">
+        <h2>🏷️ Tags</h2><div id="lista-tags"></div>
+        <h3>Adicionar tag</h3>
+        <form id="form-tag">
+          <label>Nome *</label><input name="nome" required placeholder="Ex.: Extra, Variável, Fixa, Casa">
+          <button type="submit">Adicionar tag</button> <span class="muted msg"></span>
+        </form>
+      </div>
+    </div>
     <div id="pagina-lancamentos" class="oculto">
       <div class="card">
         <h2>✏️ Novo lançamento</h2>
@@ -187,11 +195,38 @@ document.querySelectorAll("#menu button").forEach(btn => btn.addEventListener("c
 }));
 
 async function carregarConfig() {
-  const [contas, cartoes, categorias] = await Promise.all([
+  const [contas, cartoes, categorias, tags] = await Promise.all([
     db.from("contas").select("*").eq("ativo", true).order("nome"),
     db.from("cartoes").select("*").eq("ativo", true).order("nome"),
     db.from("categorias").select("*").eq("ativo", true).order("tipo").order("nome"),
+    db.from("tags").select("*").eq("ativo", true).order("nome"),
   ]);
+  if (!tags.error && tags.data.length) { TAGS = tags.data.map(t => t.nome); renderTagsLancamento(); }
+  $("lista-tags").innerHTML = tags.error
+    ? `<p class="muted">Rode o script de tags no Supabase para ativar o cadastro de tags.</p>`
+    : tags.data.length ? tags.data.map(t => `
+      <form class="item tag-item" data-id="${esc(t.id)}">
+        <label>Nome da tag</label><input name="nome" value="${esc(t.nome)}" required>
+        <button type="submit">Salvar</button>
+        <button type="button" class="secundario btn-excluir-tag">Excluir</button>
+        <span class="muted msg"></span>
+      </form>`).join("")
+    : `<p class="muted">Nenhuma tag cadastrada ainda.</p>`;
+  document.querySelectorAll("form.tag-item").forEach(form => {
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const { error } = await db.from("tags")
+        .update({ nome: form.elements.nome.value.trim() }).eq("id", form.dataset.id);
+      form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
+      if (!error) carregarConfig();
+    });
+    form.querySelector(".btn-excluir-tag").addEventListener("click", async () => {
+      if (!confirm("Excluir esta tag? Os lançamentos já marcados com ela mantêm o nome.")) return;
+      const { error } = await db.from("tags").delete().eq("id", form.dataset.id);
+      if (error) form.querySelector(".msg").textContent = "Erro: " + error.message;
+      else carregarConfig();
+    });
+  });
   $("lista-contas").innerHTML = contas.error ? `<p class="muted">${esc(contas.error.message)}</p>`
     : contas.data.length ? contas.data.map(c => `<div class="item"><strong>${esc(c.nome)}</strong> <span class="selo">${esc(c.tipo)}</span><div class="muted">Saldo inicial: ${brl(c.saldo_inicial)}</div></div>`).join("")
     : `<p class="muted">Nenhuma conta cadastrada ainda.</p>`;
@@ -241,15 +276,17 @@ ligar("form-cartao", "cartoes", d => {
   return d;
 });
 ligar("form-categoria", "categorias");
+ligar("form-tag", "tags");
 
 
 
-const TAGS = ["Extra", "Variável", "Fixa", "Casa"];
+let TAGS = ["Extra", "Variável", "Fixa", "Casa"];
 const htmlTags = (classe, indice) => TAGS.map(t =>
   `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
      <input type="checkbox" class="${classe}" data-indice="${indice ?? ""}" value="${t}" style="width:auto"> ${t}
    </label>`).join("");
-$("lanc-tags").innerHTML = htmlTags("lanc-tag");
+function renderTagsLancamento() { $("lanc-tags").innerHTML = htmlTags("lanc-tag"); }
+renderTagsLancamento();
 
 let contasCache = [], cartoesCache = [], categoriasCache = [];
 const nomeDe = (lista, id) => (lista.find(x => x.id === id) || {}).nome || "";
