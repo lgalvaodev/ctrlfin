@@ -113,13 +113,43 @@
 
 <section id="login-wrap"><main>
   <div class="card">
-    <h2>Entrar</h2>
-    <p class="muted">Acesso somente para usuários convidados.</p>
+    <div style="display:flex;gap:6px">
+      <button type="button" id="aba-entrar" style="flex:1;margin:0">Entrar</button>
+      <button type="button" id="aba-cadastrar" class="secundario" style="flex:1;margin:0">Criar conta</button>
+    </div>
+
     <form id="form-login">
       <label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required>
       <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
-      <button id="btn-entrar" type="submit">Entrar no CTRL+FIN</button>
+      <button id="btn-entrar" type="submit" style="width:100%">Entrar no CTRL+FIN</button>
+      <p style="text-align:center;margin:10px 0 0">
+        <a href="#" id="link-esqueci">Esqueci minha senha</a></p>
       <div id="erro-login" class="erro oculto"></div>
+    </form>
+
+    <form id="form-cadastro" class="oculto">
+      <label for="cad-nome">Seu nome</label><input id="cad-nome" autocomplete="name" required>
+      <label for="cad-email">E-mail</label><input id="cad-email" type="email" autocomplete="email" required>
+      <label for="cad-senha">Senha (mínimo 8 caracteres)</label>
+      <input id="cad-senha" type="password" autocomplete="new-password" minlength="8" required>
+      <button type="submit" style="width:100%">Criar minha conta</button>
+      <p class="muted">Você receberá um e-mail para confirmar o cadastro antes do primeiro acesso.</p>
+      <div id="msg-cadastro" class="erro oculto"></div>
+    </form>
+
+    <form id="form-recuperar" class="oculto">
+      <p class="muted">Informe seu e-mail e enviaremos um link para você criar uma nova senha.</p>
+      <label for="rec-email">E-mail</label><input id="rec-email" type="email" autocomplete="email" required>
+      <button type="submit" style="width:100%">Enviar link de recuperação</button>
+      <div id="msg-recuperar" class="erro oculto"></div>
+    </form>
+
+    <form id="form-nova-senha" class="oculto">
+      <p class="muted">Crie sua nova senha:</p>
+      <label for="nova-senha">Nova senha (mínimo 8 caracteres)</label>
+      <input id="nova-senha" type="password" autocomplete="new-password" minlength="8" required>
+      <button type="submit" style="width:100%">Salvar nova senha</button>
+      <div id="msg-nova-senha" class="erro oculto"></div>
     </form>
   </div>
 </main></section>
@@ -458,7 +488,14 @@ async function carregar() {
   const { data: { session } } = await db.auth.getSession();
   mostrar("login-wrap", !session); mostrar("app", !!session);
   if (!session) return;
-  const { data: p } = await db.from("perfis").select("*").eq("id", session.user.id).single();
+  let { data: p } = await db.from("perfis").select("*").eq("id", session.user.id).maybeSingle();
+  if (!p) {
+    const nome = session.user.user_metadata?.nome || session.user.email.split("@")[0];
+    const { data: novo } = await db.from("perfis")
+      .insert([{ id: session.user.id, nome, email: session.user.email, papel: "usuario" }])
+      .select().single();
+    p = novo;
+  }
   perfil = p;
   $("quem").textContent = p ? "Olá, " + p.nome : session.user.email;
   let paginaSalva = "inicio";
@@ -466,6 +503,60 @@ async function carregar() {
   abrirPagina(paginaSalva);
   carregarConfig();
 }
+
+const mostrarAuth = qual => {
+  ["form-login", "form-cadastro", "form-recuperar", "form-nova-senha"].forEach(id =>
+    mostrar(id, id === qual));
+  $("aba-entrar").classList.toggle("secundario", qual !== "form-login");
+  $("aba-cadastrar").classList.toggle("secundario", qual !== "form-cadastro");
+};
+$("aba-entrar").addEventListener("click", () => mostrarAuth("form-login"));
+$("aba-cadastrar").addEventListener("click", () => mostrarAuth("form-cadastro"));
+$("link-esqueci").addEventListener("click", ev => { ev.preventDefault(); mostrarAuth("form-recuperar"); });
+
+$("form-cadastro").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const { error } = await db.auth.signUp({
+    email: $("cad-email").value.trim(),
+    password: $("cad-senha").value,
+    options: { data: { nome: $("cad-nome").value.trim() },
+               emailRedirectTo: location.origin + location.pathname },
+  });
+  const msg = $("msg-cadastro");
+  msg.textContent = error
+    ? "Não foi possível cadastrar: " + error.message
+    : "Conta criada! Enviamos um e-mail de confirmação para você. Clique no link do e-mail e depois entre aqui. 📩";
+  msg.style.background = error ? "" : "#e6f4ea";
+  mostrar("msg-cadastro", true);
+});
+
+$("form-recuperar").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const { error } = await db.auth.resetPasswordForEmail($("rec-email").value.trim(), {
+    redirectTo: location.origin + location.pathname,
+  });
+  const msg = $("msg-recuperar");
+  msg.textContent = error
+    ? "Não foi possível enviar: " + error.message
+    : "Se esse e-mail tiver conta, você receberá um link para criar uma nova senha. 📩";
+  msg.style.background = error ? "" : "#e6f4ea";
+  mostrar("msg-recuperar", true);
+});
+
+$("form-nova-senha").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const { error } = await db.auth.updateUser({ password: $("nova-senha").value });
+  const msg = $("msg-nova-senha");
+  if (error) {
+    msg.textContent = "Não foi possível salvar: " + error.message;
+    mostrar("msg-nova-senha", true);
+  } else {
+    history.replaceState(null, "", location.pathname);
+    carregar();
+  }
+});
+
+if (location.hash.includes("type=recovery")) mostrarAuth("form-nova-senha");
 
 $("form-login").addEventListener("submit", async ev => {
   ev.preventDefault(); mostrar("erro-login", false); $("btn-entrar").disabled = true;
