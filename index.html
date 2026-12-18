@@ -104,6 +104,40 @@
         </form>
       </div>
     </div>
+
+    <div id="pagina-lancamentos" class="oculto">
+      <div class="card">
+        <h2>✏️ Novo lançamento</h2>
+        <form id="form-lancamento">
+          <label>Tipo *</label><select name="tipo" id="lanc-tipo">
+            <option value="despesa">Despesa</option><option value="receita">Receita</option></select>
+          <label>Descrição *</label><input name="descricao" required placeholder="Ex.: Mercado, Salário, Conta de luz">
+          <label>Valor (R$) *</label><input name="valor" type="number" step="0.01" min="0.01" required>
+          <label>Data *</label><input name="data" type="date" required value="">
+          <label>Categoria</label><select name="categoria_id" id="lanc-categoria"></select>
+          <label>Conta</label><select name="conta_id" id="lanc-conta"></select>
+          <label>Cartão (se foi no cartão)</label><select name="cartao_id" id="lanc-cartao"></select>
+          <label><input type="checkbox" name="pago" checked style="width:auto"> Já pago/recebido</label>
+          <label><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (repete todo mês)</label>
+          <label>Observações</label><textarea name="observacoes"></textarea>
+          <button type="submit">Salvar lançamento</button> <span class="muted msg"></span>
+        </form>
+      </div>
+      <div class="card">
+        <h2>🏦 Importar arquivo bancário (OFX ou CSV)</h2>
+        <p class="muted">Escolha a conta, envie o extrato do banco e confira a prévia antes de importar. Lançamentos repetidos são ignorados.</p>
+        <label>Conta de destino</label><select id="imp-conta"></select>
+        <label>Arquivo OFX ou CSV</label><input id="imp-arquivo" type="file" accept=".ofx,.csv,.txt">
+        <button type="button" id="btn-previa">Ver prévia da importação</button>
+        <div id="imp-previa"></div>
+        <button type="button" id="btn-importar" class="oculto">Confirmar importação</button>
+        <span class="muted" id="imp-msg"></span>
+      </div>
+      <div class="card">
+        <h2>Últimos lançamentos</h2>
+        <div id="lista-lancamentos"></div>
+      </div>
+    </div>
     <div id="erro-app" class="erro oculto"></div>
   </main>
 </section>
@@ -123,8 +157,10 @@ document.querySelectorAll("#menu button").forEach(btn => btn.addEventListener("c
   document.querySelectorAll("#menu button").forEach(b => b.classList.toggle("ativo", b === btn));
   const pagina = btn.dataset.pagina;
   mostrar("pagina-config", pagina === "config");
-  mostrar("pagina-em-breve", pagina !== "config");
-  if (pagina !== "config") $("em-breve-titulo").textContent = btn.textContent;
+  mostrar("pagina-lancamentos", pagina === "lancamentos");
+  const breve = pagina !== "config" && pagina !== "lancamentos";
+  mostrar("pagina-em-breve", breve);
+  if (breve) $("em-breve-titulo").textContent = btn.textContent;
 }));
 
 async function carregarConfig() {
@@ -139,6 +175,8 @@ async function carregarConfig() {
   $("lista-cartoes").innerHTML = cartoes.error ? `<p class="muted">${esc(cartoes.error.message)}</p>`
     : cartoes.data.length ? cartoes.data.map(c => `<div class="item"><strong>${esc(c.nome)}</strong> ${esc(c.bandeira || "")}<div class="muted">${c.limite ? "Limite: " + brl(c.limite) + " · " : ""}${c.dia_fechamento ? "Fecha dia " + c.dia_fechamento + " · " : ""}${c.dia_vencimento ? "Vence dia " + c.dia_vencimento : ""}</div></div>`).join("")
     : `<p class="muted">Nenhum cartão cadastrado ainda.</p>`;
+  contasCache = contas.data || []; cartoesCache = cartoes.data || []; categoriasCache = categorias.data || [];
+  carregarLancamentos();
   $("lista-categorias").innerHTML = categorias.error ? `<p class="muted">${esc(categorias.error.message)}</p>`
     : categorias.data.length ? categorias.data.map(c => `<div class="item"><strong>${esc(c.nome)}</strong> <span class="selo">${esc(c.tipo)}</span></div>`).join("")
     : `<p class="muted">Nenhuma categoria cadastrada ainda.</p>`;
@@ -180,6 +218,115 @@ ligar("form-cartao", "cartoes", d => {
   return d;
 });
 ligar("form-categoria", "categorias");
+
+
+let contasCache = [], cartoesCache = [], categoriasCache = [];
+const nomeDe = (lista, id) => (lista.find(x => x.id === id) || {}).nome || "";
+
+async function carregarLancamentos() {
+  const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
+  $("lanc-categoria").innerHTML = op(categoriasCache, "Sem categoria");
+  $("lanc-conta").innerHTML = op(contasCache, "Sem conta");
+  $("lanc-cartao").innerHTML = op(cartoesCache, "Sem cartão");
+  $("imp-conta").innerHTML = op(contasCache, "Selecione a conta");
+  const { data, error } = await db.from("lancamentos").select("*").order("data", {ascending:false}).order("criado_em", {ascending:false}).limit(30);
+  $("lista-lancamentos").innerHTML = error
+    ? `<p class="muted">Rode o script da Fase 2 no Supabase para ativar os lançamentos.</p>`
+    : data.length ? data.map(l => `<div class="item">
+        <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
+        ${esc(l.descricao)} <span class="selo">${esc(l.tipo)}</span>
+        <div class="muted">${esc((l.data || "").split("-").reverse().join("/"))}
+        ${l.categoria_id ? " · " + esc(nomeDe(categoriasCache, l.categoria_id)) : ""}
+        ${l.conta_id ? " · " + esc(nomeDe(contasCache, l.conta_id)) : ""}
+        ${l.cartao_id ? " · 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}
+        ${l.pago ? "" : " · ⏳ pendente"}${l.recorrente ? " · 🔁 recorrente" : ""}</div>
+      </div>`).join("")
+    : `<p class="muted">Nenhum lançamento ainda.</p>`;
+}
+
+$("form-lancamento").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const dados = Object.fromEntries(new FormData(ev.target).entries());
+  dados.pago = ev.target.elements.pago.checked;
+  dados.recorrente = ev.target.elements.recorrente.checked;
+  dados.valor = Number(dados.valor);
+  ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
+  dados.criado_por = perfil?.id;
+  const { error } = await db.from("lancamentos").insert([dados]);
+  ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Lançamento salvo ✓";
+  if (!error) { ev.target.reset(); ev.target.elements.data.value = new Date().toISOString().slice(0,10); carregarLancamentos(); }
+});
+
+// ---- Importação OFX/CSV ----
+let importacaoPendente = [];
+function parseOFX(texto) {
+  const blocos = texto.split(/<STMTTRN>/i).slice(1);
+  return blocos.map(b => {
+    const campo = tag => { const m = b.match(new RegExp("<" + tag + ">([^<\r\n]+)", "i")); return m ? m[1].trim() : ""; };
+    const valor = parseFloat(campo("TRNAMT").replace(",", "."));
+    const dt = campo("DTPOSTED").replace(/[^0-9]/g, "");
+    const data = dt.length >= 8 ? `${dt.slice(0,4)}-${dt.slice(4,6)}-${dt.slice(6,8)}` : null;
+    return { descricao: campo("MEMO") || campo("NAME") || "Lançamento importado", valor,
+      data, fitid: campo("FITID") };
+  }).filter(x => x.data && !isNaN(x.valor) && x.valor !== 0);
+}
+function parseCSV(texto) {
+  const linhas = texto.split(/\r?\n/).filter(l => l.trim());
+  if (!linhas.length) return [];
+  const sep = linhas[0].includes(";") ? ";" : ",";
+  const cab = linhas[0].toLowerCase().split(sep).map(c => c.trim());
+  const idx = nomes => cab.findIndex(c => nomes.some(n => c.includes(n)));
+  const iData = idx(["data"]), iDesc = idx(["descri", "hist", "memo", "lançamento", "lancamento"]),
+        iValor = idx(["valor", "amount", "montante"]);
+  const inicio = (iData >= 0 || iValor >= 0) ? 1 : 0;
+  const resultado = [];
+  for (let i = inicio; i < linhas.length; i++) {
+    const cols = linhas[i].split(sep).map(c => c.trim().replace(/^"|"$/g, ""));
+    const bruto = (cols[iValor >= 0 ? iValor : cols.length - 1] || "").replace(/R\$/g, "").replace(/\./g, "").replace(",", ".");
+    const valor = parseFloat(bruto);
+    let data = cols[iData >= 0 ? iData : 0] || "";
+    const m = data.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    if (m) data = `${m[3]}-${m[2]}-${m[1]}`;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || isNaN(valor) || valor === 0) continue;
+    resultado.push({ descricao: cols[iDesc >= 0 ? iDesc : 1] || "Lançamento importado", valor, data, fitid: "" });
+  }
+  return resultado;
+}
+$("btn-previa").addEventListener("click", async () => {
+  const arq = $("imp-arquivo").files[0];
+  if (!arq) { $("imp-msg").textContent = "Escolha um arquivo OFX ou CSV primeiro."; return; }
+  const texto = await arq.text();
+  const itens = /\.ofx$/i.test(arq.name) || /<OFX>/i.test(texto) ? parseOFX(texto) : parseCSV(texto);
+  const contaId = $("imp-conta").value || null;
+  importacaoPendente = itens.map(x => ({
+    tipo: x.valor >= 0 ? "receita" : "despesa",
+    descricao: x.descricao, valor: Math.abs(x.valor), data: x.data,
+    conta_id: contaId, pago: true,
+    origem: /\.ofx$/i.test(arq.name) ? "importacao_ofx" : "importacao_csv",
+    identificador_externo: x.fitid ? "ofx:" + x.fitid : `csv:${contaId || ""}:${x.data}:${x.valor}:${x.descricao}`,
+    criado_por: perfil?.id,
+  }));
+  $("imp-previa").innerHTML = importacaoPendente.length
+    ? `<p><strong>${importacaoPendente.length} lançamento(s) encontrado(s):</strong></p>` +
+      importacaoPendente.slice(0, 50).map(l => `<div class="item">
+        <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
+        ${esc(l.descricao)} <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span></div>`).join("") +
+      (importacaoPendente.length > 50 ? `<p class="muted">…e mais ${importacaoPendente.length - 50}.</p>` : "")
+    : `<p class="muted">Não encontrei lançamentos nesse arquivo. Confira se é um extrato OFX ou CSV do banco.</p>`;
+  mostrar("btn-importar", importacaoPendente.length > 0);
+  $("imp-msg").textContent = "";
+});
+$("btn-importar").addEventListener("click", async () => {
+  $("btn-importar").disabled = true;
+  const { data, error } = await db.from("lancamentos")
+    .upsert(importacaoPendente, { onConflict: "identificador_externo", ignoreDuplicates: true })
+    .select("id");
+  $("btn-importar").disabled = false;
+  if (error) { $("imp-msg").textContent = "Erro: " + error.message; return; }
+  const novos = data ? data.length : 0;
+  $("imp-msg").textContent = `Importação concluída: ${novos} novo(s), ${importacaoPendente.length - novos} duplicado(s) ignorado(s) ✓`;
+  importacaoPendente = []; mostrar("btn-importar", false); carregarLancamentos();
+});
 
 db.auth.onAuthStateChange(() => carregar());
 carregar();
