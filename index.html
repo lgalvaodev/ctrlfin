@@ -120,9 +120,11 @@
   .matriz tbody tr:nth-child(even) td:first-child{background:#f1f1f4}
   body.escuro .matriz tbody tr:nth-child(even) td{background:#2e1b4d}
   body.escuro .matriz tbody tr:nth-child(even) td:first-child{background:#2e1b4d}
-  .lado-a-lado{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .lado-a-lado{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
   .lado-a-lado .card{margin:10px 0}
   @media(max-width:820px){.lado-a-lado{grid-template-columns:1fr}}
+  #dash-categorias,#dash-tags{min-height:300px}
+  @media(max-width:820px){#dash-categorias,#dash-tags{min-height:0}}
 </style>
 </head>
 <body>
@@ -331,6 +333,12 @@
         </form>
       </div>
 
+      <div class="card" style="border:1px solid #f3c2c2">
+        <h2>⚠️ Excluir todos os lançamentos</h2>
+        <p class="muted" style="margin:4px 0 10px">Apaga <strong>todos os seus lançamentos</strong> de uma única vez, para zerar a base. Suas contas, cartões, categorias e tags são mantidos. Essa ação não tem desfazer.</p>
+        <button class="perigo" id="excluir-todos">Excluir todos os meus lançamentos</button>
+        <div id="excluir-todos-msg" style="margin-top:8px"></div>
+      </div>
       <div class="card">
         <h2>🏷️ Tags</h2><div id="lista-tags"></div>
         <h3>Adicionar tag</h3>
