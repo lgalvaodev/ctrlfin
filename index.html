@@ -210,16 +210,8 @@
             <div><label>Conta</label><select name="conta_id" id="lanc-conta"></select></div>
             <div><label>Cartão</label><select name="cartao_id" id="lanc-cartao"></select></div>
           </div>
-          <div class="grade2 oculto" id="linha-fatura">
-            <div><label>Mês da fatura</label><select name="fatura_mes" id="lanc-fatura-mes">
-              <option value="1">Janeiro</option><option value="2">Fevereiro</option>
-              <option value="3">Março</option><option value="4">Abril</option>
-              <option value="5">Maio</option><option value="6">Junho</option>
-              <option value="7">Julho</option><option value="8">Agosto</option>
-              <option value="9">Setembro</option><option value="10">Outubro</option>
-              <option value="11">Novembro</option><option value="12">Dezembro</option>
-            </select></div>
-            <div><label>Ano da fatura</label><select name="fatura_ano" id="lanc-fatura-ano"></select></div>
+          <div class="oculto" id="linha-fatura">
+            <label>Mês/Ano da fatura</label><select name="fatura" id="lanc-fatura"></select>
           </div>
           <div class="grade2">
             <div><label>Situação</label><select name="situacao">
@@ -427,10 +419,15 @@ const formatarValor = v => {
   return isNaN(n) || v === "" ? "" : n.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
 };
 (() => {
-  const anoAtual = new Date().getFullYear();
-  $("lanc-fatura-ano").innerHTML = [anoAtual - 1, anoAtual, anoAtual + 1]
-    .map(a => `<option ${a === anoAtual ? "selected" : ""}>${a}</option>`).join("");
-  $("lanc-fatura-mes").value = String(new Date().getMonth() + 1);
+  const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  const hoje = new Date();
+  let opcoes = "";
+  for (let i = -3; i <= 12; i++) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
+    const valor = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    opcoes += `<option value="${valor}" ${i === 0 ? "selected" : ""}>${meses[d.getMonth()]}/${d.getFullYear()}</option>`;
+  }
+  $("lanc-fatura").innerHTML = opcoes;
   $("lanc-cartao").addEventListener("change", e =>
     $("linha-fatura").classList.toggle("oculto", !e.target.value));
 })();
@@ -442,9 +439,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   const dados = Object.fromEntries(new FormData(ev.target).entries());
   dados.pago = dados.situacao === "pago";
   delete dados.situacao;
-  dados.fatura = dados.cartao_id
-    ? `${dados.fatura_ano}-${String(dados.fatura_mes).padStart(2, "0")}` : null;
-  delete dados.fatura_mes; delete dados.fatura_ano;
+  if (!dados.cartao_id || !dados.fatura) dados.fatura = null;
   dados.recorrente = ev.target.elements.recorrente.checked;
   dados.valor = Number(String(dados.valor).replace(/\./g, "").replace(",", "."));
   ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
