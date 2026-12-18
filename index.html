@@ -62,6 +62,18 @@
   .menu-acoes.oculto{display:none !important}
   .linha-fina{transition:background .15s ease}
   .linha-fina:hover{background:var(--roxo-200)}
+  body.escuro{
+    --roxo-800:#e9e2ff; --roxo-700:#c4b5fd; --roxo-200:#4c3480; --roxo-100:#37245e; --roxo-50:#241536;
+    --ink:#f1ebff; --muted:#b8a8d9;
+    background:#180b2e; color:var(--ink);
+  }
+  body.escuro .card, body.escuro .modal-caixa{background:#241536;border-color:var(--roxo-200)}
+  body.escuro input, body.escuro textarea, body.escuro select{background:#2e1b4d;color:var(--ink);border-color:var(--roxo-200)}
+  body.escuro nav{background:#2e1b4d}
+  body.escuro nav button{background:#37245e;color:var(--roxo-700)}
+  body.escuro nav button.ativo{background:var(--roxo-600);color:#fff}
+  body.escuro .linha-fina:hover{background:#37245e}
+  body.escuro .menu-acoes, body.escuro .menu-acoes button{background:#2e1b4d;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -87,6 +99,7 @@
     <button data-pagina="consulta">Consulta</button>
     <button data-pagina="dashboard">Dashboard</button>
     <button data-pagina="config" class="ativo" title="Configurações" aria-label="Configurações">⚙️</button>
+    <button id="btn-tema" title="Modo escuro/claro" aria-label="Alternar modo escuro e claro">🌙</button>
   </nav>
   <main>
     <div class="card topo">
@@ -292,6 +305,16 @@ const SUPABASE_ANON_KEY = "sb_publishable_-M-nto_i2WT-kk-b9BkzNQ_KYLNmWQq";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 const mostrar = (id, sim) => $(id).classList.toggle("oculto", !sim);
+try {
+  if (localStorage.getItem("ctrlfin-tema") === "escuro") document.body.classList.add("escuro");
+} catch (e) {}
+const atualizarBotaoTema = () => { $("btn-tema").textContent = document.body.classList.contains("escuro") ? "☀️" : "🌙"; };
+atualizarBotaoTema();
+$("btn-tema").addEventListener("click", () => {
+  const escuro = document.body.classList.toggle("escuro");
+  try { localStorage.setItem("ctrlfin-tema", escuro ? "escuro" : "claro"); } catch (e) {}
+  atualizarBotaoTema();
+});
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brl = v => Number(v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 let perfil = null;
