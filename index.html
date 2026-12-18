@@ -14,8 +14,8 @@
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--roxo-50);color:var(--ink)}
   header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--roxo-900),var(--roxo-600));color:#fff;padding:12px 18px}
   header h1{margin:0;font-size:22px;letter-spacing:1px} header p{margin:2px 0 0;color:var(--roxo-200);font-size:13px}
-  nav{position:sticky;top:64px;z-index:19;display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--roxo-100)}
-  nav button{margin:0;background:#fff;color:var(--roxo-700);border:1px solid var(--roxo-200);padding:7px 11px;font-size:14px}
+  nav{position:sticky;top:64px;z-index:19;display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding:7px 10px;background:var(--roxo-100)}
+  nav button{margin:0;background:#fff;color:var(--roxo-700);border:1px solid var(--roxo-200);padding:6px 9px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
   nav button.ativo{background:var(--roxo-600);color:#fff}
   main{max-width:880px;margin:0 auto;padding:12px 12px 40px;font-size:14px}
   .card{background:#fff;border:1px solid var(--roxo-200);border-radius:13px;padding:14px;margin:10px 0;box-shadow:0 2px 10px rgba(76,29,149,.07)}
@@ -47,6 +47,8 @@
   .barra{height:100%;border-radius:999px;background:var(--roxo-500)}
   .barra-linha .valor{min-width:104px;text-align:right;font-weight:700;white-space:nowrap}
   @media(max-width:640px){.barra-linha .nome{flex-basis:28%}.barra-linha .valor{min-width:88px}}
+  .grade2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  @media(max-width:480px){.grade2{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -71,7 +73,7 @@
     <button data-pagina="lancamentos">Lançamentos</button>
     <button data-pagina="consulta">Consulta</button>
     <button data-pagina="dashboard">Dashboard</button>
-    <button data-pagina="config" class="ativo">Configurações</button>
+    <button data-pagina="config" class="ativo" title="Configurações" aria-label="Configurações">⚙️</button>
   </nav>
   <main>
     <div class="card topo">
@@ -190,19 +192,28 @@
       <div class="card">
         <h2>✏️ Novo lançamento</h2>
         <form id="form-lancamento">
-          <label>Tipo *</label><select name="tipo" id="lanc-tipo">
-            <option value="despesa">Despesa</option><option value="receita">Receita</option></select>
+          <div class="grade2">
+            <div><label>Tipo *</label><select name="tipo" id="lanc-tipo">
+              <option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+            <div><label>Data *</label><input name="data" type="date" required value=""></div>
+          </div>
           <label>Descrição *</label><input name="descricao" required placeholder="Ex.: Mercado, Salário, Conta de luz">
-          <label>Valor (R$) *</label><input name="valor" type="number" step="0.01" min="0.01" required>
-          <label>Data *</label><input name="data" type="date" required value="">
-          <label>Categoria</label><select name="categoria_id" id="lanc-categoria"></select>
-          <label>Conta</label><select name="conta_id" id="lanc-conta"></select>
-          <label>Cartão (se foi no cartão)</label><select name="cartao_id" id="lanc-cartao"></select>
-          <label><input type="checkbox" name="pago" checked style="width:auto"> Já pago/recebido</label>
-          <label><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (repete todo mês)</label>
+          <div class="grade2">
+            <div><label>Categoria</label><select name="categoria_id" id="lanc-categoria"></select></div>
+            <div><label>Valor (R$) *</label><input name="valor" id="lanc-valor" inputmode="decimal" placeholder="0,00" required></div>
+          </div>
+          <div class="grade2">
+            <div><label>Conta</label><select name="conta_id" id="lanc-conta"></select></div>
+            <div><label>Cartão</label><select name="cartao_id" id="lanc-cartao"></select></div>
+          </div>
+          <div class="grade2">
+            <div><label>Situação</label><select name="situacao">
+              <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
+            <div><label>&nbsp;</label><label style="font-weight:400;margin-top:4px"><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (todo mês)</label></div>
+          </div>
           <label>Tags (pode marcar mais de uma)</label>
           <div id="lanc-tags"></div>
-          <label>Observações</label><textarea name="observacoes"></textarea>
+          <label>Observações</label><textarea name="observacoes" rows="2"></textarea>
           <button type="submit">Salvar lançamento</button> <span class="muted msg"></span>
         </form>
       </div>
@@ -218,10 +229,6 @@
         <div id="imp-previa"></div>
         <button type="button" id="btn-importar" class="oculto">Confirmar importação</button>
         <span class="muted" id="imp-msg"></span>
-      </div>
-      <div class="card">
-        <h2>Últimos lançamentos</h2>
-        <div id="lista-lancamentos"></div>
       </div>
     </div>
 
@@ -392,29 +399,22 @@ async function carregarLancamentos() {
   $("lanc-conta").innerHTML = op(contasCache, "Sem conta");
   $("lanc-cartao").innerHTML = op(cartoesCache, "Sem cartão");
   atualizarDestinoImportacao();
-  const { data, error } = await db.from("lancamentos").select("*").order("data", {ascending:false}).order("criado_em", {ascending:false}).limit(30);
-  $("lista-lancamentos").innerHTML = error
-    ? `<p class="muted">Rode o script da Fase 2 no Supabase para ativar os lançamentos.</p>`
-    : data.length ? data.map(l => `<div class="item">
-        <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
-        ${esc(l.descricao)} <span class="selo">${esc(l.tipo)}</span>
-        <div class="muted">${esc((l.data || "").split("-").reverse().join("/"))}
-        ${l.categoria_id ? " · " + esc(nomeDe(categoriasCache, l.categoria_id)) : ""}
-        ${l.conta_id ? " · " + esc(nomeDe(contasCache, l.conta_id)) : ""}
-        ${l.cartao_id ? " · 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}
-        ${l.pago ? "" : " · ⏳ pendente"}${l.recorrente ? " · 🔁 recorrente" : ""}
-        ${(l.tags && l.tags.length) ? " · 🏷️ " + l.tags.map(esc).join(", ") : ""}</div>
-      </div>`).join("")
-    : `<p class="muted">Nenhum lançamento ainda.</p>`;
   carregarResumo();
 }
+
+const formatarValor = v => {
+  const n = Number(String(v).replace(/[^0-9,]/g, "").replace(",", "."));
+  return isNaN(n) || v === "" ? "" : n.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+};
+$("lanc-valor").addEventListener("blur", e => { e.target.value = formatarValor(e.target.value); });
 
 $("form-lancamento").addEventListener("submit", async ev => {
   ev.preventDefault();
   const dados = Object.fromEntries(new FormData(ev.target).entries());
-  dados.pago = ev.target.elements.pago.checked;
+  dados.pago = dados.situacao === "pago";
+  delete dados.situacao;
   dados.recorrente = ev.target.elements.recorrente.checked;
-  dados.valor = Number(dados.valor);
+  dados.valor = Number(String(dados.valor).replace(/\./g, "").replace(",", "."));
   ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
   dados.tags = [...document.querySelectorAll(".lanc-tag")].filter(c => c.checked).map(c => c.value);
   dados.criado_por = perfil?.id;
