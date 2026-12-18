@@ -668,10 +668,12 @@ async function consultar() {
   const rec = data.filter(l => l.tipo === "receita").reduce((a,l) => a + Number(l.valor), 0);
   const des = data.filter(l => l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
   const saldoConsulta = rec - des;
-  $("consulta-resumo").innerHTML = `<div class="item" style="text-align:center"><strong>${data.length} lanç.</strong> ·
-    <strong style="color:#2e7d4f">+ ${brl(rec)}</strong> ·
-    <strong style="color:#b3261e">− ${brl(des)}</strong> ·
-    Saldo <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong></div>`;
+  const tipoFiltro = $("f-tipo").value;
+  let resumoHtml = `<strong>${data.length} lanç.</strong>`;
+  if (tipoFiltro !== "despesa") resumoHtml += ` · <strong style="color:#2e7d4f">+ ${brl(rec)}</strong>`;
+  if (tipoFiltro !== "receita") resumoHtml += ` · <strong style="color:#b3261e">− ${brl(des)}</strong>`;
+  if (!tipoFiltro) resumoHtml += ` · Saldo <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong>`;
+  $("consulta-resumo").innerHTML = `<div class="item" style="text-align:center">${resumoHtml}</div>`;
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
     <div class="consulta-linha" data-id="${esc(l.id)}">
       <div class="linha-fina" title="${esc(l.descricao)}" style="cursor:pointer">
