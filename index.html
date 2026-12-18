@@ -95,6 +95,13 @@
     .saldo-completo{font-size:12.5px !important;font-weight:800 !important}
     .saldo-mes{padding:7px 4px !important}
   }
+  .hbar-linha{display:flex;align-items:center;gap:8px;padding:3px 0}
+  .hbar-nome{flex:0 0 96px;text-align:right;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hbar-trilho{flex:1;min-width:0}
+  .hbar{height:20px;border-radius:5px;cursor:pointer;min-width:3px;transition:filter .15s ease}
+  .hbar:hover{filter:brightness(1.15)}
+  .hbar-valor{font-size:12.5px;font-weight:700;white-space:nowrap}
+  @media(max-width:640px){.hbar-nome{flex-basis:72px;font-size:11.5px}.hbar-valor{font-size:11.5px}}
 </style>
 </head>
 <body>
@@ -930,6 +937,36 @@ function detalharMes(ano, mes, tipo) {
   abrirModal(`${tipo === "receita" ? "Receitas" : "Despesas"} de ${MESES[mes - 1]}/${ano}`, conteudo);
 }
 
+function graficoHorizontal(itens, cor, aoClicar) {
+  if (!itens.length) return `<p class="muted">Sem despesas no período selecionado.</p>`;
+  const maior = Math.max(...itens.map(i => i[1]), 1);
+  return itens.map(([nome, valor]) => `
+    <div class="hbar-linha" title="${esc(nome)}">
+      <span class="hbar-nome">${esc(nome)}</span>
+      <span class="hbar-trilho"><span class="hbar" data-nome="${esc(nome)}"
+        style="display:block;width:${Math.max(1.5, valor / maior * 100)}%;background:${cor}"></span></span>
+      <span class="hbar-valor">${brl(valor)}</span>
+    </div>`).join("");
+}
+function detalharLista(titulo, lista) {
+  const total = soma(lista, () => true);
+  const conteudo = document.createElement("div");
+  conteudo.innerHTML = `
+    <p style="text-align:center;margin:8px 0"><strong>${lista.length} lanç.</strong> ·
+      <strong style="color:#b3261e">− ${brl(total)}</strong></p>` +
+    (lista.length ? lista.slice().sort((a,b) => (a.data || "").localeCompare(b.data || "")).map(l => `
+      <div class="linha-fina" title="${esc(l.descricao)}">
+        <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
+        <span class="desc">${esc(l.descricao)}</span>
+        <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
+        <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
+        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⏳"}</span>
+        <span class="valor" style="color:#b3261e">${brl(l.valor)}</span>
+      </div>`).join("")
+    : `<p class="muted">Nenhum lançamento.</p>`);
+  abrirModal(titulo, conteudo);
+}
+
 function renderDashboard() {
   if (!$("d-ano").options.length) {
     const anoAtual = new Date().getFullYear();
@@ -973,14 +1010,25 @@ function renderDashboard() {
       <div class="mes saldo-rotulo">${m.rotulo.toUpperCase()}</div>
       <div class="valor saldo-completo" style="font-size:8.5px;font-weight:400;white-space:nowrap">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div></div>`;
   }).join("");
-  $("dash-categorias").innerHTML = barrasHtml(
-    agrupar(doMes.filter(l => l.tipo === "despesa"),
-      l => l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria"));
+  const despesasPeriodo = doMes.filter(l => l.tipo === "despesa");
+  const nomeCategoria = l => l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria";
+  $("dash-categorias").innerHTML = graficoHorizontal(
+    agrupar(despesasPeriodo, nomeCategoria), "#f0567a");
+  document.querySelectorAll("#dash-categorias .hbar").forEach(barra =>
+    barra.addEventListener("click", () => detalharLista(
+      `Despesas · ${barra.dataset.nome}`,
+      despesasPeriodo.filter(l => nomeCategoria(l) === barra.dataset.nome))));
   const porTag = new Map();
   doMes.filter(l => l.tipo === "despesa").forEach(l =>
     (l.tags && l.tags.length ? l.tags : ["Sem tag"]).forEach(t =>
       porTag.set(t, (porTag.get(t) || 0) + Number(l.valor || 0))));
-  $("dash-tags").innerHTML = barrasHtml([...porTag.entries()].sort((a,b) => b[1] - a[1]), null, true);
+  $("dash-tags").innerHTML = graficoHorizontal(
+    [...porTag.entries()].sort((a,b) => b[1] - a[1]), "#f5a623");
+  document.querySelectorAll("#dash-tags .hbar").forEach(barra =>
+    barra.addEventListener("click", () => detalharLista(
+      `Despesas · tag ${barra.dataset.nome}`,
+      despesasPeriodo.filter(l =>
+        (l.tags && l.tags.length ? l.tags : ["Sem tag"]).includes(barra.dataset.nome)))));
   const porCartao = agrupar(resumoCache.filter(l => !l.pago && l.cartao_id && l.tipo === "despesa"),
     l => nomeDe(cartoesCache, l.cartao_id) || "Cartão");
   $("dash-cartoes").innerHTML = porCartao.length
