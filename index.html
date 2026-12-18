@@ -633,14 +633,19 @@ function abrirModal(titulo, no) {
   fecharModal();
   modalNoAtual = no; modalPaiAtual = no.parentNode;
   $("modal-titulo").textContent = titulo;
+  $("modal-conteudo").innerHTML = "";
   no.classList.remove("oculto");
   $("modal-conteudo").appendChild(no);
   $("modal").classList.remove("oculto");
 }
 function fecharModal() {
   if (modalNoAtual && modalPaiAtual) {
-    modalNoAtual.classList.add("oculto");
-    modalPaiAtual.appendChild(modalNoAtual);
+    if (modalPaiAtual === $("modal-conteudo")) {
+      modalNoAtual.remove();
+    } else {
+      modalNoAtual.classList.add("oculto");
+      modalPaiAtual.appendChild(modalNoAtual);
+    }
   }
   modalNoAtual = null; modalPaiAtual = null;
   $("modal").classList.add("oculto");
