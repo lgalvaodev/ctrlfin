@@ -570,6 +570,16 @@ $("btn-importar").addEventListener("click", async () => {
 
 
 let consultaCache = [];
+const opcoesFatura = selecionada => {
+  const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  const hoje = new Date(); let html = "";
+  for (let i = -12; i <= 12; i++) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
+    const valor = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    html += `<option value="${valor}" ${valor === selecionada ? "selected" : ""}>${meses[d.getMonth()]}/${d.getFullYear()}</option>`;
+  }
+  return html;
+};
 let modalNoAtual = null, modalPaiAtual = null;
 function abrirModal(titulo, no) {
   fecharModal();
@@ -638,21 +648,13 @@ async function consultar() {
     Saldo: <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong></div>`;
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
     <div class="consulta-linha" data-id="${esc(l.id)}">
-      <div class="linha-fina" title="${esc(l.descricao)}">
+      <div class="linha-fina" title="${esc(l.descricao)}" style="cursor:pointer">
         <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
         <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⏳"}</span>
         <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
-        <span style="position:relative">
-          <button type="button" class="secundario btn-acoes" title="Ações" aria-label="Ações">⋯</button>
-          <span class="menu-acoes oculto">
-            <button type="button" class="btn-detalhe">👁️ Detalhes</button>
-            <button type="button" class="btn-editar">✏️ Editar</button>
-            <button type="button" class="btn-excluir-linha">🗑️ Excluir</button>
-          </span>
-        </span>
       </div>
       <div class="detalhe oculto" style="padding:6px 10px;background:var(--roxo-50);font-size:13px">
         <span class="muted">Tipo: ${esc(l.tipo)}
@@ -665,22 +667,48 @@ async function consultar() {
         ${l.origem ? " · Origem: " + esc(l.origem) : ""}</span>
         ${l.observacoes ? `<div>${esc(l.observacoes)}</div>` : ""}
       </div>
-      <form class="consulta-item oculto" data-id="${esc(l.id)}" style="padding:8px 10px;background:#fff;border:1px solid var(--roxo-100)">
-        <label>Descrição</label><input name="descricao" value="${esc(l.descricao)}">
-        <label>Valor (R$)</label><input name="valor" type="number" step="0.01" min="0.01" value="${l.valor}">
-        <label>Data</label><input name="data" type="date" value="${esc(l.data)}">
-        <label>Categoria</label><select name="categoria_id">
-          <option value="">Sem categoria</option>
-          ${categoriasCache.filter(c => c.tipo === l.tipo).map(c =>
-            `<option value="${esc(c.id)}" ${c.id === l.categoria_id ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}
-        </select>
-        <div style="margin-top:6px"><span class="muted">Tags:</span>
-          ${TAGS.map(t => `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
-            <input type="checkbox" name="tag" value="${esc(t)}" ${(l.tags || []).includes(t) ? "checked" : ""} style="width:auto"> ${esc(t)}</label>`).join("")}
+      <form class="consulta-item oculto" data-id="${esc(l.id)}">
+        <div class="grade2">
+          <div><label>Tipo *</label><select name="tipo">
+            <option value="despesa" ${l.tipo === "despesa" ? "selected" : ""}>Despesa</option>
+            <option value="receita" ${l.tipo === "receita" ? "selected" : ""}>Receita</option></select></div>
+          <div><label>Data *</label><input name="data" type="date" value="${esc(l.data)}"></div>
         </div>
-        <label><input type="checkbox" name="pago" ${l.pago ? "checked" : ""} style="width:auto"> Pago/recebido</label>
+        <label>Descrição *</label><input name="descricao" value="${esc(l.descricao)}">
+        <div class="grade2">
+          <div><label>Categoria</label><select name="categoria_id">
+            <option value="">Sem categoria</option>
+            ${categoriasCache.filter(c => c.tipo === l.tipo).map(c =>
+              `<option value="${esc(c.id)}" ${c.id === l.categoria_id ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}
+          </select></div>
+          <div><label>Valor (R$) *</label><input name="valor" class="valor-edit" inputmode="decimal"
+            value="${Number(l.valor).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2})}"></div>
+        </div>
+        <div class="grade2">
+          <div><label>Conta</label><select name="conta_id">
+            <option value="">Sem conta</option>
+            ${contasCache.map(c => `<option value="${esc(c.id)}" ${c.id === l.conta_id ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}
+          </select></div>
+          <div><label>Cartão</label><select name="cartao_id" class="cartao-edit">
+            <option value="">Sem cartão</option>
+            ${cartoesCache.map(c => `<option value="${esc(c.id)}" ${c.id === l.cartao_id ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}
+          </select></div>
+        </div>
+        <div class="grade2">
+          <div><label>Situação</label><select name="situacao">
+            <option value="pago" ${l.pago ? "selected" : ""}>Pago</option>
+            <option value="pendente" ${!l.pago ? "selected" : ""}>Pendente</option></select></div>
+          <div class="fatura-edit ${l.cartao_id ? "" : "oculto"}"><label>Fatura</label>
+            <select name="fatura">${opcoesFatura(l.fatura)}</select></div>
+        </div>
+        <label style="font-weight:400"><input type="checkbox" name="recorrente" ${l.recorrente ? "checked" : ""} style="width:auto"> Recorrente (todo mês)</label>
+        <label>Tags (pode marcar mais de uma)</label>
+        <div>${TAGS.map(t => `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
+          <input type="checkbox" name="tag" value="${esc(t)}" ${(l.tags || []).includes(t) ? "checked" : ""} style="width:auto"> ${esc(t)}</label>`).join("")}</div>
+        <label>Observações</label><textarea name="observacoes" rows="2">${esc(l.observacoes || "")}</textarea>
         <button type="submit">Salvar alterações</button>
         <button type="button" class="secundario btn-duplicar">Duplicar lançamento</button>
+        <button type="button" class="secundario btn-excluir-modal">🗑️ Excluir</button>
         <span class="muted msg"></span>
       </form>
     </div>`).join("")
@@ -688,52 +716,59 @@ async function consultar() {
 
   document.querySelectorAll(".consulta-linha").forEach(linha => {
     const id = linha.dataset.id;
-    const menu = linha.querySelector(".menu-acoes");
-    linha.querySelector(".btn-acoes").addEventListener("click", ev => {
-      ev.stopPropagation();
-      document.querySelectorAll(".menu-acoes").forEach(m => { if (m !== menu) m.classList.add("oculto"); });
-      menu.classList.toggle("oculto");
-    });
-    linha.querySelector(".btn-detalhe").addEventListener("click", () => {
-      menu.classList.add("oculto");
-      abrirModal("👁️ Detalhes do lançamento", linha.querySelector(".detalhe"));
-    });
-    linha.querySelector(".btn-editar").addEventListener("click", () => {
-      menu.classList.add("oculto");
-      abrirModal("✏️ Editar lançamento", linha.querySelector("form.consulta-item"));
-    });
-    linha.querySelector(".btn-excluir-linha").addEventListener("click", async () => {
-      if (!confirm("Excluir este lançamento?")) return;
-      const { error } = await db.from("lancamentos").delete().eq("id", id);
-      if (error) alert("Erro: " + error.message);
-      else { consultar(); carregarLancamentos(); }
-    });
+    linha.querySelector(".linha-fina").addEventListener("click", () =>
+      abrirModal("✏️ Lançamento", linha.querySelector("form.consulta-item")));
   });
 
   document.querySelectorAll("form.consulta-item").forEach(form => {
     const id = form.dataset.id;
+    form.querySelector(".cartao-edit").addEventListener("change", e =>
+      form.querySelector(".fatura-edit").classList.toggle("oculto", !e.target.value));
+    form.querySelector(".valor-edit").addEventListener("blur", e => {
+      e.target.value = formatarValor(e.target.value);
+    });
     form.addEventListener("submit", async ev => {
       ev.preventDefault();
       const { error } = await db.from("lancamentos").update({
+        tipo: form.elements.tipo.value,
         descricao: form.elements.descricao.value.trim(),
-        valor: Number(form.elements.valor.value),
+        valor: Number(String(form.elements.valor.value).replace(/\./g, "").replace(",", ".")),
         data: form.elements.data.value,
         categoria_id: form.elements.categoria_id.value || null,
+        conta_id: form.elements.conta_id.value || null,
+        cartao_id: form.elements.cartao_id.value || null,
+        fatura: form.elements.cartao_id.value ? form.elements.fatura.value : null,
         tags: [...form.querySelectorAll('input[name="tag"]')].filter(c => c.checked).map(c => c.value),
-        pago: form.elements.pago.checked,
+        pago: form.elements.situacao.value === "pago",
+        recorrente: form.elements.recorrente.checked,
+        observacoes: form.elements.observacoes.value.trim() || null,
         atualizado_em: new Date().toISOString(),
       }).eq("id", id);
       form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
-      if (!error) { consultar(); carregarLancamentos(); }
+      if (!error) { fecharModal(); consultar(); carregarLancamentos(); }
+    });
+    form.querySelector(".btn-excluir-modal").addEventListener("click", async () => {
+      if (!confirm("Excluir este lançamento?")) return;
+      const { error } = await db.from("lancamentos").delete().eq("id", id);
+      if (error) form.querySelector(".msg").textContent = "Erro: " + error.message;
+      else { fecharModal(); consultar(); carregarLancamentos(); }
     });
     form.querySelector(".btn-duplicar").addEventListener("click", async () => {
       const orig = consultaCache.find(x => x.id === id);
       const copia = { ...orig };
       delete copia.id; delete copia.criado_em; delete copia.atualizado_em;
       copia.descricao = form.elements.descricao.value.trim() || orig.descricao;
-      copia.valor = Number(form.elements.valor.value) || orig.valor;
+      copia.tipo = form.elements.tipo.value;
+      copia.valor = Number(String(form.elements.valor.value).replace(/\./g, "").replace(",", ".")) || orig.valor;
       copia.data = form.elements.data.value || orig.data;
-      copia.pago = form.elements.pago.checked;
+      copia.categoria_id = form.elements.categoria_id.value || null;
+      copia.conta_id = form.elements.conta_id.value || null;
+      copia.cartao_id = form.elements.cartao_id.value || null;
+      copia.fatura = form.elements.cartao_id.value ? form.elements.fatura.value : null;
+      copia.tags = [...form.querySelectorAll('input[name="tag"]')].filter(c => c.checked).map(c => c.value);
+      copia.pago = form.elements.situacao.value === "pago";
+      copia.recorrente = form.elements.recorrente.checked;
+      copia.observacoes = form.elements.observacoes.value.trim() || null;
       copia.origem = "duplicado"; copia.identificador_externo = null; copia.criado_por = perfil?.id;
       const { error } = await db.from("lancamentos").insert([copia]);
       form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Duplicado ✓";
@@ -789,7 +824,7 @@ function renderInicio() {
   $("inicio-kpis").innerHTML = kpisHtml(rec, des, pendenteDes);
   $("inicio-pendentes").innerHTML = pendentes.length
     ? pendentes.slice(0, 10).map(l => `
-      <div class="linha-fina" title="${esc(l.descricao)}">
+      <div class="linha-fina" title="${esc(l.descricao)}" style="cursor:pointer">
         <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
         <span class="desc">${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</span>
         <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
