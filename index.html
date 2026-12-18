@@ -482,7 +482,7 @@ const ligar = (id, tabela, transformar) => $(id).addEventListener("submit", asyn
   let dados = Object.fromEntries(new FormData(ev.target).entries());
   Object.keys(dados).forEach(k => { if (dados[k] === "") dados[k] = null; });
   if (transformar) dados = transformar(dados);
-  dados.criado_por = perfil?.id;
+  dados.criado_por = perfil?.id; dados.dono_id = perfil?.id;
   const { error } = await db.from(tabela).insert([dados]);
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
   if (!error) { ev.target.reset(); carregarConfig(); }
@@ -547,7 +547,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   dados.valor = Number(String(dados.valor).replace(/\./g, "").replace(",", "."));
   ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
   dados.tags = [...document.querySelectorAll(".lanc-tag")].filter(c => c.checked).map(c => c.value);
-  dados.criado_por = perfil?.id;
+  dados.criado_por = perfil?.id; dados.dono_id = perfil?.id;
   const { error } = await db.from("lancamentos").insert([dados]);
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Lançamento salvo ✓";
   if (!error) { ev.target.reset(); $("linha-fatura").classList.add("oculto"); ev.target.elements.data.value = new Date().toISOString().slice(0,10); carregarLancamentos(); }
@@ -614,7 +614,7 @@ $("btn-previa").addEventListener("click", async () => {
     pago: destinoTipo === "conta",
     origem: /\.ofx$/i.test(arq.name) ? "importacao_ofx" : "importacao_csv",
     identificador_externo: x.fitid ? `ofx:${destinoTipo}:${destinoId}:${x.fitid}` : `csv:${destinoTipo}:${destinoId}:${x.data}:${x.valor}:${x.descricao}`,
-    criado_por: perfil?.id,
+    criado_por: perfil?.id, dono_id: perfil?.id,
   }));
   $("imp-previa").innerHTML = importacaoPendente.length
     ? `<p><strong>${importacaoPendente.length} lançamento(s) encontrado(s).</strong>
@@ -656,7 +656,7 @@ $("btn-importar").addEventListener("click", async () => {
   if (!selecionados.length) { $("imp-msg").textContent = "Nenhum lançamento selecionado para importar."; return; }
   $("btn-importar").disabled = true;
   const { data, error } = await db.from("lancamentos")
-    .upsert(selecionados, { onConflict: "identificador_externo", ignoreDuplicates: true })
+    .upsert(selecionados, { onConflict: "dono_id,identificador_externo", ignoreDuplicates: true })
     .select("id");
   $("btn-importar").disabled = false;
   if (error) { $("imp-msg").textContent = "Erro: " + error.message; return; }
@@ -873,7 +873,7 @@ async function consultar() {
       copia.pago = form.elements.situacao.value === "pago";
       copia.recorrente = form.elements.recorrente.checked;
       copia.observacoes = form.elements.observacoes.value.trim() || null;
-      copia.origem = "duplicado"; copia.identificador_externo = null; copia.criado_por = perfil?.id;
+      copia.origem = "duplicado"; copia.identificador_externo = null; copia.criado_por = perfil?.id; copia.dono_id = perfil?.id;
       const { error } = await db.from("lancamentos").insert([copia]);
       form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Duplicado ✓";
       if (!error) { consultar(); carregarLancamentos(); }
