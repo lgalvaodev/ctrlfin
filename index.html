@@ -12,22 +12,31 @@
     --ink:#241536; --muted:#6b5b85; --danger:#b3261e; --ok:#2e7d4f;
   }
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--roxo-50);color:var(--ink)}
-  header{background:linear-gradient(135deg,var(--roxo-900),var(--roxo-600));color:#fff;padding:20px}
-  header h1{margin:0;font-size:30px;letter-spacing:1px} header p{margin:4px 0 0;color:var(--roxo-200)}
-  nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;background:var(--roxo-100)}
-  nav button{margin:0;background:#fff;color:var(--roxo-700);border:1px solid var(--roxo-200);padding:10px 14px}
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--roxo-900),var(--roxo-600));color:#fff;padding:12px 18px}
+  header h1{margin:0;font-size:22px;letter-spacing:1px} header p{margin:2px 0 0;color:var(--roxo-200);font-size:13px}
+  nav{position:sticky;top:64px;z-index:19;display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--roxo-100)}
+  nav button{margin:0;background:#fff;color:var(--roxo-700);border:1px solid var(--roxo-200);padding:7px 11px;font-size:14px}
   nav button.ativo{background:var(--roxo-600);color:#fff}
-  main{max-width:880px;margin:0 auto;padding:18px 14px 48px}
-  .card{background:#fff;border:1px solid var(--roxo-200);border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 2px 10px rgba(76,29,149,.07)}
-  label{display:block;font-weight:600;margin:13px 0 5px;color:var(--roxo-800)}
-  input,textarea,select{width:100%;padding:13px;border:1px solid var(--roxo-200);border-radius:10px;font-size:16px;background:#fff}
-  button{background:var(--roxo-600);color:#fff;border:0;border-radius:11px;padding:13px 18px;font-size:16px;font-weight:700;cursor:pointer;margin-top:15px}
+  main{max-width:880px;margin:0 auto;padding:12px 12px 40px;font-size:14px}
+  .card{background:#fff;border:1px solid var(--roxo-200);border-radius:13px;padding:14px;margin:10px 0;box-shadow:0 2px 10px rgba(76,29,149,.07)}
+  label{display:block;font-weight:600;margin:9px 0 3px;color:var(--roxo-800);font-size:13px}
+  input,textarea,select{width:100%;padding:8px 10px;border:1px solid var(--roxo-200);border-radius:8px;font-size:14px;background:#fff}
+  button{background:var(--roxo-600);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer;margin-top:11px}
   button.secundario{background:var(--roxo-100);color:var(--roxo-700)} button:disabled{opacity:.55}
   .topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.topo button{margin:0}
   .muted{color:var(--muted)} .erro{background:#fdecea;color:var(--danger);border-radius:10px;padding:12px;margin-top:13px}
-  .oculto{display:none} .item{border:1px solid var(--roxo-100);background:var(--roxo-50);border-radius:12px;padding:12px;margin:9px 0}
-  .selo{display:inline-block;background:var(--roxo-200);color:var(--roxo-800);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+  .oculto{display:none} .item{border:1px solid var(--roxo-100);background:var(--roxo-50);border-radius:10px;padding:9px 11px;margin:7px 0}
+  .selo{display:inline-block;background:var(--roxo-200);color:var(--roxo-800);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
   @media(max-width:640px){button{width:100%} nav button{width:auto} .topo button{width:auto}}
+  h2{font-size:18px;margin:6px 0} h3{font-size:15px;margin:12px 0 4px}
+  .linha-fina{display:flex;align-items:center;gap:8px;padding:4px 8px;border-bottom:1px solid var(--roxo-100);font-size:13px;line-height:1.35}
+  .linha-fina:nth-child(even){background:var(--roxo-50)}
+  .linha-fina .valor{font-weight:700;min-width:92px;text-align:right;white-space:nowrap}
+  .linha-fina .desc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .linha-fina .data{color:var(--muted);white-space:nowrap}
+  .linha-fina .cat{color:var(--muted);white-space:nowrap}
+  .linha-fina button{margin:0;padding:3px 8px;font-size:12px;border-radius:6px}
+  @media(max-width:640px){.linha-fina .cat{display:none}.linha-fina .valor{min-width:78px}}
 </style>
 </head>
 <body>
@@ -156,11 +165,24 @@
       <div class="card">
         <h2>🔎 Consulta de lançamentos</h2>
         <label>Buscar na descrição</label><input id="f-busca" placeholder="Ex.: mercado, salário, luz">
-        <label>Mês</label><input id="f-mes" type="month">
+        <label>Mês e ano</label>
+        <div style="display:flex;gap:8px">
+          <select id="f-mes-num" style="flex:1">
+            <option value="">Todos os meses</option>
+            <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+            <option value="3">Março</option><option value="4">Abril</option>
+            <option value="5">Maio</option><option value="6">Junho</option>
+            <option value="7">Julho</option><option value="8">Agosto</option>
+            <option value="9">Setembro</option><option value="10">Outubro</option>
+            <option value="11">Novembro</option><option value="12">Dezembro</option>
+          </select>
+          <select id="f-ano" style="flex:1"></select>
+        </div>
         <label>Tipo</label><select id="f-tipo">
           <option value="">Receitas e despesas</option><option value="receita">Só receitas</option><option value="despesa">Só despesas</option></select>
         <label>Categoria</label><select id="f-categoria"></select>
         <label>Conta</label><select id="f-conta"></select>
+        <label>Tag</label><select id="f-tag"></select>
         <label>Situação</label><select id="f-pago">
           <option value="">Pagos e pendentes</option><option value="true">Só pagos/recebidos</option><option value="false">Só pendentes</option></select>
         <button type="button" id="btn-consultar">Consultar</button>
@@ -444,19 +466,30 @@ let consultaCache = [];
 async function consultar() {
   const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
   if (!$("f-categoria").options.length) { $("f-categoria").innerHTML = op(categoriasCache, "Todas"); $("f-conta").innerHTML = op(contasCache, "Todas"); }
+  $("f-tag").innerHTML = `<option value="">Todas as tags</option>` + TAGS.map(t => `<option>${esc(t)}</option>`).join("");
+  if (!$("f-ano").options.length) {
+    const anoAtual = new Date().getFullYear();
+    $("f-ano").innerHTML = `<option value="">Todos os anos</option>` +
+      [anoAtual + 1, anoAtual, anoAtual - 1, anoAtual - 2, anoAtual - 3]
+        .map(a => `<option ${a === anoAtual ? "selected" : ""}>${a}</option>`).join("");
+    $("f-mes-num").value = String(new Date().getMonth() + 1);
+  }
   let q = db.from("lancamentos").select("*").order("data", {ascending:false}).limit(300);
   const busca = $("f-busca").value.trim();
   if (busca) q = q.ilike("descricao", "%" + busca + "%");
-  if ($("f-mes").value) {
-    const [ano, mes] = $("f-mes").value.split("-").map(Number);
-    const ini = `${ano}-${String(mes).padStart(2,"0")}-01`;
-    const fim = new Date(ano, mes, 1).toISOString().slice(0,10);
+  const mesSel = Number($("f-mes-num").value || 0), anoSel = Number($("f-ano").value || 0);
+  if (mesSel && anoSel) {
+    const ini = `${anoSel}-${String(mesSel).padStart(2,"0")}-01`;
+    const fim = new Date(anoSel, mesSel, 1).toISOString().slice(0,10);
     q = q.gte("data", ini).lt("data", fim);
+  } else if (anoSel) {
+    q = q.gte("data", `${anoSel}-01-01`).lt("data", `${anoSel + 1}-01-01`);
   }
   if ($("f-tipo").value) q = q.eq("tipo", $("f-tipo").value);
   if ($("f-categoria").value) q = q.eq("categoria_id", $("f-categoria").value);
   if ($("f-conta").value) q = q.eq("conta_id", $("f-conta").value);
   if ($("f-pago").value) q = q.eq("pago", $("f-pago").value === "true");
+  if ($("f-tag").value) q = q.contains("tags", [$("f-tag").value]);
   const { data, error } = await q;
   if (error) { $("lista-consulta").innerHTML = `<p class="muted">Erro: ${esc(error.message)}</p>`; return; }
   consultaCache = data;
@@ -467,24 +500,60 @@ async function consultar() {
     Despesas: <strong style="color:#b3261e">${brl(des)}</strong> ·
     Saldo: <strong>${brl(rec - des)}</strong></div>`;
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
-    <form class="item consulta-item" data-id="${esc(l.id)}">
-      <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
-      ${esc(l.descricao)} <span class="selo">${esc(l.tipo)}</span>
-      <div class="muted">${esc((l.data || "").split("-").reverse().join("/"))}
-      ${l.categoria_id ? " · " + esc(nomeDe(categoriasCache, l.categoria_id)) : ""}
-      ${l.conta_id ? " · " + esc(nomeDe(contasCache, l.conta_id)) : ""}
-      ${l.cartao_id ? " · 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}
-      ${l.pago ? "" : " · ⏳ pendente"}</div>
-      <label>Descrição</label><input name="descricao" value="${esc(l.descricao)}">
-      <label>Valor (R$)</label><input name="valor" type="number" step="0.01" min="0.01" value="${l.valor}">
-      <label>Data</label><input name="data" type="date" value="${esc(l.data)}">
-      <label><input type="checkbox" name="pago" ${l.pago ? "checked" : ""} style="width:auto"> Pago/recebido</label>
-      <button type="submit">Salvar alterações</button>
-      <button type="button" class="secundario btn-duplicar">Duplicar lançamento</button>
-      <button type="button" class="secundario btn-excluir">Excluir</button>
-      <span class="muted msg"></span>
-    </form>`).join("")
+    <div class="consulta-linha" data-id="${esc(l.id)}">
+      <div class="linha-fina" title="${esc(l.descricao)}">
+        <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
+        <span class="desc">${esc(l.descricao)}${l.pago ? "" : " ⏳"}</span>
+        <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
+        <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
+        <button type="button" class="secundario btn-detalhe" title="Detalhes" aria-label="Detalhes">👁️</button>
+        <button type="button" class="secundario btn-editar" title="Editar" aria-label="Editar">✏️</button>
+        <button type="button" class="secundario btn-excluir-linha" title="Excluir" aria-label="Excluir">🗑️</button>
+      </div>
+      <div class="detalhe oculto" style="padding:6px 10px;background:var(--roxo-50);font-size:13px">
+        <span class="muted">Tipo: ${esc(l.tipo)}
+        ${l.conta_id ? " · Conta: " + esc(nomeDe(contasCache, l.conta_id)) : ""}
+        ${l.cartao_id ? " · Cartão: " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}
+        · ${l.pago ? "Pago/recebido" : "Pendente"}
+        ${l.recorrente ? " · Recorrente" : ""}
+        ${(l.tags && l.tags.length) ? " · 🏷️ " + l.tags.map(esc).join(", ") : ""}
+        ${l.origem ? " · Origem: " + esc(l.origem) : ""}</span>
+        ${l.observacoes ? `<div>${esc(l.observacoes)}</div>` : ""}
+      </div>
+      <form class="consulta-item oculto" data-id="${esc(l.id)}" style="padding:8px 10px;background:#fff;border:1px solid var(--roxo-100)">
+        <label>Descrição</label><input name="descricao" value="${esc(l.descricao)}">
+        <label>Valor (R$)</label><input name="valor" type="number" step="0.01" min="0.01" value="${l.valor}">
+        <label>Data</label><input name="data" type="date" value="${esc(l.data)}">
+        <label>Categoria</label><select name="categoria_id">
+          <option value="">Sem categoria</option>
+          ${categoriasCache.filter(c => c.tipo === l.tipo).map(c =>
+            `<option value="${esc(c.id)}" ${c.id === l.categoria_id ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}
+        </select>
+        <div style="margin-top:6px"><span class="muted">Tags:</span>
+          ${TAGS.map(t => `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
+            <input type="checkbox" name="tag" value="${esc(t)}" ${(l.tags || []).includes(t) ? "checked" : ""} style="width:auto"> ${esc(t)}</label>`).join("")}
+        </div>
+        <label><input type="checkbox" name="pago" ${l.pago ? "checked" : ""} style="width:auto"> Pago/recebido</label>
+        <button type="submit">Salvar alterações</button>
+        <button type="button" class="secundario btn-duplicar">Duplicar lançamento</button>
+        <span class="muted msg"></span>
+      </form>
+    </div>`).join("")
     : `<p class="muted">Nenhum lançamento encontrado com esses filtros.</p>`;
+
+  document.querySelectorAll(".consulta-linha").forEach(linha => {
+    const id = linha.dataset.id;
+    linha.querySelector(".btn-detalhe").addEventListener("click", () =>
+      linha.querySelector(".detalhe").classList.toggle("oculto"));
+    linha.querySelector(".btn-editar").addEventListener("click", () =>
+      linha.querySelector("form.consulta-item").classList.toggle("oculto"));
+    linha.querySelector(".btn-excluir-linha").addEventListener("click", async () => {
+      if (!confirm("Excluir este lançamento?")) return;
+      const { error } = await db.from("lancamentos").delete().eq("id", id);
+      if (error) alert("Erro: " + error.message);
+      else { consultar(); carregarLancamentos(); }
+    });
+  });
 
   document.querySelectorAll("form.consulta-item").forEach(form => {
     const id = form.dataset.id;
@@ -494,6 +563,8 @@ async function consultar() {
         descricao: form.elements.descricao.value.trim(),
         valor: Number(form.elements.valor.value),
         data: form.elements.data.value,
+        categoria_id: form.elements.categoria_id.value || null,
+        tags: [...form.querySelectorAll('input[name="tag"]')].filter(c => c.checked).map(c => c.value),
         pago: form.elements.pago.checked,
         atualizado_em: new Date().toISOString(),
       }).eq("id", id);
@@ -512,12 +583,6 @@ async function consultar() {
       const { error } = await db.from("lancamentos").insert([copia]);
       form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Duplicado ✓";
       if (!error) { consultar(); carregarLancamentos(); }
-    });
-    form.querySelector(".btn-excluir").addEventListener("click", async () => {
-      if (!confirm("Excluir este lançamento?")) return;
-      const { error } = await db.from("lancamentos").delete().eq("id", id);
-      if (error) form.querySelector(".msg").textContent = "Erro: " + error.message;
-      else { consultar(); carregarLancamentos(); }
     });
   });
 }
