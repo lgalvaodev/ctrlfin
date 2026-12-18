@@ -155,12 +155,18 @@
         <div id="inicio-contas"></div>
       </div>
       <div class="card">
-        <h2>📊 Despesas ${sufixo} por categoria</h2>
+        <h2>📊 Despesas por Categoria</h2>
         <div id="inicio-categorias"></div>
       </div>
     </div>
 
     <div id="pagina-dashboard" class="oculto">
+      <nav id="subabas-dashboard" style="position:static;border-radius:12px;margin-top:10px">
+        <button data-subaba="geral" class="ativo">Geral</button>
+        <button data-subaba="por-item">Por item</button>
+        <button data-subaba="matriz">Matriz</button>
+      </nav>
+      <div id="subaba-geral">
       <div class="card">
         <h2>📈 Dashboard</h2>
         <label>Mês e ano</label>
@@ -191,16 +197,25 @@
         <div id="dash-saldos" style="display:flex;gap:4px;padding:6px 2px 0"></div>
       </div>
       <div class="card">
-        <h2>Despesas ${sufixo} por categoria</h2>
+        <h2>Despesas por Categoria</h2>
         <div id="dash-categorias"></div>
       </div>
       <div class="card">
-        <h2>Despesas ${sufixo} por tag</h2>
+        <h2>Despesas por Tag</h2>
         <div id="dash-tags"></div>
       </div>
       <div class="card">
         <h2>💳 Pendente por cartão (fatura em aberto)</h2>
         <div id="dash-cartoes"></div>
+      </div>
+      </div>
+      <div id="subaba-por-item" class="oculto">
+        <div class="card"><h2>Por item</h2>
+        <p class="muted">Em construção — aguardando as informações do Leonardo.</p></div>
+      </div>
+      <div id="subaba-matriz" class="oculto">
+        <div class="card"><h2>Matriz</h2>
+        <p class="muted">Em construção — aguardando as informações do Leonardo.</p></div>
       </div>
     </div>
     <div id="pagina-config">
@@ -372,6 +387,13 @@ function abrirPagina(pagina) {
 }
 document.querySelectorAll("#menu button").forEach(btn =>
   btn.addEventListener("click", () => abrirPagina(btn.dataset.pagina)));
+document.querySelectorAll("#subabas-dashboard button").forEach(btn =>
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#subabas-dashboard button").forEach(b =>
+      b.classList.toggle("ativo", b === btn));
+    ["geral", "por-item", "matriz"].forEach(nome =>
+      mostrar("subaba-" + nome, nome === btn.dataset.subaba));
+  }));
 
 async function carregarConfig() {
   const [contas, cartoes, categorias, tags] = await Promise.all([
