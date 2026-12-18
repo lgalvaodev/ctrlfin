@@ -342,24 +342,36 @@ $("btn-previa").addEventListener("click", async () => {
     criado_por: perfil?.id,
   }));
   $("imp-previa").innerHTML = importacaoPendente.length
-    ? `<p><strong>${importacaoPendente.length} lançamento(s) encontrado(s):</strong></p>` +
-      importacaoPendente.slice(0, 50).map(l => `<div class="item">
+    ? `<p><strong>${importacaoPendente.length} lançamento(s) encontrado(s).</strong>
+       Desmarque os que você <strong>não</strong> quer importar:</p>
+       <button type="button" class="secundario" id="imp-marcar-todos">Marcar todos</button>
+       <button type="button" class="secundario" id="imp-desmarcar-todos">Desmarcar todos</button>` +
+      importacaoPendente.map((l, i) => `<div class="item">
+        <label style="margin:0;font-weight:400">
+        <input type="checkbox" class="imp-selecionado" data-indice="${i}" checked style="width:auto">
         <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
-        ${esc(l.descricao)} <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span></div>`).join("") +
-      (importacaoPendente.length > 50 ? `<p class="muted">…e mais ${importacaoPendente.length - 50}.</p>` : "")
+        ${esc(l.descricao)} <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span>
+        </label></div>`).join("")
     : `<p class="muted">Não encontrei lançamentos nesse arquivo. Confira se é um extrato OFX ou CSV do banco.</p>`;
   mostrar("btn-importar", importacaoPendente.length > 0);
   $("imp-msg").textContent = "";
+  const marcar = valor => document.querySelectorAll(".imp-selecionado").forEach(c => c.checked = valor);
+  const bt = $("imp-marcar-todos"), bd = $("imp-desmarcar-todos");
+  if (bt) bt.addEventListener("click", () => marcar(true));
+  if (bd) bd.addEventListener("click", () => marcar(false));
 });
 $("btn-importar").addEventListener("click", async () => {
+  const selecionados = [...document.querySelectorAll(".imp-selecionado")]
+    .filter(c => c.checked).map(c => importacaoPendente[Number(c.dataset.indice)]);
+  if (!selecionados.length) { $("imp-msg").textContent = "Nenhum lançamento selecionado para importar."; return; }
   $("btn-importar").disabled = true;
   const { data, error } = await db.from("lancamentos")
-    .upsert(importacaoPendente, { onConflict: "identificador_externo", ignoreDuplicates: true })
+    .upsert(selecionados, { onConflict: "identificador_externo", ignoreDuplicates: true })
     .select("id");
   $("btn-importar").disabled = false;
   if (error) { $("imp-msg").textContent = "Erro: " + error.message; return; }
   const novos = data ? data.length : 0;
-  $("imp-msg").textContent = `Importação concluída: ${novos} novo(s), ${importacaoPendente.length - novos} duplicado(s) ignorado(s) ✓`;
+  $("imp-msg").textContent = `Importação concluída: ${novos} novo(s), ${selecionados.length - novos} duplicado(s) ignorado(s), ${importacaoPendente.length - selecionados.length} desconsiderado(s) por você ✓`;
   importacaoPendente = []; mostrar("btn-importar", false); carregarLancamentos();
 });
 
