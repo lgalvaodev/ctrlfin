@@ -217,11 +217,11 @@
 
 <section id="app" class="oculto">
   <nav id="menu">
-    <button data-pagina="inicio">Início</button>
+    <button data-pagina="inicio" class="ativo">Início</button>
     <button data-pagina="lancamentos">Lançamentos</button>
     <button data-pagina="consulta">Consulta</button>
     <button data-pagina="dashboard">Dashboard</button>
-    <button data-pagina="config" class="ativo" title="Configurações" aria-label="Configurações">⚙️</button>
+    <button data-pagina="config" title="Configurações" aria-label="Configurações">⚙️</button>
     <button id="btn-tema" title="Modo escuro/claro" aria-label="Alternar modo escuro e claro">🌙</button>
   </nav>
   <main>
@@ -314,10 +314,6 @@
           <div id="dash-tags"></div>
         </div>
         </div>
-        <div class="card">
-          <h2>💳 Pendente por cartão (fatura em aberto)</h2>
-          <div id="dash-cartoes"></div>
-        </div>
       </div>
       <div id="subaba-matriz" class="oculto">
         <div class="card">
@@ -336,7 +332,7 @@
         </div>
       </div>
     </div>
-    <div id="pagina-config">
+    <div id="pagina-config" class="oculto">
       <div class="config-blocos">
         <button type="button" class="config-bloco" data-bloco="contas">🏦<span>Contas</span></button>
         <button type="button" class="config-bloco" data-bloco="cartoes">💳<span>Cartões</span></button>
@@ -1265,7 +1261,9 @@ function renderItem(ano) {
       <div class="grafico-mes">
         <div class="grafico-barra item-barra" data-mes="${d.mes}"
              title="${esc(nomeCat)} · ${d.rotulo}/${ano}: ${brl(d.valor)}"
-             style="height:${Math.max(1, d.valor / maior * 100)}%;background:${cor};width:62%;max-width:40px"></div>
+             style="height:${Math.max(1, d.valor / maior * 100)}%;background:${cor};width:62%;max-width:40px;position:relative">
+          ${d.valor > 0 ? `<span style="position:absolute;top:3px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-size:9px;font-weight:400;color:#fff;white-space:nowrap">${Math.round(d.valor).toLocaleString("pt-BR")}</span>` : ""}
+        </div>
       </div>`).join("") + `</div>
      <div class="grafico-rotulos">${dados.map(d => `<span>${d.rotulo}</span>`).join("")}</div>`;
   document.querySelectorAll(".item-barra").forEach(barra =>
@@ -1410,12 +1408,6 @@ function renderDashboard() {
       `Despesas · tag ${barra.dataset.nome}`,
       despesasPeriodo.filter(l =>
         (l.tags && l.tags.length ? l.tags : ["Sem tag"]).includes(barra.dataset.nome)))));
-  const porCartao = agrupar(resumoCache.filter(l => !l.pago && l.cartao_id && l.tipo === "despesa"),
-    l => nomeDe(cartoesCache, l.cartao_id) || "Cartão");
-  $("dash-cartoes").innerHTML = porCartao.length
-    ? porCartao.map(([nome, valor]) => `<div class="linha-fina"><span class="desc">💳 ${esc(nome)}</span>
-        <span class="valor" style="color:#b3261e">${brl(valor)}</span></div>`).join("")
-    : `<p class="muted">Nenhuma fatura em aberto. 🎉</p>`;
 }
 $("d-mes-num").addEventListener("change", renderDashboard);
 $("item-tipo").addEventListener("change", () => { $("item-categoria").value = ""; renderDashboard(); });
