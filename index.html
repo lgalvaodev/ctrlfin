@@ -14,7 +14,7 @@
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--roxo-50);color:var(--ink)}
   header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--roxo-900),var(--roxo-600));color:#fff;padding:12px 18px}
   header h1{margin:0;font-size:22px;letter-spacing:1px} header p{margin:2px 0 0;color:var(--roxo-200);font-size:13px}
-  nav{position:sticky;top:64px;z-index:19;display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;padding:7px 10px;background:var(--roxo-100)}
+  nav{position:sticky;top:64px;z-index:19;display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;justify-content:center;padding:7px 10px;background:var(--roxo-100)}
   nav button{margin:0;background:#fff;color:var(--roxo-700);border:1px solid var(--roxo-200);padding:6px 9px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
   nav button.ativo{background:var(--roxo-600);color:#fff}
   main{max-width:880px;margin:0 auto;padding:12px 12px 40px;font-size:14px}
@@ -209,6 +209,17 @@
           <div class="grade2">
             <div><label>Conta</label><select name="conta_id" id="lanc-conta"></select></div>
             <div><label>Cartão</label><select name="cartao_id" id="lanc-cartao"></select></div>
+          </div>
+          <div class="grade2 oculto" id="linha-fatura">
+            <div><label>Mês da fatura</label><select name="fatura_mes" id="lanc-fatura-mes">
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+              <option value="3">Março</option><option value="4">Abril</option>
+              <option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option>
+              <option value="9">Setembro</option><option value="10">Outubro</option>
+              <option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select></div>
+            <div><label>Ano da fatura</label><select name="fatura_ano" id="lanc-fatura-ano"></select></div>
           </div>
           <div class="grade2">
             <div><label>Situação</label><select name="situacao">
@@ -415,6 +426,15 @@ const formatarValor = v => {
   const n = Number(String(v).replace(/[^0-9,]/g, "").replace(",", "."));
   return isNaN(n) || v === "" ? "" : n.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
 };
+(() => {
+  const anoAtual = new Date().getFullYear();
+  $("lanc-fatura-ano").innerHTML = [anoAtual - 1, anoAtual, anoAtual + 1]
+    .map(a => `<option ${a === anoAtual ? "selected" : ""}>${a}</option>`).join("");
+  $("lanc-fatura-mes").value = String(new Date().getMonth() + 1);
+  $("lanc-cartao").addEventListener("change", e =>
+    $("linha-fatura").classList.toggle("oculto", !e.target.value));
+})();
+
 $("lanc-valor").addEventListener("blur", e => { e.target.value = formatarValor(e.target.value); });
 
 $("form-lancamento").addEventListener("submit", async ev => {
@@ -422,6 +442,9 @@ $("form-lancamento").addEventListener("submit", async ev => {
   const dados = Object.fromEntries(new FormData(ev.target).entries());
   dados.pago = dados.situacao === "pago";
   delete dados.situacao;
+  dados.fatura = dados.cartao_id
+    ? `${dados.fatura_ano}-${String(dados.fatura_mes).padStart(2, "0")}` : null;
+  delete dados.fatura_mes; delete dados.fatura_ano;
   dados.recorrente = ev.target.elements.recorrente.checked;
   dados.valor = Number(String(dados.valor).replace(/\./g, "").replace(",", "."));
   ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
@@ -429,7 +452,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   dados.criado_por = perfil?.id;
   const { error } = await db.from("lancamentos").insert([dados]);
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Lançamento salvo ✓";
-  if (!error) { ev.target.reset(); ev.target.elements.data.value = new Date().toISOString().slice(0,10); carregarLancamentos(); }
+  if (!error) { ev.target.reset(); $("linha-fatura").classList.add("oculto"); ev.target.elements.data.value = new Date().toISOString().slice(0,10); carregarLancamentos(); }
 });
 
 
@@ -580,16 +603,19 @@ async function consultar() {
   consultaCache = data;
   const rec = data.filter(l => l.tipo === "receita").reduce((a,l) => a + Number(l.valor), 0);
   const des = data.filter(l => l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
-  $("consulta-resumo").innerHTML = `<div class="item"><strong>${data.length} lançamento(s)</strong> ·
+  const saldoConsulta = rec - des;
+  $("consulta-resumo").innerHTML = `<div class="item" style="text-align:center"><strong>${data.length} lançamento(s)</strong> ·
     Receitas: <strong style="color:#2e7d4f">${brl(rec)}</strong> ·
     Despesas: <strong style="color:#b3261e">${brl(des)}</strong> ·
-    Saldo: <strong>${brl(rec - des)}</strong></div>`;
+    Saldo: <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong></div>`;
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
     <div class="consulta-linha" data-id="${esc(l.id)}">
       <div class="linha-fina" title="${esc(l.descricao)}">
         <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
-        <span class="desc">${esc(l.descricao)}${l.pago ? "" : " ⏳"}</span>
+        <span class="desc">${esc(l.descricao)}</span>
+        <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
+        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⏳"}</span>
         <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
         <button type="button" class="secundario btn-detalhe" title="Detalhes" aria-label="Detalhes">👁️</button>
         <button type="button" class="secundario btn-editar" title="Editar" aria-label="Editar">✏️</button>
@@ -599,6 +625,7 @@ async function consultar() {
         <span class="muted">Tipo: ${esc(l.tipo)}
         ${l.conta_id ? " · Conta: " + esc(nomeDe(contasCache, l.conta_id)) : ""}
         ${l.cartao_id ? " · Cartão: " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}
+        ${l.fatura ? " · Fatura: " + esc(l.fatura.split("-").reverse().join("/")) : ""}
         · ${l.pago ? "Pago/recebido" : "Pendente"}
         ${l.recorrente ? " · Recorrente" : ""}
         ${(l.tags && l.tags.length) ? " · 🏷️ " + l.tags.map(esc).join(", ") : ""}
