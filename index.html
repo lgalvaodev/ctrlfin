@@ -125,8 +125,11 @@
       </div>
       <div class="card">
         <h2>🏦 Importar arquivo bancário (OFX ou CSV)</h2>
-        <p class="muted">Escolha a conta, envie o extrato do banco e confira a prévia antes de importar. Lançamentos repetidos são ignorados.</p>
-        <label>Conta de destino</label><select id="imp-conta"></select>
+        <p class="muted">Escolha se o arquivo é de uma conta ou de um cartão de crédito, envie o extrato e confira a prévia antes de importar. Lançamentos repetidos são ignorados.</p>
+        <label>Destino da importação</label><select id="imp-destino-tipo">
+          <option value="conta">Conta bancária</option>
+          <option value="cartao">Cartão de crédito</option></select>
+        <label id="imp-destino-rotulo">Conta de destino</label><select id="imp-conta"></select>
         <label>Arquivo OFX ou CSV</label><input id="imp-arquivo" type="file" accept=".ofx,.csv,.txt">
         <button type="button" id="btn-previa">Ver prévia da importação</button>
         <div id="imp-previa"></div>
@@ -136,6 +139,23 @@
       <div class="card">
         <h2>Últimos lançamentos</h2>
         <div id="lista-lancamentos"></div>
+      </div>
+    </div>
+
+    <div id="pagina-consulta" class="oculto">
+      <div class="card">
+        <h2>🔎 Consulta de lançamentos</h2>
+        <label>Buscar na descrição</label><input id="f-busca" placeholder="Ex.: mercado, salário, luz">
+        <label>Mês</label><input id="f-mes" type="month">
+        <label>Tipo</label><select id="f-tipo">
+          <option value="">Receitas e despesas</option><option value="receita">Só receitas</option><option value="despesa">Só despesas</option></select>
+        <label>Categoria</label><select id="f-categoria"></select>
+        <label>Conta</label><select id="f-conta"></select>
+        <label>Situação</label><select id="f-pago">
+          <option value="">Pagos e pendentes</option><option value="true">Só pagos/recebidos</option><option value="false">Só pendentes</option></select>
+        <button type="button" id="btn-consultar">Consultar</button>
+        <div id="consulta-resumo" style="margin-top:14px"></div>
+        <div id="lista-consulta"></div>
       </div>
     </div>
     <div id="erro-app" class="erro oculto"></div>
@@ -158,7 +178,8 @@ document.querySelectorAll("#menu button").forEach(btn => btn.addEventListener("c
   const pagina = btn.dataset.pagina;
   mostrar("pagina-config", pagina === "config");
   mostrar("pagina-lancamentos", pagina === "lancamentos");
-  const breve = pagina !== "config" && pagina !== "lancamentos";
+  mostrar("pagina-consulta", pagina === "consulta");
+  const breve = pagina !== "config" && pagina !== "lancamentos" && pagina !== "consulta";
   mostrar("pagina-em-breve", breve);
   if (breve) $("em-breve-titulo").textContent = btn.textContent;
 }));
@@ -176,7 +197,7 @@ async function carregarConfig() {
     : cartoes.data.length ? cartoes.data.map(c => `<div class="item"><strong>${esc(c.nome)}</strong> ${esc(c.bandeira || "")}<div class="muted">${c.limite ? "Limite: " + brl(c.limite) + " · " : ""}${c.dia_fechamento ? "Fecha dia " + c.dia_fechamento + " · " : ""}${c.dia_vencimento ? "Vence dia " + c.dia_vencimento : ""}</div></div>`).join("")
     : `<p class="muted">Nenhum cartão cadastrado ainda.</p>`;
   contasCache = contas.data || []; cartoesCache = cartoes.data || []; categoriasCache = categorias.data || [];
-  carregarLancamentos();
+  carregarLancamentos(); consultar();
   $("lista-categorias").innerHTML = categorias.error ? `<p class="muted">${esc(categorias.error.message)}</p>`
     : categorias.data.length ? categorias.data.map(c => `<div class="item"><strong>${esc(c.nome)}</strong> <span class="selo">${esc(c.tipo)}</span></div>`).join("")
     : `<p class="muted">Nenhuma categoria cadastrada ainda.</p>`;
@@ -228,7 +249,7 @@ async function carregarLancamentos() {
   $("lanc-categoria").innerHTML = op(categoriasCache, "Sem categoria");
   $("lanc-conta").innerHTML = op(contasCache, "Sem conta");
   $("lanc-cartao").innerHTML = op(cartoesCache, "Sem cartão");
-  $("imp-conta").innerHTML = op(contasCache, "Selecione a conta");
+  atualizarDestinoImportacao();
   const { data, error } = await db.from("lancamentos").select("*").order("data", {ascending:false}).order("criado_em", {ascending:false}).limit(30);
   $("lista-lancamentos").innerHTML = error
     ? `<p class="muted">Rode o script da Fase 2 no Supabase para ativar os lançamentos.</p>`
@@ -256,6 +277,16 @@ $("form-lancamento").addEventListener("submit", async ev => {
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Lançamento salvo ✓";
   if (!error) { ev.target.reset(); ev.target.elements.data.value = new Date().toISOString().slice(0,10); carregarLancamentos(); }
 });
+
+
+function atualizarDestinoImportacao() {
+  const tipo = $("imp-destino-tipo").value;
+  const lista = tipo === "cartao" ? cartoesCache : contasCache;
+  $("imp-destino-rotulo").textContent = tipo === "cartao" ? "Cartão de destino" : "Conta de destino";
+  $("imp-conta").innerHTML = `<option value="">Selecione</option>` +
+    lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
+}
+$("imp-destino-tipo").addEventListener("change", atualizarDestinoImportacao);
 
 // ---- Importação OFX/CSV ----
 let importacaoPendente = [];
@@ -297,13 +328,17 @@ $("btn-previa").addEventListener("click", async () => {
   if (!arq) { $("imp-msg").textContent = "Escolha um arquivo OFX ou CSV primeiro."; return; }
   const texto = await arq.text();
   const itens = /\.ofx$/i.test(arq.name) || /<OFX>/i.test(texto) ? parseOFX(texto) : parseCSV(texto);
-  const contaId = $("imp-conta").value || null;
+  const destinoTipo = $("imp-destino-tipo").value;
+  const destinoId = $("imp-conta").value || null;
+  if (!destinoId) { $("imp-msg").textContent = destinoTipo === "cartao" ? "Selecione o cartão de destino." : "Selecione a conta de destino."; return; }
   importacaoPendente = itens.map(x => ({
     tipo: x.valor >= 0 ? "receita" : "despesa",
     descricao: x.descricao, valor: Math.abs(x.valor), data: x.data,
-    conta_id: contaId, pago: true,
+    conta_id: destinoTipo === "conta" ? destinoId : null,
+    cartao_id: destinoTipo === "cartao" ? destinoId : null,
+    pago: destinoTipo === "conta",
     origem: /\.ofx$/i.test(arq.name) ? "importacao_ofx" : "importacao_csv",
-    identificador_externo: x.fitid ? "ofx:" + x.fitid : `csv:${contaId || ""}:${x.data}:${x.valor}:${x.descricao}`,
+    identificador_externo: x.fitid ? `ofx:${destinoTipo}:${destinoId}:${x.fitid}` : `csv:${destinoTipo}:${destinoId}:${x.data}:${x.valor}:${x.descricao}`,
     criado_por: perfil?.id,
   }));
   $("imp-previa").innerHTML = importacaoPendente.length
@@ -327,6 +362,90 @@ $("btn-importar").addEventListener("click", async () => {
   $("imp-msg").textContent = `Importação concluída: ${novos} novo(s), ${importacaoPendente.length - novos} duplicado(s) ignorado(s) ✓`;
   importacaoPendente = []; mostrar("btn-importar", false); carregarLancamentos();
 });
+
+
+let consultaCache = [];
+async function consultar() {
+  const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
+  if (!$("f-categoria").options.length) { $("f-categoria").innerHTML = op(categoriasCache, "Todas"); $("f-conta").innerHTML = op(contasCache, "Todas"); }
+  let q = db.from("lancamentos").select("*").order("data", {ascending:false}).limit(300);
+  const busca = $("f-busca").value.trim();
+  if (busca) q = q.ilike("descricao", "%" + busca + "%");
+  if ($("f-mes").value) {
+    const [ano, mes] = $("f-mes").value.split("-").map(Number);
+    const ini = `${ano}-${String(mes).padStart(2,"0")}-01`;
+    const fim = new Date(ano, mes, 1).toISOString().slice(0,10);
+    q = q.gte("data", ini).lt("data", fim);
+  }
+  if ($("f-tipo").value) q = q.eq("tipo", $("f-tipo").value);
+  if ($("f-categoria").value) q = q.eq("categoria_id", $("f-categoria").value);
+  if ($("f-conta").value) q = q.eq("conta_id", $("f-conta").value);
+  if ($("f-pago").value) q = q.eq("pago", $("f-pago").value === "true");
+  const { data, error } = await q;
+  if (error) { $("lista-consulta").innerHTML = `<p class="muted">Erro: ${esc(error.message)}</p>`; return; }
+  consultaCache = data;
+  const rec = data.filter(l => l.tipo === "receita").reduce((a,l) => a + Number(l.valor), 0);
+  const des = data.filter(l => l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
+  $("consulta-resumo").innerHTML = `<div class="item"><strong>${data.length} lançamento(s)</strong> ·
+    Receitas: <strong style="color:#2e7d4f">${brl(rec)}</strong> ·
+    Despesas: <strong style="color:#b3261e">${brl(des)}</strong> ·
+    Saldo: <strong>${brl(rec - des)}</strong></div>`;
+  $("lista-consulta").innerHTML = data.length ? data.map(l => `
+    <form class="item consulta-item" data-id="${esc(l.id)}">
+      <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
+      ${esc(l.descricao)} <span class="selo">${esc(l.tipo)}</span>
+      <div class="muted">${esc((l.data || "").split("-").reverse().join("/"))}
+      ${l.categoria_id ? " · " + esc(nomeDe(categoriasCache, l.categoria_id)) : ""}
+      ${l.conta_id ? " · " + esc(nomeDe(contasCache, l.conta_id)) : ""}
+      ${l.cartao_id ? " · 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}
+      ${l.pago ? "" : " · ⏳ pendente"}</div>
+      <label>Descrição</label><input name="descricao" value="${esc(l.descricao)}">
+      <label>Valor (R$)</label><input name="valor" type="number" step="0.01" min="0.01" value="${l.valor}">
+      <label>Data</label><input name="data" type="date" value="${esc(l.data)}">
+      <label><input type="checkbox" name="pago" ${l.pago ? "checked" : ""} style="width:auto"> Pago/recebido</label>
+      <button type="submit">Salvar alterações</button>
+      <button type="button" class="secundario btn-duplicar">Duplicar lançamento</button>
+      <button type="button" class="secundario btn-excluir">Excluir</button>
+      <span class="muted msg"></span>
+    </form>`).join("")
+    : `<p class="muted">Nenhum lançamento encontrado com esses filtros.</p>`;
+
+  document.querySelectorAll("form.consulta-item").forEach(form => {
+    const id = form.dataset.id;
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const { error } = await db.from("lancamentos").update({
+        descricao: form.elements.descricao.value.trim(),
+        valor: Number(form.elements.valor.value),
+        data: form.elements.data.value,
+        pago: form.elements.pago.checked,
+        atualizado_em: new Date().toISOString(),
+      }).eq("id", id);
+      form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
+      if (!error) { consultar(); carregarLancamentos(); }
+    });
+    form.querySelector(".btn-duplicar").addEventListener("click", async () => {
+      const orig = consultaCache.find(x => x.id === id);
+      const copia = { ...orig };
+      delete copia.id; delete copia.criado_em; delete copia.atualizado_em;
+      copia.descricao = form.elements.descricao.value.trim() || orig.descricao;
+      copia.valor = Number(form.elements.valor.value) || orig.valor;
+      copia.data = form.elements.data.value || orig.data;
+      copia.pago = form.elements.pago.checked;
+      copia.origem = "duplicado"; copia.identificador_externo = null; copia.criado_por = perfil?.id;
+      const { error } = await db.from("lancamentos").insert([copia]);
+      form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Duplicado ✓";
+      if (!error) { consultar(); carregarLancamentos(); }
+    });
+    form.querySelector(".btn-excluir").addEventListener("click", async () => {
+      if (!confirm("Excluir este lançamento?")) return;
+      const { error } = await db.from("lancamentos").delete().eq("id", id);
+      if (error) form.querySelector(".msg").textContent = "Erro: " + error.message;
+      else { consultar(); carregarLancamentos(); }
+    });
+  });
+}
+$("btn-consultar").addEventListener("click", consultar);
 
 db.auth.onAuthStateChange(() => carregar());
 carregar();
