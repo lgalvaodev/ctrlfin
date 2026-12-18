@@ -88,8 +88,13 @@
   .saldo-mes.negativo .valor{color:#b3261e}
   body.escuro .saldo-mes{background:#1d3a2a;border-color:#2e6b4a}
   body.escuro .saldo-mes.negativo{background:#3d1d24;border-color:#7a2e3a}
-  .saldo-curto{display:none}
-  @media(max-width:640px){.saldo-completo{display:none}.saldo-curto{display:block}}
+  .saldo-rotulo{display:none}
+  @media(max-width:640px){
+    #dash-saldos{display:grid !important;grid-template-columns:repeat(3,1fr);gap:6px !important}
+    .saldo-rotulo{display:block}
+    .saldo-completo{font-size:12.5px !important}
+    .saldo-mes{padding:7px 4px !important}
+  }
 </style>
 </head>
 <body>
@@ -964,8 +969,8 @@ function renderDashboard() {
   $("dash-saldos").innerHTML = anoDados.map(m => {
     const saldo = m.rec - m.des;
     return `<div class="saldo-mes ${saldo < 0 ? "negativo" : ""}" style="flex:1;min-width:0;text-align:center;padding:4px 0">
-      <div class="valor saldo-completo" style="font-size:11.5px;white-space:nowrap">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div>
-      <div class="valor saldo-curto" style="font-size:8.5px;white-space:nowrap">${saldo < 0 ? "−" : ""}${Math.round(Math.abs(saldo)).toLocaleString("pt-BR")}</div></div>`;
+      <div class="mes saldo-rotulo">${m.rotulo.toUpperCase()}</div>
+      <div class="valor saldo-completo" style="font-size:9.5px;white-space:nowrap">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div></div>`;
   }).join("");
   $("dash-categorias").innerHTML = barrasHtml(
     agrupar(doMes.filter(l => l.tipo === "despesa"),
