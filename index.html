@@ -1258,12 +1258,11 @@ function renderItem(ano) {
   const nomeCat = categoriaId ? nomeDe(categoriasCache, categoriaId) : "todas as categorias";
   $("dash-item").innerHTML =
     `<div class="grafico-barras">` + dados.map(d => `
-      <div class="grafico-mes">
+      <div class="grafico-mes" style="flex-direction:column;align-items:center;justify-content:flex-end;gap:2px">
+        ${d.valor > 0 ? `<span style="font-size:9px;font-weight:400;color:var(--muted);white-space:nowrap">${Math.round(d.valor).toLocaleString("pt-BR")}</span>` : ""}
         <div class="grafico-barra item-barra" data-mes="${d.mes}"
              title="${esc(nomeCat)} · ${d.rotulo}/${ano}: ${brl(d.valor)}"
-             style="height:${Math.max(1, d.valor / maior * 100)}%;background:${cor};width:62%;max-width:40px;position:relative">
-          ${d.valor > 0 ? `<span style="position:absolute;top:3px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-size:9px;font-weight:400;color:#fff;white-space:nowrap">${Math.round(d.valor).toLocaleString("pt-BR")}</span>` : ""}
-        </div>
+             style="height:${Math.max(1, d.valor / maior * 92)}%;background:${cor};width:62%;max-width:40px"></div>
       </div>`).join("") + `</div>
      <div class="grafico-rotulos">${dados.map(d => `<span>${d.rotulo}</span>`).join("")}</div>`;
   document.querySelectorAll(".item-barra").forEach(barra =>
