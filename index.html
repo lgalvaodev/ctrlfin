@@ -125,6 +125,25 @@
   @media(max-width:820px){.lado-a-lado{grid-template-columns:1fr}}
   #dash-categorias,#dash-tags{min-height:300px}
   @media(max-width:820px){#dash-categorias,#dash-tags{min-height:0}}
+  .filtros-consulta{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;gap:10px;align-items:end}
+  .filtros-consulta label{margin-top:0}
+  #consulta-resumo{grid-column:span 3;border:1px solid var(--roxo-100);border-radius:10px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .tabela-consulta{border-collapse:collapse;width:100%;min-width:920px;font-size:13px}
+  .tabela-consulta th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:8px;border-bottom:1px solid var(--roxo-100);white-space:nowrap}
+  .tabela-consulta td{padding:8px;border-bottom:1px solid var(--roxo-100);vertical-align:middle;white-space:nowrap}
+  .tabela-consulta tbody tr:nth-child(even) td{background:#f7f7fa}
+  body.escuro .tabela-consulta tbody tr:nth-child(even) td{background:#2a1a47}
+  .tabela-consulta tbody tr:hover td{background:var(--roxo-200)}
+  body.escuro .tabela-consulta tbody tr:hover td{background:#4c3480}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600}
+  .pill-tag{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+  .pill-conta{background:var(--roxo-50);color:var(--roxo-700);border:1px solid var(--roxo-200)}
+  .pill-pago{background:#dcfce7;color:#166534}
+  .pill-aberto{background:#fef3c7;color:#92400e}
+  body.escuro .pill-tag,body.escuro .pill-aberto{background:#453208;color:#fcd34d;border-color:#713f12}
+  body.escuro .pill-pago{background:#052e16;color:#86efac}
+  .acao-icone{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 4px;margin:0}
+  @media(max-width:900px){.filtros-consulta{grid-template-columns:1fr 1fr}.f-busca-wrap{grid-column:span 2}#consulta-resumo{grid-column:span 2}}
 </style>
 </head>
 <body>
@@ -394,29 +413,32 @@
     </div>
 
     <div id="pagina-consulta" class="oculto">
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+          <h2 style="margin:0">🔎 CTRL+FIN · Consulta de Lançamentos</h2>
+          <p class="muted" style="margin:4px 0 0">Pesquise e filtre receitas, despesas, cartões, faturas e tags</p>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="secundario" id="btn-limpar-filtros" style="margin:0">🧹 Limpar Filtros</button>
+          <button type="button" id="btn-consultar" style="margin:0" title="Atualizar consulta">↻</button>
+        </div>
+      </div>
       <div class="card">
-        <h2>🔎 Consulta de lançamentos</h2>
-        <label>Buscar na descrição</label><input id="f-busca" placeholder="Ex.: mercado, salário, luz">
-        <div class="grade2">
-          <div><label>Mês do lançamento</label><select id="f-mes-ano"></select></div>
-          <div><label>Fatura</label><select id="f-fatura"></select></div>
-        </div>
-        <div class="grade2">
+        <div class="filtros-consulta">
+          <div class="f-busca-wrap"><label>Busca Rápida</label><input id="f-busca" placeholder="🔎 Descrição, observação, fatura, valor..."></div>
+          <div><label>Mês / Ano</label><select id="f-mes-ano"></select></div>
           <div><label>Tipo</label><select id="f-tipo">
-            <option value="">Receitas e despesas</option><option value="receita">Só receitas</option><option value="despesa">Só despesas</option></select></div>
+            <option value="">Todos</option><option value="receita">Receitas</option><option value="despesa">Despesas</option></select></div>
           <div><label>Categoria</label><select id="f-categoria"></select></div>
+          <div><label>🏷️ Tag</label><select id="f-tag"></select></div>
+          <div><label>Status</label><select id="f-pago">
+            <option value="">Todos</option><option value="true">Pago</option><option value="false">Em Aberto</option></select></div>
+          <div><label>Conta / Banco</label><select id="f-conta"></select></div>
+          <div><label>Cartão de Crédito</label><select id="f-cartao"></select></div>
+          <div><label>Fatura (Mês/Ano)</label><select id="f-fatura"></select></div>
+          <div id="consulta-resumo"></div>
         </div>
-        <div class="grade2">
-          <div><label>Conta</label><select id="f-conta"></select></div>
-          <div><label>Tag</label><select id="f-tag"></select></div>
-        </div>
-        <div class="grade2">
-          <div><label>Situação</label><select id="f-pago">
-            <option value="">Pagos e pendentes</option><option value="true">Só pagos</option><option value="false">Só pendentes</option></select></div>
-          <div><label>&nbsp;</label><button type="button" id="btn-consultar" style="width:100%;margin-top:0">Consultar</button></div>
-        </div>
-        <div id="consulta-resumo" style="margin-top:14px"></div>
-        <div id="lista-consulta"></div>
+        <div id="lista-consulta" style="overflow-x:auto;margin-top:12px"></div>
       </div>
     </div>
     <div id="erro-app" class="erro oculto"></div>
@@ -834,7 +856,11 @@ document.addEventListener("click", () =>
   document.querySelectorAll(".menu-acoes").forEach(m => m.classList.add("oculto")));
 async function consultar() {
   const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
-  if (!$("f-categoria").options.length) { $("f-categoria").innerHTML = op(categoriasCache, "Todas"); $("f-conta").innerHTML = op(contasCache, "Todas"); }
+  if (!$("f-categoria").options.length) {
+    $("f-categoria").innerHTML = op(categoriasCache, "Todas");
+    $("f-conta").innerHTML = op(contasCache, "Todas as Contas");
+    $("f-cartao").innerHTML = op(cartoesCache, "Todos os Cartões");
+  }
   const tagSelecionada = $("f-tag").value;
   $("f-tag").innerHTML = `<option value="">Todas as tags</option>` + TAGS.map(t => `<option>${esc(t)}</option>`).join("");
   $("f-tag").value = tagSelecionada;
@@ -854,7 +880,7 @@ async function consultar() {
   }
   let q = db.from("lancamentos").select("*").order("data", {ascending:false}).limit(300);
   const busca = $("f-busca").value.trim();
-  if (busca) q = q.ilike("descricao", "%" + busca + "%");
+  if (busca) q = q.or(`descricao.ilike.%${busca}%,observacoes.ilike.%${busca}%,fatura.ilike.%${busca}%`);
   if ($("f-mes-ano").value) {
     const [anoSel, mesSel] = $("f-mes-ano").value.split("-").map(Number);
     const ini = `${anoSel}-${String(mesSel).padStart(2,"0")}-01`;
@@ -865,6 +891,7 @@ async function consultar() {
   if ($("f-tipo").value) q = q.eq("tipo", $("f-tipo").value);
   if ($("f-categoria").value) q = q.eq("categoria_id", $("f-categoria").value);
   if ($("f-conta").value) q = q.eq("conta_id", $("f-conta").value);
+  if ($("f-cartao").value) q = q.eq("cartao_id", $("f-cartao").value);
   if ($("f-pago").value) q = q.eq("pago", $("f-pago").value === "true");
   if ($("f-tag").value) q = q.contains("tags", [$("f-tag").value]);
   const { data, error } = await q;
@@ -874,32 +901,40 @@ async function consultar() {
   const des = data.filter(l => l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
   const saldoConsulta = rec - des;
   const tipoFiltro = $("f-tipo").value;
-  let resumoHtml = `<strong>${data.length} lanç.</strong>`;
-  if (tipoFiltro !== "despesa") resumoHtml += ` · <strong style="color:#2e7d4f">+ ${brl(rec)}</strong>`;
-  if (tipoFiltro !== "receita") resumoHtml += ` · <strong style="color:#b3261e">− ${brl(des)}</strong>`;
-  if (!tipoFiltro) resumoHtml += ` · Saldo <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong>`;
-  $("consulta-resumo").innerHTML = `<div class="item" style="text-align:center">${resumoHtml}</div>`;
-  $("lista-consulta").innerHTML = data.length ? data.map(l => `
-    <div class="consulta-linha" data-id="${esc(l.id)}">
-      <div class="linha-fina" title="${esc(l.descricao)}" style="cursor:pointer">
-        <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
-        <span class="desc">${esc(l.descricao)}</span>
-        <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
-        <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
-        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⏳"}</span>
-        <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
-      </div>
-      <div class="detalhe oculto" style="padding:6px 10px;background:var(--roxo-50);font-size:13px">
-        <span class="muted">Tipo: ${esc(l.tipo)}
-        ${l.conta_id ? " · Conta: " + esc(nomeDe(contasCache, l.conta_id)) : ""}
-        ${l.cartao_id ? " · Cartão: " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}
-        ${l.fatura ? " · Fatura: " + esc(l.fatura.split("-").reverse().join("/")) : ""}
-        · ${l.pago ? "Pago/recebido" : "Pendente"}
-        ${l.recorrente ? " · Recorrente" : ""}
-        ${(l.tags && l.tags.length) ? " · 🏷️ " + l.tags.map(esc).join(", ") : ""}
-        ${l.origem ? " · Origem: " + esc(l.origem) : ""}</span>
-        ${l.observacoes ? `<div>${esc(l.observacoes)}</div>` : ""}
-      </div>
+  let totalHtml = "";
+  if (tipoFiltro === "receita") totalHtml = `<span style="color:#2e7d4f;font-weight:800">${brl(rec)}</span>`;
+  else if (tipoFiltro === "despesa") totalHtml = `<span style="color:#b3261e;font-weight:800">${brl(des)}</span>`;
+  else totalHtml = `<span style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"};font-weight:800">${brl(saldoConsulta)}</span>`;
+  $("consulta-resumo").innerHTML = `<span>Registros: <strong>${data.length}</strong></span><span>Total: ${totalHtml}</span>`;
+  const linhaTabela = l => {
+    const contaCartao = l.cartao_id
+      ? `<span class="pill pill-conta">${esc(nomeDe(cartoesCache, l.cartao_id))}${l.fatura ? " · " + esc(l.fatura) : ""}</span>`
+      : l.conta_id ? `<strong>${esc(nomeDe(contasCache, l.conta_id))}</strong>` : "";
+    return `<tr data-id="${esc(l.id)}">
+      <td>${esc((l.data || "").split("-").reverse().join("/"))}</td>
+      <td style="white-space:normal;min-width:170px"><strong>${esc(l.descricao)}</strong>
+        ${l.observacoes ? `<div class="muted" style="font-size:12px">${esc(l.observacoes)}</div>` : ""}</td>
+      <td>${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</td>
+      <td>${(l.tags || []).map(t => `<span class="pill pill-tag">${esc(t)}</span>`).join(" ")}</td>
+      <td>${contaCartao}</td>
+      <td><span class="pill ${l.pago ? "pill-pago" : "pill-aberto"}">${l.pago ? "Pago" : "Em Aberto"}</span></td>
+      <td style="text-align:right;font-weight:700;color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</td>
+      <td style="text-align:right">
+        <button type="button" class="acao-icone btn-dup-linha" title="Duplicar">📄</button>
+        <button type="button" class="acao-icone btn-edit-linha" title="Editar">✏️</button>
+        <button type="button" class="acao-icone btn-del-linha" title="Excluir">🗑️</button>
+      </td></tr>`;
+  };
+  $("lista-consulta").innerHTML = data.length ? `
+    <table class="tabela-consulta">
+      <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tag</th>
+        <th>Conta / Cartão</th><th>Status</th><th style="text-align:right">Valor</th>
+        <th style="text-align:right">Ação</th></tr></thead>
+      <tbody>${data.map(linhaTabela).join("")}</tbody>
+    </table>
+    <div id="forms-consulta"></div>`
+    : `<p class="muted">Nenhum lançamento encontrado com esses filtros.</p><div id="forms-consulta"></div>`;
+  $("forms-consulta").innerHTML = data.map(l => `
       <form class="consulta-item oculto" data-id="${esc(l.id)}">
         <div class="grade2">
           <div><label>Tipo *</label><select name="tipo">
@@ -943,14 +978,21 @@ async function consultar() {
         <button type="button" class="secundario btn-duplicar">Duplicar lançamento</button>
         <button type="button" class="secundario btn-excluir-modal">🗑️ Excluir</button>
         <span class="muted msg"></span>
-      </form>
-    </div>`).join("")
-    : `<p class="muted">Nenhum lançamento encontrado com esses filtros.</p>`;
+      </form>`).join("");
 
-  document.querySelectorAll(".consulta-linha").forEach(linha => {
-    const id = linha.dataset.id;
-    linha.querySelector(".linha-fina").addEventListener("click", () =>
-      abrirModal("✏️ Lançamento", linha.querySelector("form.consulta-item")));
+  document.querySelectorAll(".tabela-consulta tbody tr").forEach(tr => {
+    const id = tr.dataset.id;
+    const form = document.querySelector(`form.consulta-item[data-id="${id}"]`);
+    tr.querySelector(".btn-edit-linha").addEventListener("click", () =>
+      abrirModal("✏️ Lançamento", form));
+    tr.querySelector(".btn-dup-linha").addEventListener("click", () =>
+      abrirModal("📄 Duplicar lançamento", form));
+    tr.querySelector(".btn-del-linha").addEventListener("click", async () => {
+      if (!confirm("Excluir este lançamento?")) return;
+      const { error } = await db.from("lancamentos").delete().eq("id", id);
+      if (error) alert("Erro: " + error.message);
+      else { consultar(); carregarLancamentos(); }
+    });
   });
 
   document.querySelectorAll("form.consulta-item").forEach(form => {
@@ -1321,6 +1363,16 @@ async function carregarResumo() {
 }
 
 $("btn-consultar").addEventListener("click", consultar);
+$("btn-limpar-filtros").addEventListener("click", () => {
+  ["f-busca","f-tipo","f-categoria","f-tag","f-pago","f-conta","f-cartao","f-fatura"]
+    .forEach(id => { $(id).value = ""; });
+  const hoje = new Date();
+  $("f-mes-ano").value = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
+  consultar();
+});
+["f-mes-ano","f-tipo","f-categoria","f-tag","f-pago","f-conta","f-cartao","f-fatura"]
+  .forEach(id => $(id).addEventListener("change", consultar));
+$("f-busca").addEventListener("keydown", ev => { if (ev.key === "Enter") consultar(); });
 
 db.auth.onAuthStateChange(() => carregar());
 carregar();
