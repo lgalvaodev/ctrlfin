@@ -53,6 +53,11 @@
   .grade2>div{min-width:0}
   input,select,textarea{max-width:100%}
   input[type="date"]{width:100%;min-width:0;-webkit-appearance:none;appearance:none;height:35px;line-height:1.2}
+  .menu-acoes{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--roxo-200);border-radius:10px;box-shadow:0 8px 24px rgba(76,29,149,.18);padding:4px;min-width:140px}
+  .menu-acoes button{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);margin:0;padding:8px 10px;font-size:13px}
+  .menu-acoes button:hover{background:var(--roxo-50)}
+  .modal-fundo{position:fixed;inset:0;background:rgba(46,16,101,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto}
+  .modal-caixa{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:16px}
 </style>
 </head>
 <body>
@@ -242,16 +247,8 @@
         <h2>🔎 Consulta de lançamentos</h2>
         <label>Buscar na descrição</label><input id="f-busca" placeholder="Ex.: mercado, salário, luz">
         <div class="grade2">
-          <div><label>Mês</label><select id="f-mes-num">
-            <option value="">Todos os meses</option>
-            <option value="1">Janeiro</option><option value="2">Fevereiro</option>
-            <option value="3">Março</option><option value="4">Abril</option>
-            <option value="5">Maio</option><option value="6">Junho</option>
-            <option value="7">Julho</option><option value="8">Agosto</option>
-            <option value="9">Setembro</option><option value="10">Outubro</option>
-            <option value="11">Novembro</option><option value="12">Dezembro</option>
-          </select></div>
-          <div><label>Ano</label><select id="f-ano"></select></div>
+          <div><label>Mês do lançamento</label><select id="f-mes-ano"></select></div>
+          <div><label>Fatura</label><select id="f-fatura"></select></div>
         </div>
         <div class="grade2">
           <div><label>Tipo</label><select id="f-tipo">
@@ -272,6 +269,15 @@
       </div>
     </div>
     <div id="erro-app" class="erro oculto"></div>
+    <div id="modal" class="modal-fundo oculto">
+      <div class="modal-caixa">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2 id="modal-titulo" style="margin:0"></h2>
+          <button type="button" id="modal-fechar" class="secundario" style="margin:0">✕</button>
+        </div>
+        <div id="modal-conteudo"></div>
+      </div>
+    </div>
   </main>
 </section>
 
@@ -562,30 +568,57 @@ $("btn-importar").addEventListener("click", async () => {
 
 
 let consultaCache = [];
+let modalNoAtual = null, modalPaiAtual = null;
+function abrirModal(titulo, no) {
+  fecharModal();
+  modalNoAtual = no; modalPaiAtual = no.parentNode;
+  $("modal-titulo").textContent = titulo;
+  no.classList.remove("oculto");
+  $("modal-conteudo").appendChild(no);
+  $("modal").classList.remove("oculto");
+}
+function fecharModal() {
+  if (modalNoAtual && modalPaiAtual) {
+    modalNoAtual.classList.add("oculto");
+    modalPaiAtual.appendChild(modalNoAtual);
+  }
+  modalNoAtual = null; modalPaiAtual = null;
+  $("modal").classList.add("oculto");
+}
+$("modal-fechar").addEventListener("click", fecharModal);
+$("modal").addEventListener("click", ev => { if (ev.target === $("modal")) fecharModal(); });
+document.addEventListener("click", () =>
+  document.querySelectorAll(".menu-acoes").forEach(m => m.classList.add("oculto")));
 async function consultar() {
   const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
   if (!$("f-categoria").options.length) { $("f-categoria").innerHTML = op(categoriasCache, "Todas"); $("f-conta").innerHTML = op(contasCache, "Todas"); }
   const tagSelecionada = $("f-tag").value;
   $("f-tag").innerHTML = `<option value="">Todas as tags</option>` + TAGS.map(t => `<option>${esc(t)}</option>`).join("");
   $("f-tag").value = tagSelecionada;
-  if (!$("f-ano").options.length) {
-    const anoAtual = new Date().getFullYear();
-    $("f-ano").innerHTML = `<option value="">Todos os anos</option>` +
-      [anoAtual + 1, anoAtual, anoAtual - 1, anoAtual - 2, anoAtual - 3]
-        .map(a => `<option ${a === anoAtual ? "selected" : ""}>${a}</option>`).join("");
-    $("f-mes-num").value = String(new Date().getMonth() + 1);
+  if (!$("f-mes-ano").options.length) {
+    const mesesNomes = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+    const hoje = new Date();
+    let opcoesMes = `<option value="">Todos os meses</option>`, opcoesFatura = `<option value="">Todas as faturas</option>`;
+    for (let i = -12; i <= 12; i++) {
+      const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
+      const valor = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const rotulo = `${mesesNomes[d.getMonth()]}/${d.getFullYear()}`;
+      opcoesMes += `<option value="${valor}" ${i === 0 ? "selected" : ""}>${rotulo}</option>`;
+      opcoesFatura += `<option value="${valor}">${rotulo}</option>`;
+    }
+    $("f-mes-ano").innerHTML = opcoesMes;
+    $("f-fatura").innerHTML = opcoesFatura;
   }
   let q = db.from("lancamentos").select("*").order("data", {ascending:false}).limit(300);
   const busca = $("f-busca").value.trim();
   if (busca) q = q.ilike("descricao", "%" + busca + "%");
-  const mesSel = Number($("f-mes-num").value || 0), anoSel = Number($("f-ano").value || 0);
-  if (mesSel && anoSel) {
+  if ($("f-mes-ano").value) {
+    const [anoSel, mesSel] = $("f-mes-ano").value.split("-").map(Number);
     const ini = `${anoSel}-${String(mesSel).padStart(2,"0")}-01`;
     const fim = new Date(anoSel, mesSel, 1).toISOString().slice(0,10);
     q = q.gte("data", ini).lt("data", fim);
-  } else if (anoSel) {
-    q = q.gte("data", `${anoSel}-01-01`).lt("data", `${anoSel + 1}-01-01`);
   }
+  if ($("f-fatura").value) q = q.eq("fatura", $("f-fatura").value);
   if ($("f-tipo").value) q = q.eq("tipo", $("f-tipo").value);
   if ($("f-categoria").value) q = q.eq("categoria_id", $("f-categoria").value);
   if ($("f-conta").value) q = q.eq("conta_id", $("f-conta").value);
@@ -606,13 +639,18 @@ async function consultar() {
       <div class="linha-fina" title="${esc(l.descricao)}">
         <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
         <span class="desc">${esc(l.descricao)}</span>
-        <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
+        <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
         <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⏳"}</span>
         <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
-        <button type="button" class="secundario btn-detalhe" title="Detalhes" aria-label="Detalhes">👁️</button>
-        <button type="button" class="secundario btn-editar" title="Editar" aria-label="Editar">✏️</button>
-        <button type="button" class="secundario btn-excluir-linha" title="Excluir" aria-label="Excluir">🗑️</button>
+        <span style="position:relative">
+          <button type="button" class="secundario btn-acoes" title="Ações" aria-label="Ações">⋯</button>
+          <span class="menu-acoes oculto">
+            <button type="button" class="btn-detalhe">👁️ Detalhes</button>
+            <button type="button" class="btn-editar">✏️ Editar</button>
+            <button type="button" class="btn-excluir-linha">🗑️ Excluir</button>
+          </span>
+        </span>
       </div>
       <div class="detalhe oculto" style="padding:6px 10px;background:var(--roxo-50);font-size:13px">
         <span class="muted">Tipo: ${esc(l.tipo)}
@@ -648,10 +686,20 @@ async function consultar() {
 
   document.querySelectorAll(".consulta-linha").forEach(linha => {
     const id = linha.dataset.id;
-    linha.querySelector(".btn-detalhe").addEventListener("click", () =>
-      linha.querySelector(".detalhe").classList.toggle("oculto"));
-    linha.querySelector(".btn-editar").addEventListener("click", () =>
-      linha.querySelector("form.consulta-item").classList.toggle("oculto"));
+    const menu = linha.querySelector(".menu-acoes");
+    linha.querySelector(".btn-acoes").addEventListener("click", ev => {
+      ev.stopPropagation();
+      document.querySelectorAll(".menu-acoes").forEach(m => { if (m !== menu) m.classList.add("oculto"); });
+      menu.classList.toggle("oculto");
+    });
+    linha.querySelector(".btn-detalhe").addEventListener("click", () => {
+      menu.classList.add("oculto");
+      abrirModal("👁️ Detalhes do lançamento", linha.querySelector(".detalhe"));
+    });
+    linha.querySelector(".btn-editar").addEventListener("click", () => {
+      menu.classList.add("oculto");
+      abrirModal("✏️ Editar lançamento", linha.querySelector("form.consulta-item"));
+    });
     linha.querySelector(".btn-excluir-linha").addEventListener("click", async () => {
       if (!confirm("Excluir este lançamento?")) return;
       const { error } = await db.from("lancamentos").delete().eq("id", id);
