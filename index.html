@@ -197,6 +197,21 @@
     body.escuro .pill-pendente{background:#453208;color:#fcd34d}
     .status-icone{display:none}
   }
+  @media(min-width:900px){
+    .lanc-grade{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 12px;align-items:end}
+    .lanc-grade label{margin-top:8px}
+    .lanc-descricao{grid-column:span 2}
+    .lanc-tags-wrap{grid-column:span 2}
+    .lanc-obs{grid-column:span 2}
+    #lanc-tags{display:flex;gap:8px;flex-wrap:wrap;padding:4px 0}
+    #lanc-tags label{border:1px solid var(--roxo-200);border-radius:10px;padding:7px 12px;margin:0 !important;cursor:pointer}
+    .imp-grade{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 12px;align-items:end}
+    .imp-grade label{margin-top:8px}
+  }
+  @media(max-width:899px){
+    .lanc-grade{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:end}
+    .lanc-descricao,.lanc-tags-wrap,.lanc-obs,.lanc-recorrente,.lanc-salvar{grid-column:span 2}
+  }
 </style>
 </head>
 <body>
@@ -426,42 +441,35 @@
     <div id="pagina-lancamentos" class="oculto">
       <div class="card">
         <h2>✏️ Novo lançamento</h2>
-        <form id="form-lancamento">
-          <div class="grade2">
-            <div><label>Tipo *</label><select name="tipo" id="lanc-tipo">
-              <option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-            <div><label>Data *</label><input name="data" type="date" required value=""></div>
-          </div>
-          <label>Descrição *</label><input name="descricao" required placeholder="Ex.: Mercado, Salário, Conta de luz">
-          <div class="grade2">
-            <div><label>Categoria</label><select name="categoria_id" id="lanc-categoria"></select></div>
-            <div><label>Valor (R$) *</label><input name="valor" id="lanc-valor" inputmode="decimal" placeholder="0,00" required></div>
-          </div>
-          <div class="grade2">
-            <div><label>Conta</label><select name="conta_id" id="lanc-conta"></select></div>
-            <div><label>Cartão</label><select name="cartao_id" id="lanc-cartao"></select></div>
-          </div>
-          <div class="grade2">
-            <div><label>Situação</label><select name="situacao">
-              <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
-            <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
-          </div>
-          <label style="font-weight:400"><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (todo mês)</label>
-          <label>Tags (pode marcar mais de uma)</label>
-          <div id="lanc-tags"></div>
-          <label>Observações</label><textarea name="observacoes" rows="2"></textarea>
-          <button type="submit">Salvar lançamento</button> <span class="muted msg"></span>
+        <form id="form-lancamento" class="lanc-grade">
+          <div><label>Tipo *</label><select name="tipo" id="lanc-tipo">
+            <option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+          <div><label>Data *</label><input name="data" type="date" required value=""></div>
+          <div><label>Categoria</label><select name="categoria_id" id="lanc-categoria"></select></div>
+          <div><label>Valor (R$) *</label><input name="valor" id="lanc-valor" inputmode="decimal" placeholder="0,00" required></div>
+          <div class="lanc-descricao"><label>Descrição *</label><input name="descricao" required placeholder="Ex.: Mercado, Salário, Conta de luz"></div>
+          <div><label>Conta</label><select name="conta_id" id="lanc-conta"></select></div>
+          <div><label>Cartão</label><select name="cartao_id" id="lanc-cartao"></select></div>
+          <div><label>Situação</label><select name="situacao">
+            <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
+          <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
+          <div class="lanc-tags-wrap"><label>Tags (pode marcar mais de uma)</label><div id="lanc-tags"></div></div>
+          <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="2"></textarea></div>
+          <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (todo mês)</label></div>
+          <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
         </form>
       </div>
       <div class="card">
         <h2>🏦 Importar arquivo bancário (OFX ou CSV)</h2>
         <p class="muted">Escolha se o arquivo é de uma conta ou de um cartão de crédito, envie o extrato e confira a prévia antes de importar. Lançamentos repetidos são ignorados.</p>
-        <label>Destino da importação</label><select id="imp-destino-tipo">
-          <option value="conta">Conta bancária</option>
-          <option value="cartao">Cartão de crédito</option></select>
-        <label id="imp-destino-rotulo">Conta de destino</label><select id="imp-conta"></select>
-        <label>Arquivo OFX ou CSV</label><input id="imp-arquivo" type="file" accept=".ofx,.csv,.txt">
-        <button type="button" id="btn-previa">Ver prévia da importação</button>
+        <div class="imp-grade">
+          <div><label>Destino da importação</label><select id="imp-destino-tipo">
+            <option value="conta">Conta bancária</option>
+            <option value="cartao">Cartão de crédito</option></select></div>
+          <div><label id="imp-destino-rotulo">Conta de destino</label><select id="imp-conta"></select></div>
+          <div><label>Arquivo OFX ou CSV</label><input id="imp-arquivo" type="file" accept=".ofx,.csv,.txt"></div>
+          <div><label>&nbsp;</label><button type="button" id="btn-previa" style="width:100%;margin-top:0">Ver prévia da importação</button></div>
+        </div>
         <div id="imp-previa"></div>
         <button type="button" id="btn-importar" class="oculto">Confirmar importação</button>
         <span class="muted" id="imp-msg"></span>
