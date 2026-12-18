@@ -158,6 +158,16 @@
   @media(max-width:820px){#pagina-config{grid-template-columns:1fr}#pagina-config .card-perigo{grid-column:span 1}}
   #lista-categorias,#lista-tags{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
   @media(max-width:560px){#lista-categorias,#lista-tags{grid-template-columns:1fr}}
+  #pagina-config{display:block}
+  .config-blocos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .config-bloco{background:var(--card,#fff);border:1px solid var(--roxo-100);border-radius:14px;
+    padding:26px 12px;font-size:30px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;
+    color:var(--ink);transition:background .15s ease,transform .15s ease}
+  .config-bloco span{font-size:14px;font-weight:700}
+  .config-bloco:hover{background:var(--roxo-100);transform:translateY(-2px)}
+  .config-bloco.perigo-bloco{border-color:#f3c2c2}
+  body.escuro .config-bloco{background:#241536}
+  body.escuro .config-bloco:hover{background:#3b2566}
 </style>
 </head>
 <body>
@@ -328,7 +338,14 @@
       </div>
     </div>
     <div id="pagina-config">
-      <div class="card">
+      <div class="config-blocos">
+        <button type="button" class="config-bloco" data-bloco="contas">🏦<span>Contas</span></button>
+        <button type="button" class="config-bloco" data-bloco="cartoes">💳<span>Cartões</span></button>
+        <button type="button" class="config-bloco" data-bloco="categorias">🏷️<span>Categorias</span></button>
+        <button type="button" class="config-bloco" data-bloco="tags">🏷️<span>Tags</span></button>
+        <button type="button" class="config-bloco perigo-bloco" data-bloco="excluir">⚠️<span>Excluir lançamentos</span></button>
+      </div>
+      <div class="card oculto" id="config-contas">
         <h2>🏦 Contas</h2><div id="lista-contas"></div>
         <h3>Adicionar conta</h3>
         <form id="form-conta">
@@ -342,7 +359,7 @@
         </form>
       </div>
 
-      <div class="card">
+      <div class="card oculto" id="config-cartoes">
         <h2>💳 Cartões</h2><div id="lista-cartoes"></div>
         <h3>Adicionar cartão</h3>
         <form id="form-cartao">
@@ -355,7 +372,7 @@
         </form>
       </div>
 
-      <div class="card">
+      <div class="card oculto" id="config-categorias">
         <h2>🏷️ Categorias</h2><div id="lista-categorias"></div>
         <h3>Adicionar categoria</h3>
         <form id="form-categoria">
@@ -366,7 +383,7 @@
         </form>
       </div>
 
-      <div class="card">
+      <div class="card oculto" id="config-tags">
         <h2>🏷️ Tags</h2><div id="lista-tags"></div>
         <h3>Adicionar tag</h3>
         <form id="form-tag">
@@ -374,7 +391,7 @@
           <button type="submit">Adicionar tag</button> <span class="muted msg"></span>
         </form>
       </div>
-      <div class="card card-perigo" style="border:1px solid #f3c2c2">
+      <div class="card card-perigo oculto" id="config-excluir" style="border:1px solid #f3c2c2">
         <h2>⚠️ Excluir todos os lançamentos</h2>
         <p class="muted" style="margin:4px 0 10px">Apaga <strong>todos os seus lançamentos</strong> de uma única vez, para zerar a base. Suas contas, cartões, categorias e tags são mantidos. Essa ação não tem desfazer.</p>
         <button type="button" class="perigo" id="excluir-todos">Excluir todos os meus lançamentos</button>
@@ -684,6 +701,13 @@ $("form-login").addEventListener("submit", async ev => {
   if (error) { $("erro-login").textContent = "Não entrou: confira e-mail e senha."; mostrar("erro-login", true); }
   else carregar();
 });
+document.querySelectorAll(".config-bloco").forEach(bloco =>
+  bloco.addEventListener("click", () => {
+    const titulos = { contas: "🏦 Contas", cartoes: "💳 Cartões",
+      categorias: "🏷️ Categorias", tags: "🏷️ Tags", excluir: "⚠️ Excluir lançamentos" };
+    abrirModal(titulos[bloco.dataset.bloco], $("config-" + bloco.dataset.bloco));
+  }));
+
 $("excluir-todos").addEventListener("click", async () => {
   const msg = $("excluir-todos-msg");
   msg.innerHTML = '<span class="muted">Contando seus lançamentos...</span>';
