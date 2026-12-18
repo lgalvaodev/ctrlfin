@@ -205,16 +205,20 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const brl = v => Number(v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 let perfil = null;
 
-document.querySelectorAll("#menu button").forEach(btn => btn.addEventListener("click", () => {
+function abrirPagina(pagina) {
+  const btn = document.querySelector(`#menu button[data-pagina="${pagina}"]`);
+  if (!btn) return;
   document.querySelectorAll("#menu button").forEach(b => b.classList.toggle("ativo", b === btn));
-  const pagina = btn.dataset.pagina;
   mostrar("pagina-config", pagina === "config");
   mostrar("pagina-lancamentos", pagina === "lancamentos");
   mostrar("pagina-consulta", pagina === "consulta");
   const breve = pagina !== "config" && pagina !== "lancamentos" && pagina !== "consulta";
   mostrar("pagina-em-breve", breve);
   if (breve) $("em-breve-titulo").textContent = btn.textContent;
-}));
+  try { localStorage.setItem("ctrlfin-pagina", pagina); } catch (e) {}
+}
+document.querySelectorAll("#menu button").forEach(btn =>
+  btn.addEventListener("click", () => abrirPagina(btn.dataset.pagina)));
 
 async function carregarConfig() {
   const [contas, cartoes, categorias, tags] = await Promise.all([
@@ -270,6 +274,9 @@ async function carregar() {
   perfil = p;
   $("quem").textContent = p ? "Olá, " + p.nome : session.user.email;
   $("papel").textContent = p ? (p.papel === "administrador" ? "Administrador" : "Usuário") : "Perfil ainda não liberado";
+  let paginaSalva = "config";
+  try { paginaSalva = localStorage.getItem("ctrlfin-pagina") || "config"; } catch (e) {}
+  abrirPagina(paginaSalva);
   carregarConfig();
 }
 
