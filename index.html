@@ -47,11 +47,12 @@
   .barra{height:100%;border-radius:999px;background:var(--roxo-500)}
   .barra-linha .valor{min-width:104px;text-align:right;font-weight:700;white-space:nowrap}
   @media(max-width:640px){.barra-linha .nome{flex-basis:28%}.barra-linha .valor{min-width:88px}}
-  .grade2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-  @media(max-width:480px){.grade2{grid-template-columns:1fr 1fr}}
+  .grade2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+  @media(max-width:480px){.grade2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
   *{box-sizing:border-box}
   .grade2>div{min-width:0}
   input,select,textarea{max-width:100%}
+  input[type="date"]{width:100%;min-width:0;-webkit-appearance:none;appearance:none}
 </style>
 </head>
 <body>
