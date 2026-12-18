@@ -62,7 +62,7 @@
   .modal-fundo.oculto{display:none !important}
   .menu-acoes.oculto{display:none !important}
   .linha-fina{transition:background .15s ease}
-  .linha-fina:hover{background:var(--roxo-200)}
+  .consulta-linha .linha-fina:hover, .consulta-linha:nth-child(even) .linha-fina:hover{background:var(--roxo-200)}
   body.escuro{
     --roxo-800:#e9e2ff; --roxo-700:#c4b5fd; --roxo-200:#4c3480; --roxo-100:#37245e; --roxo-50:#241536;
     --ink:#f1ebff; --muted:#b8a8d9;
@@ -73,7 +73,7 @@
   body.escuro nav{background:#2e1b4d}
   body.escuro nav button{background:#37245e;color:var(--roxo-700)}
   body.escuro nav button.ativo{background:var(--roxo-600);color:#fff}
-  body.escuro .linha-fina:hover{background:#37245e}
+  body.escuro .consulta-linha .linha-fina:hover, body.escuro .consulta-linha:nth-child(even) .linha-fina:hover{background:#4c3480}
   body.escuro .menu-acoes, body.escuro .menu-acoes button{background:#2e1b4d;color:var(--ink)}
 </style>
 </head>
