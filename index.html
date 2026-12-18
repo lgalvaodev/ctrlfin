@@ -115,6 +115,10 @@
   .matriz td.clicavel:hover{background:var(--roxo-100)}
   body.escuro .matriz th:first-child, body.escuro .matriz td:first-child{background:#241536}
   @media(max-width:640px){.matriz{font-size:11px;min-width:680px}}
+  .matriz tbody tr:nth-child(even) td{background:#f1f1f4}
+  .matriz tbody tr:nth-child(even) td:first-child{background:#f1f1f4}
+  body.escuro .matriz tbody tr:nth-child(even) td{background:#2e1b4d}
+  body.escuro .matriz tbody tr:nth-child(even) td:first-child{background:#2e1b4d}
 </style>
 </head>
 <body>
@@ -205,9 +209,9 @@
 
     <div id="pagina-dashboard" class="oculto">
       <nav id="subabas-dashboard" style="position:static;border-radius:12px;margin-top:10px">
-        <button data-subaba="geral" class="ativo">Geral</button>
-        <button data-subaba="por-item">Por item</button>
-        <button data-subaba="matriz">Matriz</button>
+        <button data-subaba="geral" class="ativo">Visão Geral</button>
+        <button data-subaba="por-item">Detalhe por Categoria</button>
+        <button data-subaba="matriz">Matriz Anual</button>
       </nav>
       <div id="subaba-geral">
       <div class="card">
@@ -275,9 +279,8 @@
               <option value="descricao">Descrição</option>
               <option value="tag">Tag</option></select></div>
             <div><label>Tipo</label><select id="matriz-tipo">
-              <option value="">Receitas e Despesas</option>
-              <option value="receita">Só Receitas</option>
-              <option value="despesa">Só Despesas</option></select></div>
+              <option value="despesa" selected>Só Despesas</option>
+              <option value="receita">Só Receitas</option></select></div>
           </div>
           <div id="dash-matriz" style="overflow-x:auto;margin-top:10px"></div>
         </div>
@@ -1194,14 +1197,14 @@ function renderMatriz(ano) {
         <th data-campo="total">Total</th>
       </tr></thead>
       <tbody>
-        <tr class="total"><td>Total</td>
-          ${totaisMes.map(v => `<td>${celula(v)}</td>`).join("")}
-          <td>${celula(totalGeral)}</td></tr>
         ${dados.map(l => `<tr>
           <td title="${esc(l.nome)}">${esc(l.nome)}</td>
           ${l.meses.map((v,i) => v === 0 ? `<td>${celula(0)}</td>`
             : `<td class="clicavel" data-nome="${esc(l.nome)}" data-mes="${i}">${celula(v)}</td>`).join("")}
           <td><strong>${celula(l.total)}</strong></td></tr>`).join("")}
+        <tr class="total"><td>Total</td>
+          ${totaisMes.map(v => `<td>${celula(v)}</td>`).join("")}
+          <td>${celula(totalGeral)}</td></tr>
       </tbody>
     </table>`
     : `<p class="muted">Sem lançamentos no ano selecionado.</p>`;
