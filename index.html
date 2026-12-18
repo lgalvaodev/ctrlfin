@@ -210,14 +210,12 @@
             <div><label>Conta</label><select name="conta_id" id="lanc-conta"></select></div>
             <div><label>Cartão</label><select name="cartao_id" id="lanc-cartao"></select></div>
           </div>
-          <div class="oculto" id="linha-fatura">
-            <label>Mês/Ano da fatura</label><select name="fatura" id="lanc-fatura"></select>
-          </div>
           <div class="grade2">
             <div><label>Situação</label><select name="situacao">
               <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
-            <div><label>&nbsp;</label><label style="font-weight:400;margin-top:4px"><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (todo mês)</label></div>
+            <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
           </div>
+          <label style="font-weight:400"><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (todo mês)</label>
           <label>Tags (pode marcar mais de uma)</label>
           <div id="lanc-tags"></div>
           <label>Observações</label><textarea name="observacoes" rows="2"></textarea>
