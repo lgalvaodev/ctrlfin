@@ -92,7 +92,7 @@
   @media(max-width:640px){
     #dash-saldos{display:grid !important;grid-template-columns:repeat(3,1fr);gap:6px !important}
     .saldo-rotulo{display:block}
-    .saldo-completo{font-size:12.5px !important}
+    .saldo-completo{font-size:12.5px !important;font-weight:800 !important}
     .saldo-mes{padding:7px 4px !important}
   }
 </style>
@@ -148,7 +148,7 @@
         <div id="inicio-contas"></div>
       </div>
       <div class="card">
-        <h2>📊 Despesas do mês por categoria</h2>
+        <h2>📊 Despesas ${sufixo} por categoria</h2>
         <div id="inicio-categorias"></div>
       </div>
     </div>
@@ -159,6 +159,7 @@
         <label>Mês e ano</label>
         <div style="display:flex;gap:8px">
           <select id="d-mes-num" style="flex:1">
+            <option value="0">Ano inteiro</option>
             <option value="1">Janeiro</option><option value="2">Fevereiro</option>
             <option value="3">Março</option><option value="4">Abril</option>
             <option value="5">Maio</option><option value="6">Junho</option>
@@ -179,16 +180,15 @@
         <div id="dash-evolucao"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:12px">
           <strong style="font-size:12px;letter-spacing:.4px">⚖️ SALDO LÍQUIDO MENSAL (RECEITAS − DESPESAS)</strong>
-          <strong id="dash-acumulado" style="font-size:13px"></strong>
         </div>
         <div id="dash-saldos" style="display:flex;gap:4px;padding:6px 2px 0"></div>
       </div>
       <div class="card">
-        <h2>Despesas do mês por categoria</h2>
+        <h2>Despesas ${sufixo} por categoria</h2>
         <div id="dash-categorias"></div>
       </div>
       <div class="card">
-        <h2>Despesas do mês por tag</h2>
+        <h2>Despesas ${sufixo} por tag</h2>
         <div id="dash-tags"></div>
       </div>
       <div class="card">
@@ -846,12 +846,13 @@ let resumoCache = [];
 const soma = (lista, filtro) => lista.filter(filtro).reduce((a,l) => a + Number(l.valor || 0), 0);
 const noMes = (l, ano, mes) => (l.data || "").slice(0,7) === `${ano}-${String(mes).padStart(2,"0")}`;
 
-function kpisHtml(rec, des, pendente) {
+function kpisHtml(rec, des, pendente, periodo) {
+  const sufixo = periodo || "do mês";
   const saldo = rec - des;
   return `
-    <div class="kpi"><div class="rotulo">Receitas do mês</div><div class="numero" style="color:#2e7d4f">${brl(rec)}</div></div>
-    <div class="kpi"><div class="rotulo">Despesas do mês</div><div class="numero" style="color:#b3261e">${brl(des)}</div></div>
-    <div class="kpi"><div class="rotulo">Saldo do mês</div><div class="numero" style="color:${saldo >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldo)}</div></div>
+    <div class="kpi"><div class="rotulo">Receitas ${sufixo}</div><div class="numero" style="color:#2e7d4f">${brl(rec)}</div></div>
+    <div class="kpi"><div class="rotulo">Despesas ${sufixo}</div><div class="numero" style="color:#b3261e">${brl(des)}</div></div>
+    <div class="kpi"><div class="rotulo">Saldo ${sufixo}</div><div class="numero" style="color:${saldo >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldo)}</div></div>
 `;
 }
 
@@ -938,11 +939,14 @@ function renderDashboard() {
     $("d-mes-num").value = String(new Date().getMonth() + 1);
   }
   const ano = Number($("d-ano").value), mes = Number($("d-mes-num").value);
-  const doMes = resumoCache.filter(l => noMes(l, ano, mes));
+  const doMes = mes === 0
+    ? resumoCache.filter(l => (l.data || "").slice(0,4) === String(ano))
+    : resumoCache.filter(l => noMes(l, ano, mes));
   $("dash-kpis").innerHTML = kpisHtml(
     soma(doMes, l => l.tipo === "receita"),
     soma(doMes, l => l.tipo === "despesa"),
-    soma(doMes.filter(l => !l.pago), l => l.tipo === "despesa"));
+    soma(doMes.filter(l => !l.pago), l => l.tipo === "despesa"),
+    mes === 0 ? "do ano" : "do mês");
   // Evolução anual: 12 meses do ano selecionado
   const mesesAbrev = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
   const anoDados = mesesAbrev.map((rotulo, i) => {
@@ -963,14 +967,11 @@ function renderDashboard() {
      <div class="grafico-rotulos">${anoDados.map(m => `<span>${m.rotulo}</span>`).join("")}</div>`;
   document.querySelectorAll(".grafico-barra").forEach(barra =>
     barra.addEventListener("click", () => detalharMes(ano, Number(barra.dataset.mes), barra.dataset.tipo)));
-  const acumulado = anoDados.reduce((a, m) => a + m.rec - m.des, 0);
-  $("dash-acumulado").innerHTML =
-    `Acumulado no Ano: <span style="color:${acumulado >= 0 ? "#1d7a4c" : "#b3261e"}">${brl(acumulado)}</span>`;
   $("dash-saldos").innerHTML = anoDados.map(m => {
     const saldo = m.rec - m.des;
     return `<div class="saldo-mes ${saldo < 0 ? "negativo" : ""}" style="flex:1;min-width:0;text-align:center;padding:4px 0">
       <div class="mes saldo-rotulo">${m.rotulo.toUpperCase()}</div>
-      <div class="valor saldo-completo" style="font-size:9.5px;white-space:nowrap">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div></div>`;
+      <div class="valor saldo-completo" style="font-size:8.5px;font-weight:400;white-space:nowrap">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div></div>`;
   }).join("");
   $("dash-categorias").innerHTML = barrasHtml(
     agrupar(doMes.filter(l => l.tipo === "despesa"),
