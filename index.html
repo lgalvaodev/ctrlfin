@@ -167,6 +167,36 @@
   .config-bloco.perigo-bloco{border-color:#f3c2c2}
   body.escuro .config-bloco{background:#241536}
   body.escuro .config-bloco:hover{background:#3b2566}
+  .consulta-topo{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  .consulta-topo h2{margin:0}
+  #consulta-resumo .item{background:var(--roxo-50);border:1px solid var(--roxo-200);border-radius:10px;padding:7px 12px;font-size:13px}
+  .consulta-filtros{display:grid;grid-template-columns:repeat(5,1fr);gap:4px 12px;align-items:end;margin-top:6px}
+  .consulta-filtros .f-busca-wrap{grid-column:span 2}
+  .consulta-filtros label{margin-top:8px}
+  @media(max-width:899px){
+    .consulta-filtros{grid-template-columns:1fr 1fr}
+    .consulta-filtros .f-busca-wrap{grid-column:span 2}
+  }
+  .consulta-cabecalho{display:none}
+  .pill-status{display:none}
+  @media(min-width:900px){
+    .consulta-cabecalho{display:grid;grid-template-columns:110px 1fr 170px 150px 110px 140px;gap:7px;
+      padding:6px 8px;border-bottom:2px solid var(--roxo-200);margin-top:12px;
+      font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+    #lista-consulta .linha-fina{display:grid;grid-template-columns:110px 1fr 170px 150px 110px 140px;
+      gap:7px;padding:4px 8px;font-size:13px;align-items:center}
+    #lista-consulta .linha-fina .desc{font-weight:600}
+    #lista-consulta .linha-fina .cat{color:var(--ink)}
+    .pill-tag-consulta{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fde68a;
+      border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+    body.escuro .pill-tag-consulta{background:#453208;color:#fcd34d;border-color:#713f12}
+    .pill-status{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:600}
+    .pill-pago{background:#dcfce7;color:#166534}
+    .pill-pendente{background:#fef3c7;color:#92400e}
+    body.escuro .pill-pago{background:#052e16;color:#86efac}
+    body.escuro .pill-pendente{background:#453208;color:#fcd34d}
+    .status-icone{display:none}
+  }
 </style>
 </head>
 <body>
@@ -440,27 +470,24 @@
 
     <div id="pagina-consulta" class="oculto">
       <div class="card">
-        <h2>🔎 Consulta de lançamentos</h2>
-        <label>Buscar na descrição</label><input id="f-busca" placeholder="Ex.: mercado, salário, luz">
-        <div class="grade2">
+        <div class="consulta-topo">
+          <h2>🔎 Consulta de lançamentos</h2>
+          <div id="consulta-resumo"></div>
+        </div>
+        <div class="consulta-filtros">
+          <div class="f-busca-wrap"><label>Busca rápida</label><input id="f-busca" placeholder="Ex.: mercado, salário, luz"></div>
           <div><label>Mês do lançamento</label><select id="f-mes-ano"></select></div>
           <div><label>Fatura</label><select id="f-fatura"></select></div>
-        </div>
-        <div class="grade2">
           <div><label>Tipo</label><select id="f-tipo">
             <option value="">Receitas e despesas</option><option value="receita">Só receitas</option><option value="despesa">Só despesas</option></select></div>
           <div><label>Categoria</label><select id="f-categoria"></select></div>
-        </div>
-        <div class="grade2">
           <div><label>Conta</label><select id="f-conta"></select></div>
           <div><label>Tag</label><select id="f-tag"></select></div>
-        </div>
-        <div class="grade2">
           <div><label>Situação</label><select id="f-pago">
             <option value="">Pagos e pendentes</option><option value="true">Só pagos</option><option value="false">Só pendentes</option></select></div>
           <div><label>&nbsp;</label><button type="button" id="btn-consultar" style="width:100%;margin-top:0">Consultar</button></div>
         </div>
-        <div id="consulta-resumo" style="margin-top:14px"></div>
+        <div class="consulta-cabecalho"><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Situação</span><span style="text-align:right">Valor</span></div>
         <div id="lista-consulta"></div>
       </div>
     </div>
@@ -1005,8 +1032,8 @@ async function consultar() {
         <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
-        <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
-        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⏳"}</span>
+        <span class="cat tag-celula">${(l.tags && l.tags.length) ? l.tags.map(t => `<span class="pill-tag-consulta">${esc(t)}</span>`).join(" ") : ""}</span>
+        <span class="status-celula"><span class="pill-status ${l.pago ? "pill-pago" : "pill-pendente"}">${l.pago ? "Pago" : "Pendente"}</span><span class="status-icone">${l.pago ? "✅" : "⏳"}</span></span>
         <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
       </div>
       <form class="consulta-item oculto" data-id="${esc(l.id)}">
