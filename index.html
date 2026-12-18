@@ -240,9 +240,8 @@
       <div class="card">
         <h2>🔎 Consulta de lançamentos</h2>
         <label>Buscar na descrição</label><input id="f-busca" placeholder="Ex.: mercado, salário, luz">
-        <label>Mês e ano</label>
-        <div style="display:flex;gap:8px">
-          <select id="f-mes-num" style="flex:1">
+        <div class="grade2">
+          <div><label>Mês</label><select id="f-mes-num">
             <option value="">Todos os meses</option>
             <option value="1">Janeiro</option><option value="2">Fevereiro</option>
             <option value="3">Março</option><option value="4">Abril</option>
@@ -250,17 +249,23 @@
             <option value="7">Julho</option><option value="8">Agosto</option>
             <option value="9">Setembro</option><option value="10">Outubro</option>
             <option value="11">Novembro</option><option value="12">Dezembro</option>
-          </select>
-          <select id="f-ano" style="flex:1"></select>
+          </select></div>
+          <div><label>Ano</label><select id="f-ano"></select></div>
         </div>
-        <label>Tipo</label><select id="f-tipo">
-          <option value="">Receitas e despesas</option><option value="receita">Só receitas</option><option value="despesa">Só despesas</option></select>
-        <label>Categoria</label><select id="f-categoria"></select>
-        <label>Conta</label><select id="f-conta"></select>
-        <label>Tag</label><select id="f-tag"></select>
-        <label>Situação</label><select id="f-pago">
-          <option value="">Pagos e pendentes</option><option value="true">Só pagos/recebidos</option><option value="false">Só pendentes</option></select>
-        <button type="button" id="btn-consultar">Consultar</button>
+        <div class="grade2">
+          <div><label>Tipo</label><select id="f-tipo">
+            <option value="">Receitas e despesas</option><option value="receita">Só receitas</option><option value="despesa">Só despesas</option></select></div>
+          <div><label>Categoria</label><select id="f-categoria"></select></div>
+        </div>
+        <div class="grade2">
+          <div><label>Conta</label><select id="f-conta"></select></div>
+          <div><label>Tag</label><select id="f-tag"></select></div>
+        </div>
+        <div class="grade2">
+          <div><label>Situação</label><select id="f-pago">
+            <option value="">Pagos e pendentes</option><option value="true">Só pagos</option><option value="false">Só pendentes</option></select></div>
+          <div><label>&nbsp;</label><button type="button" id="btn-consultar" style="width:100%;margin-top:0">Consultar</button></div>
+        </div>
         <div id="consulta-resumo" style="margin-top:14px"></div>
         <div id="lista-consulta"></div>
       </div>
