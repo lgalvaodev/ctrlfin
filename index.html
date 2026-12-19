@@ -1365,9 +1365,21 @@ function renderInicio() {
     : `<p class="muted">Nenhuma conta cadastrada ainda.</p>`;
   $("inicio-cartoes").innerHTML = cartoesCache.length
     ? cartoesCache.map(c => {
-        const fatura = soma(resumoCache, l => l.cartao_id === c.id && !l.pago && l.tipo === "despesa");
-        return `<div class="linha-fina"><span class="desc">${esc(c.nome)}</span>
-          <span class="valor" style="color:${fatura > 0 ? "#b3261e" : "#2e7d4f"}">${brl(fatura)}</span></div>`;
+        const porFatura = {};
+        resumoCache.filter(l => l.cartao_id === c.id && !l.pago && l.tipo === "despesa")
+          .forEach(l => { const ref = l.fatura || "sem referência"; porFatura[ref] = (porFatura[ref] || 0) + Number(l.valor || 0); });
+        const refs = Object.keys(porFatura).sort();
+        const linhas = refs.length
+          ? refs.map(ref => {
+              const partes = ref.split("-");
+              const rotulo = partes.length === 2 ? `${MESES[parseInt(partes[1]) - 1][0].toUpperCase() + MESES[parseInt(partes[1]) - 1].slice(1)}/${partes[0]}` : ref;
+              return `<div class="linha-fina"><span class="desc">Fatura ${esc(rotulo)}</span>
+                <span class="valor" style="color:#b3261e">${brl(porFatura[ref])}</span></div>`;
+            }).join("")
+          : `<div class="linha-fina"><span class="desc">Sem fatura em aberto</span>
+              <span class="valor" style="color:#2e7d4f">${brl(0)}</span></div>`;
+        const venc = c.dia_vencimento ? ` · vence dia ${c.dia_vencimento}` : "";
+        return `<div style="margin-bottom:8px"><strong style="font-size:13px">💳 ${esc(c.nome)}${venc}</strong>${linhas}</div>`;
       }).join("")
     : `<p class="muted">Nenhum cartão cadastrado ainda.</p>`;
   $("inicio-categorias").innerHTML = barrasHtml(
