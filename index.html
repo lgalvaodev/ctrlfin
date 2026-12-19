@@ -279,6 +279,11 @@
     #lista-consulta{overflow-x:visible}
   }
   .cx-select{flex:1;min-width:150px}
+  .painel-topo{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+  .painel-periodo{display:flex;gap:8px}
+  .painel-periodo .cx-select{flex:0 0 auto;min-width:150px}
+  .painel-periodo .cx-select:last-child{min-width:110px}
+  @media(max-width:640px){.painel-periodo{flex:1}.painel-periodo .cx-select{flex:1;min-width:120px}}
 </style>
 </head>
 <body>
@@ -382,19 +387,20 @@
       </nav>
       <div id="subaba-geral">
       <div class="card">
-        <h2>📈 Painel</h2>
-        <label>Mês e ano</label>
-        <div style="display:flex;gap:8px">
-          <select id="d-mes-num" style="flex:1">
-            <option value="0">Ano inteiro</option>
-            <option value="1">Janeiro</option><option value="2">Fevereiro</option>
-            <option value="3">Março</option><option value="4">Abril</option>
-            <option value="5">Maio</option><option value="6">Junho</option>
-            <option value="7">Julho</option><option value="8">Agosto</option>
-            <option value="9">Setembro</option><option value="10">Outubro</option>
-            <option value="11">Novembro</option><option value="12">Dezembro</option>
-          </select>
-          <select id="d-ano" style="flex:1"></select>
+        <div class="painel-topo">
+          <h2 style="margin:0">📈 Painel</h2>
+          <div class="painel-periodo">
+            <select id="d-mes-num">
+              <option value="0">Ano inteiro</option>
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+              <option value="3">Março</option><option value="4">Abril</option>
+              <option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option>
+              <option value="9">Setembro</option><option value="10">Outubro</option>
+              <option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select>
+            <select id="d-ano"></select>
+          </div>
         </div>
       </div>
       <div class="card">
