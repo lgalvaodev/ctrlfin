@@ -1700,10 +1700,16 @@ $("matriz-tipo").addEventListener("change", renderDashboard);
 $("d-ano").addEventListener("change", renderDashboard);
 
 async function carregarResumo() {
-  const { data, error } = await db.from("lancamentos").select("*")
-    .order("data", {ascending:false}).limit(5000);
-  if (error) return;
-  resumoCache = data || [];
+  // busca em páginas de 1000 (limite do Supabase por consulta)
+  const todos = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await db.from("lancamentos").select("*")
+      .order("data", {ascending:false}).range(de, de + 999);
+    if (error) return;
+    todos.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  resumoCache = todos;
   renderInicio(); renderDashboard();
 }
 
