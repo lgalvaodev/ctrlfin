@@ -532,6 +532,11 @@
   .barra-despesa::after{background:#dc2626}
   .grafico-barra.caixa-esquerda::after{left:auto;right:0;transform:none}
   .grafico-barra.caixa-direita::after{left:0;transform:none}
+
+  /* Caixa do gráfico sempre na frente */
+  .grafico-barras,.grafico-mes{overflow:visible}
+  .grafico-barra:hover{z-index:20}
+  .grafico-barra::after{z-index:30}
 </style>
 </head>
 <body>
@@ -1832,7 +1837,7 @@ function renderItem(ano) {
       <div class="grafico-mes" style="flex-direction:column;align-items:center;justify-content:flex-end;gap:2px">
         ${d.valor > 0 ? `<span style="font-size:9px;font-weight:400;color:var(--muted);white-space:nowrap">${valoresOcultos ? "•••" : Math.round(d.valor).toLocaleString("pt-BR")}</span>` : ""}
         <div class="grafico-barra item-barra" data-mes="${d.mes}"
-             data-valor="${d.rotulo}/${ano} · ${brl(d.valor)}" title="${esc(nomeCat)} · ${d.rotulo}/${ano}: ${brl(d.valor)}"
+             data-valor="${d.rotulo}/${ano} · ${brl(d.valor)}"
              style="height:${Math.max(1, d.valor / maior * 92)}%;background:${cor};width:62%;max-width:40px"></div>
       </div>`).join("") + `</div>
      <div class="grafico-rotulos">${dados.map(d => `<span>${d.rotulo}</span>`).join("")}</div>`;
@@ -1953,9 +1958,9 @@ function renderDashboard() {
   $("dash-evolucao").innerHTML =
     `<div class="grafico-barras">` + anoDados.map(m => `
       <div class="grafico-mes">
-        <div data-mes="${m.mes}" data-tipo="receita" data-valor="${m.rotulo}/${ano} · ${brl(m.rec)}" class="grafico-barra barra-receita ${m.mes >= 11 ? "caixa-esquerda" : m.mes <= 2 ? "caixa-direita" : ""}" title="Receitas de ${m.rotulo}/${ano}: ${brl(m.rec)}"
+        <div data-mes="${m.mes}" data-tipo="receita" data-valor="${m.rotulo}/${ano} · ${brl(m.rec)}" class="grafico-barra barra-receita ${m.mes >= 11 ? "caixa-esquerda" : m.mes <= 2 ? "caixa-direita" : ""}"
              style="height:${Math.max(1, m.rec / maiorAno * 100)}%;background:#2e9e6b"></div>
-        <div data-mes="${m.mes}" data-tipo="despesa" data-valor="${m.rotulo}/${ano} · ${brl(m.des)}" class="grafico-barra barra-despesa ${m.mes >= 11 ? "caixa-esquerda" : m.mes <= 2 ? "caixa-direita" : ""}" title="Despesas de ${m.rotulo}/${ano}: ${brl(m.des)}"
+        <div data-mes="${m.mes}" data-tipo="despesa" data-valor="${m.rotulo}/${ano} · ${brl(m.des)}" class="grafico-barra barra-despesa ${m.mes >= 11 ? "caixa-esquerda" : m.mes <= 2 ? "caixa-direita" : ""}"
              style="height:${Math.max(1, m.des / maiorAno * 100)}%;background:#e5484d"></div>
       </div>`).join("") + `</div>
      <div class="grafico-rotulos">${anoDados.map(m => `<span>${m.rotulo}</span>`).join("")}</div>`;
