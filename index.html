@@ -226,8 +226,7 @@
     box-shadow:0 0 0 3px rgba(245,158,11,.18)}
   body.escuro input,body.escuro textarea,body.escuro select{background:#241536;border-color:#4c1d95;color:#ede9fe}
   body.escuro input:focus,body.escuro textarea:focus,body.escuro select:focus{border-color:#f59e0b;background:#2e1b4d}
-  .cx-select{position:relative;flex:1;min-width:0}
-  .cx-texto{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cx-select{position:relative}
   .cx-select>select{position:absolute;opacity:0;pointer-events:none;height:1px}
   .cx-botao{width:100%;margin:0;background:#f8fafc;color:#1e293b;border:1.5px solid #cbd5e1;
     border-radius:12px;padding:10px 14px;font-size:14px;font-weight:400;text-align:left;
@@ -245,6 +244,12 @@
   body.escuro .cx-lista{background:#2e1b4d;border-color:#4c1d95}
   body.escuro .cx-item{color:#ede9fe}
   body.escuro .cx-item:hover{background:#3b2566}
+  .inicio-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .inicio-grade .card{margin:0}
+  .bloco-largo{grid-column:span 2}
+  .alca{cursor:grab;color:var(--muted);user-select:none;padding-right:2px}
+  .bloco-inicio.arrastando{opacity:.45;outline:2px dashed var(--roxo-600)}
+  @media(max-width:899px){.inicio-grade{grid-template-columns:1fr}.bloco-largo{grid-column:span 1}}
 </style>
 </head>
 <body>
@@ -315,21 +320,28 @@
 
 
     <div id="pagina-inicio" class="oculto">
-      <div class="card">
-        <h2>🏠 Início — <span id="inicio-mes"></span></h2>
-        <div class="kpis" id="inicio-kpis"></div>
-      </div>
-      <div class="card">
-        <h2>⏳ Pendentes (a pagar / a receber)</h2>
-        <div id="inicio-pendentes"></div>
-      </div>
-      <div class="card">
-        <h2>🏦 Saldo por conta</h2>
-        <div id="inicio-contas"></div>
-      </div>
-      <div class="card">
-        <h2>📊 Despesas por Categoria</h2>
-        <div id="inicio-categorias"></div>
+      <p class="muted" style="margin:4px 2px 0;font-size:12px">Arraste os blocos pela alça ⠿ para reorganizar — a posição fica salva para você.</p>
+      <div class="inicio-grade" id="inicio-grade">
+        <div class="card bloco-inicio bloco-largo" data-bloco="resumo">
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 🏠 Início — <span id="inicio-mes"></span></h2>
+          <div class="kpis" id="inicio-kpis"></div>
+        </div>
+        <div class="card bloco-inicio" data-bloco="contas">
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 🏦 Saldo por conta</h2>
+          <div id="inicio-contas"></div>
+        </div>
+        <div class="card bloco-inicio" data-bloco="cartoes">
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 💳 Fatura por cartão</h2>
+          <div id="inicio-cartoes"></div>
+        </div>
+        <div class="card bloco-inicio" data-bloco="pendentes">
+          <h2><span class="alca" title="Arraste para mover">⠿</span> ⏳ Pendentes (a pagar / a receber)</h2>
+          <div id="inicio-pendentes"></div>
+        </div>
+        <div class="card bloco-inicio" data-bloco="categorias">
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 📊 Despesas por Categoria</h2>
+          <div id="inicio-categorias"></div>
+        </div>
       </div>
     </div>
 
@@ -1323,6 +1335,7 @@ function agrupar(lista, chave) {
 }
 
 function renderInicio() {
+  if (typeof aplicarOrdemInicio === "function") aplicarOrdemInicio();
   const hoje = new Date(), ano = hoje.getFullYear(), mes = hoje.getMonth() + 1;
   $("inicio-mes").textContent = `${MESES[mes - 1]} de ${ano}`;
   const doMes = resumoCache.filter(l => noMes(l, ano, mes));
@@ -1350,6 +1363,13 @@ function renderInicio() {
           <span class="valor" style="color:${saldo >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldo)}</span></div>`;
       }).join("")
     : `<p class="muted">Nenhuma conta cadastrada ainda.</p>`;
+  $("inicio-cartoes").innerHTML = cartoesCache.length
+    ? cartoesCache.map(c => {
+        const fatura = soma(resumoCache, l => l.cartao_id === c.id && !l.pago && l.tipo === "despesa");
+        return `<div class="linha-fina"><span class="desc">${esc(c.nome)}</span>
+          <span class="valor" style="color:${fatura > 0 ? "#b3261e" : "#2e7d4f"}">${brl(fatura)}</span></div>`;
+      }).join("")
+    : `<p class="muted">Nenhum cartão cadastrado ainda.</p>`;
   $("inicio-categorias").innerHTML = barrasHtml(
     agrupar(doMes.filter(l => l.tipo === "despesa"),
       l => l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria"));
@@ -1602,11 +1622,10 @@ carregar();
     const wrap = sel.closest(".cx-select"); if (!wrap) return;
     const btn = wrap.querySelector(".cx-botao .cx-texto");
     const op = sel.options[sel.selectedIndex];
-    const texto = op ? op.textContent : "";
-    if (btn && btn.textContent !== texto) btn.textContent = texto;
+    if (btn) btn.textContent = op ? op.textContent : "";
   }
   function melhorarSelect(sel) {
-    if (sel.dataset.cx) return; sel.dataset.cx = "1"; sel.tabIndex = -1;
+    if (sel.dataset.cx) return; sel.dataset.cx = "1";
     const wrap = document.createElement("div"); wrap.className = "cx-select";
     sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
     const btn = document.createElement("button");
@@ -1639,9 +1658,47 @@ carregar();
   function melhorarTodasCaixas() { document.querySelectorAll("select").forEach(sel => { melhorarSelect(sel); sincronizarCaixa(sel); }); }
   document.addEventListener("click", fecharCaixas);
   document.addEventListener("keydown", e => { if (e.key === "Escape") fecharCaixas(); });
-  document.addEventListener("reset", () => setTimeout(melhorarTodasCaixas, 0), true);
   new MutationObserver(() => melhorarTodasCaixas()).observe(document.body, { childList: true, subtree: true });
   melhorarTodasCaixas();
+
+  // ===== Blocos do Início arrastáveis, posição salva por usuário =====
+  function chaveOrdemInicio() { return "ctrlfin-inicio-ordem-" + (perfil?.id || "anon"); }
+  function aplicarOrdemInicio() {
+    const grade = $("inicio-grade"); if (!grade) return;
+    try {
+      const ordem = JSON.parse(localStorage.getItem(chaveOrdemInicio()) || "[]");
+      ordem.forEach(nome => {
+        const bloco = grade.querySelector(`[data-bloco="${nome}"]`);
+        if (bloco) grade.appendChild(bloco);
+      });
+    } catch (e) {}
+  }
+  function salvarOrdemInicio() {
+    const grade = $("inicio-grade"); if (!grade) return;
+    const ordem = [...grade.querySelectorAll(".bloco-inicio")].map(b => b.dataset.bloco);
+    try { localStorage.setItem(chaveOrdemInicio(), JSON.stringify(ordem)); } catch (e) {}
+  }
+  document.querySelectorAll(".bloco-inicio").forEach(bloco => {
+    const alca = bloco.querySelector(".alca");
+    alca.addEventListener("mousedown", () => bloco.draggable = true);
+    alca.addEventListener("touchstart", () => bloco.draggable = true, { passive: true });
+    bloco.addEventListener("dragstart", e => {
+      bloco.classList.add("arrastando");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    bloco.addEventListener("dragend", () => {
+      bloco.classList.remove("arrastando"); bloco.draggable = false; salvarOrdemInicio();
+    });
+    bloco.addEventListener("dragover", e => {
+      e.preventDefault();
+      const arrastado = document.querySelector(".bloco-inicio.arrastando");
+      if (!arrastado || arrastado === bloco) return;
+      const ret = bloco.getBoundingClientRect();
+      const depois = (e.clientY - ret.top) > ret.height / 2;
+      bloco.parentNode.insertBefore(arrastado, depois ? bloco.nextSibling : bloco);
+    });
+  });
+  aplicarOrdemInicio();
 </script>
 </body>
 </html>
