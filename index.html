@@ -333,6 +333,15 @@
     .matriz{font-size:10.5px;min-width:1020px}
     .matriz th,.matriz td{padding:4px 3px}
   }
+
+  /* Filtros em uma linha + KPIs do Painel lado a lado */
+  #subaba-por-item .grade2,#subaba-matriz .grade2{display:grid;grid-template-columns:180px 220px 1fr;gap:14px;align-items:end}
+  #dash-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  @media(max-width:899px){
+    #subaba-por-item .grade2,#subaba-matriz .grade2{grid-template-columns:86px 104px minmax(0,1fr);gap:8px}
+    #dash-kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+    #dash-kpis .kpi:nth-child(3){grid-column:1 / -1;text-align:center}
+  }
 </style>
 </head>
 <body>
@@ -451,7 +460,7 @@
             <select id="d-ano"></select>
           </div>
         </div>
-        <div id="dash-kpis" class="resumo" style="margin-top:12px"></div>
+        <div id="dash-kpis" class="kpis" style="margin-top:12px"></div>
       </div>
       <div class="card">
         <h2>📈 Evolução Anual (Receitas x Despesas)</h2>
@@ -1556,7 +1565,7 @@ function detalharLista(titulo, lista, tipo) {
 
 function renderItem(ano) {
   const tipo = $("item-tipo").value;
-  const cats = categoriasCache.filter(c => c.tipo === tipo).filter((c,i,arr) => arr.findIndex(x => x.nome === c.nome) === i);
+  const cats = categoriasCache.filter(c => c.tipo === tipo).filter((c,i,arr) => arr.findIndex(x => x.nome.toLowerCase() === c.nome.toLowerCase()) === i);
   const selecionada = $("item-categoria").value;
   $("item-categoria").innerHTML = `<option value="">Todas as categorias</option>` +
     cats.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
