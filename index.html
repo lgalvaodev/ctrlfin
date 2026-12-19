@@ -214,6 +214,8 @@
   }
   .uma-linha-grade{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
   .uma-linha-grade input{font-size:15px;padding:10px 12px}
+  main>*{width:100%;box-sizing:border-box}
+  .card{width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -834,7 +836,7 @@ const formatarValor = v => {
     const r = { tipo: "despesa", situacao: null, data: null, valor: null,
                 conta_id: "", cartao_id: "", categoria_id: "", tags: [], descricao: "" };
     const tirar = trecho => { texto = texto.replace(trecho, " "); };
-    const hoje = new Date(); const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const hoje = new Date(); const iso = d => d.toISOString().slice(0, 10);
     const mDia = texto.match(/\bdia (\d{1,2})\b/);
     if (!r.data && mDia) { const d = new Date(hoje.getFullYear(), hoje.getMonth(), parseInt(mDia[1])); r.data = iso(d); tirar(mDia[0]); }
     const mData = texto.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
@@ -850,32 +852,19 @@ const formatarValor = v => {
     // tipo
     if (/\b(recebi|recebido|salario|receita|entrou|ganhei|vendi|reembolso)\b/.test(texto)) r.tipo = "receita";
     // situação
-    if (/\b(em aberto|pendente|a pagar|nao paguei|vencendo|vence)\b/.test(texto)) { r.situacao = "pendente"; texto = texto.replace(/\b(em aberto|pendente|a pagar|nao paguei|vencendo|vence)\b/g, " "); }
+    if (/\b(em aberto|pendente|a pagar|nao paguei|vencendo|vence)\b/.test(texto)) { r.situacao = "pendente"; texto = texto.replace(/\b(em aberto|pendente|a pagar|nao paguei)\b/g, " "); }
     else if (/\b(pago|paguei|quitado|debitado)\b/.test(texto)) { r.situacao = "pago"; texto = texto.replace(/\b(pago|paguei|quitado|debitado)\b/g, " "); }
     // data
     if (/\bontem\b/.test(texto)) { const d = new Date(hoje); d.setDate(d.getDate() - 1); r.data = iso(d); tirar("ontem"); }
     else if (/\bamanha\b/.test(texto)) { const d = new Date(hoje); d.setDate(d.getDate() + 1); r.data = iso(d); tirar("amanha"); }
     else if (/\bhoje\b/.test(texto)) { r.data = iso(hoje); tirar("hoje"); }
     // cartão e conta pelo nome cadastrado
-    const achar = lista => {
-      let melhor = null;
-      for (const item of lista) {
-        const nome = semAcento(item.nome); if (!nome) continue;
-        if (texto.includes(" " + nome + " ")) return { item, trecho: nome, pontos: 2 };
-        const primeiro = nome.split(" ")[0];
-        if (texto.includes(" " + primeiro + " ") && !melhor) melhor = { item, trecho: primeiro, pontos: 1 };
-      }
-      return melhor;
-    };
-    const achouCartao = achar(cartoesCache), achouConta = achar(contasCache);
-    const prefereCartao = /\bcartao\b/.test(texto);
-    let escolhido = null;
-    if (achouCartao && achouConta)
-      escolhido = (prefereCartao || achouCartao.pontos > achouConta.pontos)
-        ? { ...achouCartao, campo: "cartao_id" } : { ...achouConta, campo: "conta_id" };
-    else if (achouCartao) escolhido = { ...achouCartao, campo: "cartao_id" };
-    else if (achouConta) escolhido = { ...achouConta, campo: "conta_id" };
-    if (escolhido) { r[escolhido.campo] = escolhido.item.id; texto = texto.replace(" " + escolhido.trecho + " ", " "); }
+    const achar = lista => lista.find(item => {
+      const nome = semAcento(item.nome);
+      return nome && (texto.includes(" " + nome + " ") || texto.includes(" " + nome.split(" ")[0] + " "));
+    });
+    const cartao = achar(cartoesCache); if (cartao) { r.cartao_id = cartao.id; texto = texto.replace(semAcento(cartao.nome), " "); }
+    const conta = achar(contasCache); if (conta) { r.conta_id = conta.id; texto = texto.replace(semAcento(conta.nome), " "); }
     if (/\bcartao\b/.test(texto) && !r.cartao_id && cartoesCache.length === 1) r.cartao_id = cartoesCache[0].id;
     texto = texto.replace(/\b(no|na|pelo|pela|via)\s+(cartao|conta|pix|dinheiro|debito|credito)\b/g, " ");
     texto = texto.replace(/\b(cartao|pix|dinheiro|debito|credito)\b/g, " ");
