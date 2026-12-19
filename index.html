@@ -861,12 +861,23 @@ const nomeDe = (lista, id) => (lista.find(x => x.id === id) || {}).nome || "";
 
 async function carregarLancamentos() {
   const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
-  $("lanc-categoria").innerHTML = op(categoriasCache, "Sem categoria");
+  filtrarCategoriasLancamento();
   $("lanc-conta").innerHTML = op(contasCache, "Sem conta");
   $("lanc-cartao").innerHTML = op(cartoesCache, "Sem cartão");
   atualizarDestinoImportacao();
   carregarResumo();
 }
+
+
+function filtrarCategoriasLancamento() {
+  const tipo = $("lanc-tipo").value;
+  const atual = $("lanc-categoria").value;
+  const lista = categoriasCache.filter(c => c.tipo === tipo);
+  $("lanc-categoria").innerHTML = `<option value="">Sem categoria</option>` +
+    lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
+  if (lista.some(x => x.id === atual)) $("lanc-categoria").value = atual;
+}
+$("lanc-tipo").addEventListener("change", filtrarCategoriasLancamento);
 
 const formatarValor = v => {
   const n = Number(String(v).replace(/[^0-9,]/g, "").replace(",", "."));
@@ -953,6 +964,7 @@ const formatarValor = v => {
     if (!r.valor) { msg.textContent = "Não achei o valor na frase. Inclua o número, ex.: mercado 175,86"; return; }
     const f = $("form-lancamento");
     f.elements.tipo.value = r.tipo;
+    filtrarCategoriasLancamento();
     f.elements.data.value = r.data;
     f.elements.descricao.value = r.descricao || frase;
     f.elements.categoria_id.value = r.categoria_id;
