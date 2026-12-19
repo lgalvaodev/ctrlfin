@@ -367,6 +367,28 @@
     #subaba-matriz .grade2>div:nth-child(2){width:118px}
     #subaba-matriz .grade2>div:nth-child(3){flex:1 1 auto;min-width:0;width:auto}
   }
+
+  /* Calendário de vencimentos */
+  .cal-topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .cal-seta{width:40px;height:40px;border:none;border-radius:12px;background:#f5f3ff;color:#7c3aed;font-size:22px;cursor:pointer}
+  body.escuro .cal-seta{background:#2e1b4d}
+  .cal-semana,.cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+  .cal-semana span{font-size:12px;font-weight:700;color:var(--muted);padding:2px 0}
+  .cal-dia{aspect-ratio:1;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;color:#475569;
+    font-size:14px;cursor:default;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%}
+  body.escuro .cal-dia{background:#241536;border-color:#4c1d95;color:#cbd5e1}
+  .cal-dia.cal-tem{background:#ede9fe;border-color:#c4b5fd;color:#6d28d9;font-weight:700;cursor:pointer}
+  body.escuro .cal-dia.cal-tem{background:#3b2566;color:#ddd6fe}
+  .cal-ponto{width:7px;height:7px;border-radius:50%;background:#7c3aed}
+
+  /* Tags em etiquetas contornadas */
+  #lanc-tags{display:flex;gap:10px;flex-wrap:wrap;padding:6px 0}
+  #lanc-tags label{border:2px solid #cbd5e1;border-radius:999px;padding:9px 20px;margin:0 !important;cursor:pointer;
+    font-weight:400;color:#475569;background:#fff;transition:all .15s}
+  #lanc-tags label:has(input:checked){border:3px solid #6d28d9;background:#ede9fe;color:#6d28d9;font-weight:700;padding:8px 19px}
+  #lanc-tags input[type=checkbox]{display:none}
+  body.escuro #lanc-tags label{background:#241536;color:#cbd5e1;border-color:#4c1d95}
+  body.escuro #lanc-tags label:has(input:checked){background:#3b2566;color:#ddd6fe;border-color:#a78bfa}
 </style>
 </head>
 <body>
@@ -629,7 +651,7 @@
           <div><label>Situação</label><select name="situacao">
             <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
           <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
-          <div class="lanc-tags-wrap"><label>Tags (pode marcar mais de uma)</label><div id="lanc-tags"></div></div>
+          <div class="lanc-tags-wrap"><label>Tags — toque para marcar</label><div id="lanc-tags"></div></div>
           <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
           <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (todo mês)</label></div>
           <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
@@ -700,7 +722,9 @@ const mostrar = (id, sim) => $(id).classList.toggle("oculto", !sim);
 try {
   if (localStorage.getItem("ctrlfin-tema") === "escuro") document.body.classList.add("escuro");
 } catch (e) {}
-const atualizarBotaoTema = () => { $("btn-tema").textContent = document.body.classList.contains("escuro") ? "☀️" : "🌙"; };
+const LUA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>';
+const SOL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+const atualizarBotaoTema = () => { $("btn-tema").innerHTML = document.body.classList.contains("escuro") ? SOL : LUA; };
 atualizarBotaoTema();
 $("btn-tema").addEventListener("click", () => {
   const escuro = document.body.classList.toggle("escuro");
@@ -1537,15 +1561,47 @@ function renderInicio() {
   $("inicio-posso-gastar").innerHTML =
     `<div style="font-size:34px;font-weight:800;color:${possoGastar >= 0 ? "#6d28d9" : "#b3261e"}">${brl(possoGastar)}</div>
      <p class="muted" style="margin:4px 0 0">Saldo das contas ${brl(saldoContas)} − vencimentos até o fim do mês ${brl(aVencer)}</p>`;
-  const proximos = resumoCache.filter(l => !l.interna && !l.pago && l.tipo === "despesa")
-    .sort((a,b) => (a.data || "").localeCompare(b.data || "")).slice(0, 5);
-  $("inicio-vencimentos").innerHTML = proximos.length
-    ? proximos.map(l => `<div class="linha-fina">
-        <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
-        <span class="desc">${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</span>
-        <span class="valor" style="color:#b3261e">${brl(l.valor)}</span></div>`).join("")
-    : `<p class="muted">Nada vencendo. 🎉</p>`;
+  renderCalendarioVencimentos();
 
+}
+
+
+let calAno = null, calMes = null;
+function renderCalendarioVencimentos() {
+  const hoje = new Date();
+  if (calAno === null) { calAno = hoje.getFullYear(); calMes = hoje.getMonth() + 1; }
+  const porDia = {};
+  resumoCache.filter(l => !l.interna && !l.pago && l.tipo === "despesa" && noMes(l, calAno, calMes))
+    .forEach(l => { const d = Number(l.data.slice(8,10)); (porDia[d] = porDia[d] || []).push(l); });
+  const primeiro = new Date(calAno, calMes - 1, 1).getDay();
+  const diasNoMes = new Date(calAno, calMes, 0).getDate();
+  let celulas = "";
+  for (let i = 0; i < primeiro; i++) celulas += `<span></span>`;
+  for (let d = 1; d <= diasNoMes; d++) {
+    const tem = !!porDia[d];
+    celulas += `<button type="button" class="cal-dia${tem ? " cal-tem" : ""}" data-dia="${d}" ${tem ? "" : "disabled"}>${d}${tem ? '<span class="cal-ponto"></span>' : ""}</button>`;
+  }
+  $("inicio-vencimentos").innerHTML = `
+    <div class="cal-topo">
+      <button type="button" class="cal-seta" id="cal-ant" aria-label="Mês anterior">‹</button>
+      <strong>${MESES[calMes-1]} de ${calAno}</strong>
+      <button type="button" class="cal-seta" id="cal-prox" aria-label="Próximo mês">›</button>
+    </div>
+    <div class="cal-semana">${["D","S","T","Q","Q","S","S"].map(x => `<span>${x}</span>`).join("")}</div>
+    <div class="cal-grade">${celulas}</div>`;
+  $("cal-ant").onclick = () => { calMes--; if (calMes < 1) { calMes = 12; calAno--; } renderCalendarioVencimentos(); };
+  $("cal-prox").onclick = () => { calMes++; if (calMes > 12) { calMes = 1; calAno++; } renderCalendarioVencimentos(); };
+  $("inicio-vencimentos").querySelectorAll(".cal-tem").forEach(btn => {
+    btn.onclick = () => {
+      const d = Number(btn.dataset.dia);
+      const lista = porDia[d] || [];
+      const no = document.createElement("div");
+      no.innerHTML = lista.map(l => `<div class="linha-fina">
+        <span class="desc">${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</span>
+        <span class="valor" style="color:#b3261e">${brl(l.valor)}</span></div>`).join("");
+      abrirModal(`Vencimentos de ${String(d).padStart(2,"0")}/${String(calMes).padStart(2,"0")}/${calAno}`, no);
+    };
+  });
 }
 
 function detalharMes(ano, mes, tipo) {
@@ -1712,7 +1768,7 @@ function renderMatriz(ano) {
 function renderDashboard() {
   if (!$("d-ano").options.length) {
     const anoAtual = new Date().getFullYear();
-    $("d-ano").innerHTML = [anoAtual + 1, anoAtual, anoAtual - 1, anoAtual - 2, anoAtual - 3]
+    $("d-ano").innerHTML = [anoAtual + 1, anoAtual].filter(a => a >= 2026)
       .map(a => `<option ${a === anoAtual ? "selected" : ""}>${a}</option>`).join("");
     $("d-ano").value = String(anoAtual);
     $("d-mes-num").value = String(new Date().getMonth() + 1);
