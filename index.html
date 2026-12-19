@@ -109,8 +109,10 @@
   @media(max-width:640px){.hbar-nome{flex-basis:72px;font-size:11.5px}.hbar-valor{font-size:11.5px}}
   @media(max-width:640px){
     .kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-    .kpi{min-width:0;padding:14px}
-    .kpi .numero{font-size:20px;white-space:nowrap}
+    .kpi{min-width:0;padding:12px;overflow:hidden}
+    .kpi .rotulo{font-size:10.5px;letter-spacing:.04em;white-space:nowrap}
+    .kpi-icone{width:28px;height:28px;font-size:14px;flex:0 0 auto}
+    .kpi .numero{font-size:17px;white-space:nowrap;margin-top:10px}
     .kpis .kpi:nth-child(3){grid-column:1 / -1;text-align:center}
   }
   .matriz{border-collapse:collapse;width:100%;font-size:12px;min-width:760px;table-layout:fixed}
@@ -307,6 +309,30 @@
   .mes-grade button.sel{background:#6d28d9;color:#fff;font-weight:700}
   .mes-rodape{display:flex;justify-content:space-between;margin-top:12px}
   .mes-rodape button{background:none;border:none;color:#6d28d9;cursor:pointer;font-size:14px;padding:4px}
+  /* KPIs mobile: regras no fim para nao serem anuladas pelas regras gerais acima */
+  @media(max-width:640px){
+    .kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+    .kpis .kpi{min-width:0;padding:10px;overflow:hidden}
+    .kpis .kpi-topo{gap:4px}
+    .kpis .kpi .rotulo{flex:1;min-width:0;font-size:clamp(8.5px,2.65vw,10px);letter-spacing:.02em}
+    .kpis .kpi-icone{width:24px;height:24px;font-size:12px;flex:0 0 auto}
+    .kpis .kpi .numero{font-size:clamp(13.5px,4.3vw,16.5px);white-space:nowrap;margin-top:10px}
+    .kpis .kpi:nth-child(3){grid-column:1 / -1;text-align:center}
+  }
+
+  /* Ajustes Painel 2026-12-19 */
+  .hbar-nome{flex:0 0 150px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}
+  .matriz{font-size:11px}
+  .matriz th,.matriz td{padding:5px 4px}
+  .matriz th:last-child,.matriz td:last-child{font-weight:800}
+  #dash-item,#dash-categorias,#dash-tags{max-width:100%;overflow:hidden}
+  .grafico-barras{max-width:100%}
+  @media(max-width:899px){
+    .hbar-nome{flex-basis:104px;font-size:11px}
+    .hbar-valor{font-size:11px}
+    .matriz{font-size:10.5px;min-width:1020px}
+    .matriz th,.matriz td{padding:4px 3px}
+  }
 </style>
 </head>
 <body>
@@ -445,6 +471,7 @@
           <h2>📊 Evolução por Item</h2>
           <p class="muted" style="margin:2px 0 8px">Filtre o tipo e a categoria para ver a evolução ao longo do ano · Clique em uma barra para detalhar o mês</p>
           <div class="grade2">
+            <div><label>Ano</label><select id="item-ano"></select></div>
             <div><label>Tipo</label><select id="item-tipo">
               <option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
             <div><label>Categoria</label><select id="item-categoria"></select></div>
@@ -469,6 +496,7 @@
           <h2>🧮 Matriz Anual Consolidada</h2>
           <p class="muted" style="margin:2px 0 8px">Clique em qualquer cabeçalho (nome, mês ou total) para ordenar · Clique nos valores para detalhar</p>
           <div class="grade2">
+            <div><label>Ano</label><select id="matriz-ano"></select></div>
             <div><label>Exibir por</label><select id="matriz-exibir">
               <option value="categoria">Categoria</option>
               <option value="descricao">Descrição</option>
@@ -1528,7 +1556,7 @@ function detalharLista(titulo, lista, tipo) {
 
 function renderItem(ano) {
   const tipo = $("item-tipo").value;
-  const cats = categoriasCache.filter(c => c.tipo === tipo);
+  const cats = categoriasCache.filter(c => c.tipo === tipo).filter((c,i,arr) => arr.findIndex(x => x.nome === c.nome) === i);
   const selecionada = $("item-categoria").value;
   $("item-categoria").innerHTML = `<option value="">Todas as categorias</option>` +
     cats.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
@@ -1643,6 +1671,13 @@ function renderDashboard() {
     $("d-ano").value = String(anoAtual);
     $("d-mes-num").value = String(new Date().getMonth() + 1);
   }
+  ["item-ano","matriz-ano"].forEach(id => {
+    const el = $(id);
+    if (el && !el.options.length) {
+      el.innerHTML = $("d-ano").innerHTML; el.value = $("d-ano").value;
+      el.addEventListener("change", () => { $("d-ano").value = el.value; renderDashboard(); });
+    } else if (el && document.activeElement !== el) el.value = $("d-ano").value;
+  });
   const ano = Number($("d-ano").value), mes = Number($("d-mes-num").value);
   const doMes = mes === 0
     ? resumoCache.filter(l => (l.data || "").slice(0,4) === String(ano))
