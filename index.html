@@ -108,7 +108,9 @@
   .hbar-valor{font-size:12.5px;font-weight:700;white-space:nowrap}
   @media(max-width:640px){.hbar-nome{flex-basis:72px;font-size:11.5px}.hbar-valor{font-size:11.5px}}
   @media(max-width:640px){
-    .kpis{grid-template-columns:1fr 1fr}
+    .kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .kpi{min-width:0;padding:14px}
+    .kpi .numero{font-size:20px;white-space:nowrap}
     .kpis .kpi:nth-child(3){grid-column:1 / -1;text-align:center}
   }
   .matriz{border-collapse:collapse;width:100%;font-size:12px;min-width:760px;table-layout:fixed}
@@ -254,7 +256,7 @@
   .bloco-largo{grid-column:span 2}
   .alca{cursor:grab;color:var(--muted);user-select:none;padding-right:2px}
   .bloco-inicio.arrastando{opacity:.45;outline:2px dashed var(--roxo-600)}
-  @media(max-width:899px){.inicio-grade{grid-template-columns:1fr}.bloco-largo{grid-column:span 1}}
+  @media(max-width:899px){.inicio-grade{grid-template-columns:minmax(0,1fr)}.bloco-largo{grid-column:span 1}.inicio-grade .card{min-width:0}}
   .kpis{gap:14px}
   .kpi{background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:18px 20px}
   .kpi-receita{border-color:#a7f3d0}.kpi-despesa{border-color:#fecdd3}.kpi-saldo{border-color:#ddd6fe}
@@ -305,13 +307,6 @@
   .mes-grade button.sel{background:#6d28d9;color:#fff;font-weight:700}
   .mes-rodape{display:flex;justify-content:space-between;margin-top:12px}
   .mes-rodape button{background:none;border:none;color:#6d28d9;cursor:pointer;font-size:14px;padding:4px}
-  @media(max-width:899px){
-    html,body{overflow-x:hidden;max-width:100vw}
-    .inicio-grade,.inicio-grade>*{min-width:0;max-width:100%}
-    .linha-fina{min-width:0}
-    .linha-fina .desc{min-width:0}
-    .kpi .numero{font-size:clamp(18px,6vw,26px);white-space:nowrap}
-  }
 </style>
 </head>
 <body>
