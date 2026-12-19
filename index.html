@@ -170,7 +170,7 @@
   .consulta-topo{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
   .consulta-topo h2{margin:0}
   #consulta-resumo .item{background:var(--roxo-50);border:1px solid var(--roxo-200);border-radius:10px;padding:7px 12px;font-size:13px}
-  .consulta-filtros{display:grid;grid-template-columns:repeat(5,1fr);gap:4px 12px;align-items:end;margin-top:6px}
+  .consulta-filtros{display:grid;grid-template-columns:repeat(6,1fr);gap:4px 12px;align-items:end;margin-top:6px}
   .consulta-filtros .f-busca-wrap{grid-column:span 2}
   .consulta-filtros label{margin-top:8px}
   @media(max-width:899px){
@@ -563,6 +563,7 @@
             <option value="">Receitas e despesas</option><option value="receita">Só receitas</option><option value="despesa">Só despesas</option></select></div>
           <div><label>Categoria</label><select id="f-categoria"></select></div>
           <div><label>Conta</label><select id="f-conta"></select></div>
+          <div><label>Cartão</label><select id="f-cartao"></select></div>
           <div><label>Tag</label><select id="f-tag"></select></div>
           <div><label>Situação</label><select id="f-pago">
             <option value="">Pagos e pendentes</option><option value="true">Só pagos</option><option value="false">Só pendentes</option></select></div>
@@ -1170,7 +1171,7 @@ document.addEventListener("click", () =>
   document.querySelectorAll(".menu-acoes").forEach(m => m.classList.add("oculto")));
 async function consultar() {
   const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
-  if (!$("f-categoria").options.length) { $("f-categoria").innerHTML = op(categoriasCache, "Todas"); $("f-conta").innerHTML = op(contasCache, "Todas"); }
+  if (!$("f-categoria").options.length) { $("f-categoria").innerHTML = op(categoriasCache, "Todas"); $("f-conta").innerHTML = op(contasCache, "Todas"); $("f-cartao").innerHTML = op(cartoesCache, "Todos"); }
   const tagSelecionada = $("f-tag").value;
   $("f-tag").innerHTML = `<option value="">Todas as tags</option>` + TAGS.map(t => `<option>${esc(t)}</option>`).join("");
   $("f-tag").value = tagSelecionada;
@@ -1201,6 +1202,7 @@ async function consultar() {
   if ($("f-tipo").value) q = q.eq("tipo", $("f-tipo").value);
   if ($("f-categoria").value) q = q.eq("categoria_id", $("f-categoria").value);
   if ($("f-conta").value) q = q.eq("conta_id", $("f-conta").value);
+  if ($("f-cartao").value) q = q.eq("cartao_id", $("f-cartao").value);
   if ($("f-pago").value) q = q.eq("pago", $("f-pago").value === "true");
   if ($("f-tag").value) q = q.contains("tags", [$("f-tag").value]);
   const { data, error } = await q;
