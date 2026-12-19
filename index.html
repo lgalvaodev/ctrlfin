@@ -483,6 +483,23 @@
   #inicio-faturas .linha-fina:nth-child(even){background:transparent}
   body.escuro #inicio-saldos .linha-fina:nth-child(odd),
   body.escuro #inicio-faturas .linha-fina:nth-child(odd){background:#3b2566}
+
+  /* Janela do dia: fonte menor na web */
+  @media(min-width:900px){
+    .dia-tabela td{font-size:12px;padding:6px 10px}
+    .dia-tabela th{font-size:11.5px;padding:7px 10px}
+  }
+
+  /* Mobile: um pontinho só + janela do dia arrumada */
+  @media(max-width:899px){
+    .cal-pontos .cal-ponto:nth-child(n+2){display:none}
+    .cal-pontos{max-width:none}
+    .dia-tabela td:nth-child(3){display:table-cell}
+    .dia-tabela tr{display:table-row}
+    .dia-tabela td{font-size:12.5px;padding:8px 6px}
+    .dia-tabela th{font-size:11.5px;padding:8px 6px}
+    .dia-tabela thead{display:table-header-group}
+  }
 </style>
 </head>
 <body>
@@ -1703,7 +1720,7 @@ function renderCalendarioVencimentos() {
           <td class="dia-valor" style="color:${l.tipo === "receita" ? "#16a34a" : "#b3261e"};font-weight:700">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</td>
         </tr>`).join("") +
         `</tbody></table>
-         <p style="margin:14px 0 0;font-weight:700">Total do dia: receitas ${brl(totR)} · despesas ${brl(totD)}</p>`;
+         <p style="margin:14px 0 0;font-weight:700">Total do dia: ${[totR > 0 ? `receitas ${brl(totR)}` : "", totD > 0 ? `despesas ${brl(totD)}` : ""].filter(Boolean).join(" · ")}</p>`;
       abrirModal(`Lançamentos de ${String(d).padStart(2,"0")}/${String(calMes).padStart(2,"0")}/${calAno}`, no);
     };
   });
