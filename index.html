@@ -556,6 +556,15 @@
   /* Seleção do item sempre larga */
   #item-categoria{min-width:280px;width:100%}
   @media(max-width:899px){#item-categoria{min-width:0}}
+
+  /* Filtros da Matriz com larguras certas */
+  #subaba-matriz .grade2{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:center}
+  #subaba-matriz .grade2>div{min-width:0}
+  #matriz-selecao{min-width:280px;width:100%}
+  @media(max-width:899px){
+    #subaba-matriz .grade2>div{width:calc(50% - 6px)}
+    #matriz-selecao{min-width:0}
+  }
 </style>
 </head>
 <body>
@@ -731,6 +740,8 @@
             <div><label>Tipo</label><select id="matriz-tipo">
               <option value="despesa" selected>Só Despesas</option>
               <option value="receita">Só Receitas</option></select></div>
+            <div id="matriz-busca-wrap" class="oculto"><label>Buscar item</label><input id="matriz-busca" placeholder="Digite para filtrar..."></div>
+            <div><label>Selecione o item</label><select id="matriz-selecao"></select></div>
           </div>
           <div id="dash-matriz" style="overflow-x:auto;margin-top:10px"></div>
         </div>
@@ -1893,6 +1904,24 @@ let matrizOrdem = { campo: "total", crescente: false };
 function renderMatriz(ano) {
   const exibir = $("matriz-exibir").value;
   const tipo = $("matriz-tipo").value;
+  $("matriz-busca-wrap").classList.toggle("oculto", exibir !== "descricao");
+  const termoMatriz = ($("matriz-busca").value || "").toLowerCase();
+  let opcoesMatriz = [];
+  if (exibir === "categoria") {
+    opcoesMatriz = categoriasCache.filter(c => c.tipo === tipo)
+      .filter((c,i,arr) => arr.findIndex(x => x.nome.toLowerCase() === c.nome.toLowerCase()) === i)
+      .map(c => c.nome);
+  } else if (exibir === "descricao") {
+    opcoesMatriz = [...new Set(resumoCache.filter(l => !l.interna && l.tipo === tipo).map(l => l.descricao))]
+      .filter(d => d.toLowerCase().includes(termoMatriz)).sort().slice(0, 200);
+  } else {
+    opcoesMatriz = TAGS;
+  }
+  const selecaoMatrizAnterior = $("matriz-selecao").value;
+  $("matriz-selecao").innerHTML = `<option value="">Todos</option>` +
+    opcoesMatriz.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("");
+  if (opcoesMatriz.includes(selecaoMatrizAnterior)) $("matriz-selecao").value = selecaoMatrizAnterior;
+  const selecaoMatriz = $("matriz-selecao").value;
   const chaveDe = l => exibir === "categoria"
       ? (l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria")
     : exibir === "descricao" ? l.descricao
@@ -1909,7 +1938,7 @@ function renderMatriz(ano) {
       const nomes = exibir === "tag"
         ? (l.tags && l.tags.length ? l.tags : ["Sem tag"])
         : [chaveDe(l)];
-      nomes.forEach(nome => {
+      nomes.filter(nome => !selecaoMatriz || nome === selecaoMatriz).forEach(nome => {
         const linha = garantir(nome);
         linha.meses[mes] += sinal * Number(l.valor || 0);
         linha.itens[mes].push(l);
@@ -2041,7 +2070,9 @@ $("item-agrupar").addEventListener("change", () => { $("item-categoria").value =
 $("item-busca").addEventListener("input", () => renderDashboard());
 $("item-categoria").addEventListener("change", () => renderDashboard());
 $("item-categoria").addEventListener("change", renderDashboard);
-$("matriz-exibir").addEventListener("change", renderDashboard);
+$("matriz-exibir").addEventListener("change", () => { $("matriz-selecao").value = ""; $("matriz-busca").value = ""; renderDashboard(); });
+$("matriz-busca").addEventListener("input", () => renderDashboard());
+$("matriz-selecao").addEventListener("change", () => renderDashboard());
 $("matriz-tipo").addEventListener("change", renderDashboard);
 $("d-ano").addEventListener("change", renderDashboard);
 
