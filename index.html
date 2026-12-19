@@ -1622,10 +1622,11 @@ carregar();
     const wrap = sel.closest(".cx-select"); if (!wrap) return;
     const btn = wrap.querySelector(".cx-botao .cx-texto");
     const op = sel.options[sel.selectedIndex];
-    if (btn) btn.textContent = op ? op.textContent : "";
+    const texto = op ? op.textContent : "";
+    if (btn && btn.textContent !== texto) btn.textContent = texto;
   }
   function melhorarSelect(sel) {
-    if (sel.dataset.cx) return; sel.dataset.cx = "1";
+    if (sel.dataset.cx) return; sel.dataset.cx = "1"; sel.tabIndex = -1;
     const wrap = document.createElement("div"); wrap.className = "cx-select";
     sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
     const btn = document.createElement("button");
@@ -1658,6 +1659,7 @@ carregar();
   function melhorarTodasCaixas() { document.querySelectorAll("select").forEach(sel => { melhorarSelect(sel); sincronizarCaixa(sel); }); }
   document.addEventListener("click", fecharCaixas);
   document.addEventListener("keydown", e => { if (e.key === "Escape") fecharCaixas(); });
+  document.addEventListener("reset", () => setTimeout(melhorarTodasCaixas, 0), true);
   new MutationObserver(() => melhorarTodasCaixas()).observe(document.body, { childList: true, subtree: true });
   melhorarTodasCaixas();
 
