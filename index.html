@@ -1837,7 +1837,6 @@ function renderItem(ano) {
       <div class="grafico-mes" style="flex-direction:column;align-items:center;justify-content:flex-end;gap:2px">
         ${d.valor > 0 ? `<span style="font-size:9px;font-weight:400;color:var(--muted);white-space:nowrap">${valoresOcultos ? "•••" : Math.round(d.valor).toLocaleString("pt-BR")}</span>` : ""}
         <div class="grafico-barra item-barra" data-mes="${d.mes}"
-             data-valor="${d.rotulo}/${ano} · ${brl(d.valor)}"
              style="height:${Math.max(1, d.valor / maior * 92)}%;background:${cor};width:62%;max-width:40px"></div>
       </div>`).join("") + `</div>
      <div class="grafico-rotulos">${dados.map(d => `<span>${d.rotulo}</span>`).join("")}</div>`;
