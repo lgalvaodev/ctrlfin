@@ -537,6 +537,9 @@
   .grafico-barras,.grafico-mes{overflow:visible}
   .grafico-barra:hover{z-index:20}
   .grafico-barra::after{z-index:30}
+
+  /* Sem caixa vazia no Evolução por Item */
+  .item-barra::after{content:none}
 </style>
 </head>
 <body>
@@ -679,7 +682,10 @@
             <div><label>Ano</label><select id="item-ano"></select></div>
             <div><label>Tipo</label><select id="item-tipo">
               <option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-            <div><label>Categoria</label><select id="item-categoria"></select></div>
+            <div><label>Agrupar por</label><select id="item-agrupar">
+              <option value="categoria">Categoria</option><option value="descricao">Descrição</option><option value="tag">Tag</option></select></div>
+            <div id="item-busca-wrap" class="oculto"><label>Buscar item</label><input id="item-busca" placeholder="Digite para filtrar..."></div>
+            <div><label id="item-selecao-rotulo">Categoria</label><select id="item-categoria"></select></div>
           </div>
           <div id="dash-item" style="margin-top:10px"></div>
         </div>
@@ -1817,21 +1823,41 @@ function detalharLista(titulo, lista, tipo) {
 
 function renderItem(ano) {
   const tipo = $("item-tipo").value;
-  const cats = categoriasCache.filter(c => c.tipo === tipo).filter((c,i,arr) => arr.findIndex(x => x.nome.toLowerCase() === c.nome.toLowerCase()) === i);
+  const agrupar = $("item-agrupar").value;
+  $("item-busca-wrap").classList.toggle("oculto", agrupar !== "descricao");
+  $("item-selecao-rotulo").textContent = agrupar === "categoria" ? "Categoria" : agrupar === "descricao" ? "Selecione o item" : "Tag";
+  const termo = ($("item-busca").value || "").toLowerCase();
+  let opcoes = [];
+  if (agrupar === "categoria") {
+    opcoes = categoriasCache.filter(c => c.tipo === tipo)
+      .filter((c,i,arr) => arr.findIndex(x => x.nome.toLowerCase() === c.nome.toLowerCase()) === i)
+      .map(c => ({ valor: c.id, rotulo: c.nome }));
+  } else if (agrupar === "descricao") {
+    opcoes = [...new Set(resumoCache.filter(l => !l.interna && l.tipo === tipo).map(l => l.descricao))]
+      .filter(d => d.toLowerCase().includes(termo)).sort().slice(0, 200)
+      .map(d => ({ valor: d, rotulo: d }));
+  } else {
+    opcoes = TAGS.map(t => ({ valor: t, rotulo: t }));
+  }
+  const rotuloTodas = agrupar === "categoria" ? "Todas as categorias" : agrupar === "descricao" ? "Todas as descrições" : "Todas as tags";
   const selecionada = $("item-categoria").value;
-  $("item-categoria").innerHTML = `<option value="">Todas as categorias</option>` +
-    cats.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
-  if (cats.some(c => c.id === selecionada)) $("item-categoria").value = selecionada;
-  const categoriaId = $("item-categoria").value;
+  $("item-categoria").innerHTML = `<option value="">${rotuloTodas}</option>` +
+    opcoes.map(o => `<option value="${esc(o.valor)}">${esc(o.rotulo)}</option>`).join("");
+  if (opcoes.some(o => o.valor === selecionada)) $("item-categoria").value = selecionada;
+  const selecao = $("item-categoria").value;
+  const combina = l => !selecao ||
+    (agrupar === "categoria" ? l.categoria_id === selecao :
+     agrupar === "descricao" ? l.descricao === selecao :
+     (l.tags || []).includes(selecao));
   const mesesAbrev = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
   const dados = mesesAbrev.map((rotulo, i) => {
     const lista = resumoCache.filter(l => !l.interna && noMes(l, ano, i + 1) && l.tipo === tipo &&
-      (!categoriaId || l.categoria_id === categoriaId));
+      combina(l));
     return { rotulo, mes: i + 1, valor: soma(lista, () => true), lista };
   });
   const maior = Math.max(...dados.map(d => d.valor), 1);
   const cor = tipo === "receita" ? "#2e9e6b" : "#e5484d";
-  const nomeCat = categoriaId ? nomeDe(categoriasCache, categoriaId) : "todas as categorias";
+  const nomeCat = selecao ? (agrupar === "categoria" ? nomeDe(categoriasCache, selecao) : selecao) : rotuloTodas.toLowerCase();
   $("dash-item").innerHTML =
     `<div class="grafico-barras">` + dados.map(d => `
       <div class="grafico-mes" style="flex-direction:column;align-items:center;justify-content:flex-end;gap:2px">
@@ -1995,6 +2021,9 @@ function renderDashboard() {
 }
 $("d-mes-num").addEventListener("change", renderDashboard);
 $("item-tipo").addEventListener("change", () => { $("item-categoria").value = ""; renderDashboard(); });
+$("item-agrupar").addEventListener("change", () => { $("item-categoria").value = ""; $("item-busca").value = ""; renderDashboard(); });
+$("item-busca").addEventListener("input", () => renderDashboard());
+$("item-categoria").addEventListener("change", () => renderDashboard());
 $("item-categoria").addEventListener("change", renderDashboard);
 $("matriz-exibir").addEventListener("change", renderDashboard);
 $("matriz-tipo").addEventListener("change", renderDashboard);
