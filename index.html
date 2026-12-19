@@ -334,13 +334,13 @@
           <h2><span class="alca" title="Arraste para mover">⠿</span> 💳 Fatura por cartão</h2>
           <div id="inicio-cartoes"></div>
         </div>
-        <div class="card bloco-inicio" data-bloco="pendentes">
-          <h2><span class="alca" title="Arraste para mover">⠿</span> ⏳ Pendentes (a pagar / a receber)</h2>
-          <div id="inicio-pendentes"></div>
+        <div class="card bloco-inicio" data-bloco="posso-gastar">
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 💰 Quanto posso gastar até o fim do mês</h2>
+          <div id="inicio-posso-gastar"></div>
         </div>
-        <div class="card bloco-inicio" data-bloco="categorias">
-          <h2><span class="alca" title="Arraste para mover">⠿</span> 📊 Despesas por Categoria</h2>
-          <div id="inicio-categorias"></div>
+        <div class="card bloco-inicio" data-bloco="vencimentos">
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 📅 Próximos vencimentos</h2>
+          <div id="inicio-vencimentos"></div>
         </div>
       </div>
     </div>
@@ -1345,15 +1345,6 @@ function renderInicio() {
     .sort((a,b) => (a.data || "").localeCompare(b.data || ""));
   const pendenteDes = soma(pendentes, l => l.tipo === "despesa");
   $("inicio-kpis").innerHTML = kpisHtml(rec, des, pendenteDes);
-  $("inicio-pendentes").innerHTML = pendentes.length
-    ? pendentes.slice(0, 10).map(l => `
-      <div class="linha-fina" title="${esc(l.descricao)}" style="cursor:pointer">
-        <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
-        <span class="desc">${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</span>
-        <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
-      </div>`).join("") +
-      (pendentes.length > 10 ? `<p class="muted">…e mais ${pendentes.length - 10} pendente(s). Veja todos na Consulta, filtro “Só pendentes”.</p>` : "")
-    : `<p class="muted">Nada pendente. 🎉</p>`;
   $("inicio-contas").innerHTML = contasCache.length
     ? contasCache.map(c => {
         const saldo = Number(c.saldo_inicial || 0)
@@ -1382,9 +1373,25 @@ function renderInicio() {
         return `<div style="margin-bottom:8px"><strong style="font-size:13px">💳 ${esc(c.nome)}${venc}</strong>${linhas}</div>`;
       }).join("")
     : `<p class="muted">Nenhum cartão cadastrado ainda.</p>`;
-  $("inicio-categorias").innerHTML = barrasHtml(
-    agrupar(doMes.filter(l => l.tipo === "despesa"),
-      l => l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria"));
+
+  const saldoContas = contasCache.reduce((total, c) => total + Number(c.saldo_inicial || 0)
+    + soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "receita")
+    - soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "despesa"), 0);
+  const fimDoMes = new Date(ano, mes, 0).toISOString().slice(0, 10);
+  const aVencer = soma(resumoCache, l => !l.pago && l.tipo === "despesa" && (l.data || "") <= fimDoMes);
+  const possoGastar = saldoContas - aVencer;
+  $("inicio-posso-gastar").innerHTML =
+    `<div style="font-size:34px;font-weight:800;color:${possoGastar >= 0 ? "#6d28d9" : "#b3261e"}">${brl(possoGastar)}</div>
+     <p class="muted" style="margin:4px 0 0">Saldo das contas ${brl(saldoContas)} − vencimentos até o fim do mês ${brl(aVencer)}</p>`;
+  const proximos = resumoCache.filter(l => !l.pago && l.tipo === "despesa")
+    .sort((a,b) => (a.data || "").localeCompare(b.data || "")).slice(0, 5);
+  $("inicio-vencimentos").innerHTML = proximos.length
+    ? proximos.map(l => `<div class="linha-fina">
+        <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
+        <span class="desc">${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</span>
+        <span class="valor" style="color:#b3261e">${brl(l.valor)}</span></div>`).join("")
+    : `<p class="muted">Nada vencendo. 🎉</p>`;
+
 }
 
 function detalharMes(ano, mes, tipo) {
