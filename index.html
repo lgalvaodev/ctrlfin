@@ -422,6 +422,7 @@
     <button data-pagina="consulta">Consulta</button>
     <button data-pagina="dashboard">Painel</button>
     <button data-pagina="config" title="Configurações" aria-label="Configurações">⚙️</button>
+    <button id="btn-olho" title="Mostrar/ocultar valores" aria-label="Mostrar ou ocultar valores"></button>
     <button id="btn-tema" title="Modo escuro/claro" aria-label="Alternar modo escuro e claro">🌙</button>
   </nav>
   <main>
@@ -707,7 +708,18 @@ $("btn-tema").addEventListener("click", () => {
   atualizarBotaoTema();
 });
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const brl = v => Number(v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+let valoresOcultos = localStorage.getItem("ctrlfin-valores-ocultos") === "1";
+const brl = v => valoresOcultos ? "R$ ••••••" : Number(v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+const OLHO_ABERTO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_RISCADO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>';
+function atualizarBotaoOlho() { $("btn-olho").innerHTML = valoresOcultos ? OLHO_RISCADO : OLHO_ABERTO; }
+atualizarBotaoOlho();
+$("btn-olho").addEventListener("click", () => {
+  valoresOcultos = !valoresOcultos;
+  localStorage.setItem("ctrlfin-valores-ocultos", valoresOcultos ? "1" : "0");
+  atualizarBotaoOlho();
+  renderInicio(); renderDashboard(); consultar();
+});
 let perfil = null;
 
 function abrirPagina(pagina) {
@@ -1608,7 +1620,7 @@ function renderItem(ano) {
   $("dash-item").innerHTML =
     `<div class="grafico-barras">` + dados.map(d => `
       <div class="grafico-mes" style="flex-direction:column;align-items:center;justify-content:flex-end;gap:2px">
-        ${d.valor > 0 ? `<span style="font-size:9px;font-weight:400;color:var(--muted);white-space:nowrap">${Math.round(d.valor).toLocaleString("pt-BR")}</span>` : ""}
+        ${d.valor > 0 ? `<span style="font-size:9px;font-weight:400;color:var(--muted);white-space:nowrap">${valoresOcultos ? "•••" : Math.round(d.valor).toLocaleString("pt-BR")}</span>` : ""}
         <div class="grafico-barra item-barra" data-mes="${d.mes}"
              title="${esc(nomeCat)} · ${d.rotulo}/${ano}: ${brl(d.valor)}"
              style="height:${Math.max(1, d.valor / maior * 92)}%;background:${cor};width:62%;max-width:40px"></div>
