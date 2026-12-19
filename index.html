@@ -212,6 +212,8 @@
     .lanc-grade{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:end}
     .lanc-descricao,.lanc-tags-wrap,.lanc-obs,.lanc-recorrente,.lanc-salvar{grid-column:span 2}
   }
+  .uma-linha-grade{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+  .uma-linha-grade input{font-size:15px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -440,6 +442,15 @@
     </div>
     <div id="pagina-lancamentos" class="oculto">
       <div class="card">
+        <h2>⚡ Lançamento em uma linha</h2>
+        <p class="muted">Escreva do seu jeito: o que foi, quanto, como pagou e se está pago ou em aberto. Ex.: <em>mercado 175,86 no cartão em aberto</em> · <em>conta de luz 210,49 paguei no Itaú</em> · <em>recebi salário 5000 hoje</em></p>
+        <div class="uma-linha-grade">
+          <input id="uma-linha-texto" placeholder="Ex.: mercado 175,86 no cartão em aberto">
+          <button type="button" id="btn-interpretar" style="margin-top:0">Interpretar</button>
+        </div>
+        <div id="uma-linha-msg" class="muted" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
         <h2>✏️ Novo lançamento</h2>
         <form id="form-lancamento" class="lanc-grade">
           <div><label>Tipo *</label><select name="tipo" id="lanc-tipo">
@@ -454,7 +465,7 @@
             <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
           <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
           <div class="lanc-tags-wrap"><label>Tags (pode marcar mais de uma)</label><div id="lanc-tags"></div></div>
-          <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="2"></textarea></div>
+          <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
           <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (todo mês)</label></div>
           <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
         </form>
@@ -815,6 +826,110 @@ const formatarValor = v => {
     opcoes += `<option value="${valor}" ${i === 0 ? "selected" : ""}>${meses[d.getMonth()]}/${d.getFullYear()}</option>`;
   }
   $("lanc-fatura").innerHTML = opcoes;
+
+  // ===== Lançamento em uma linha =====
+  const semAcento = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  function interpretarFrase(frase) {
+    let texto = " " + semAcento(frase).replace(/\s+/g, " ").trim() + " ";
+    const r = { tipo: "despesa", situacao: null, data: null, valor: null,
+                conta_id: "", cartao_id: "", categoria_id: "", tags: [], descricao: "" };
+    const tirar = trecho => { texto = texto.replace(trecho, " "); };
+    const hoje = new Date(); const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const mDia = texto.match(/\bdia (\d{1,2})\b/);
+    if (!r.data && mDia) { const d = new Date(hoje.getFullYear(), hoje.getMonth(), parseInt(mDia[1])); r.data = iso(d); tirar(mDia[0]); }
+    const mData = texto.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+    if (!r.data && mData) { const ano = mData[3] ? (mData[3].length === 2 ? 2000 + parseInt(mData[3]) : parseInt(mData[3])) : hoje.getFullYear();
+      r.data = iso(new Date(ano, parseInt(mData[2]) - 1, parseInt(mData[1]))); tirar(mData[0]); }
+    // valor: último número da frase (aceita 1.234,56 / 175,86 / 5000)
+    const nums = [...texto.matchAll(/r?\$?\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/g)];
+    if (nums.length) {
+      const m = nums[nums.length - 1];
+      r.valor = parseFloat(m[1].replace(/\.(?=\d{3})/g, "").replace(",", "."));
+      tirar(m[0]);
+    }
+    // tipo
+    if (/\b(recebi|recebido|salario|receita|entrou|ganhei|vendi|reembolso)\b/.test(texto)) r.tipo = "receita";
+    // situação
+    if (/\b(em aberto|pendente|a pagar|nao paguei|vencendo|vence)\b/.test(texto)) { r.situacao = "pendente"; texto = texto.replace(/\b(em aberto|pendente|a pagar|nao paguei|vencendo|vence)\b/g, " "); }
+    else if (/\b(pago|paguei|quitado|debitado)\b/.test(texto)) { r.situacao = "pago"; texto = texto.replace(/\b(pago|paguei|quitado|debitado)\b/g, " "); }
+    // data
+    if (/\bontem\b/.test(texto)) { const d = new Date(hoje); d.setDate(d.getDate() - 1); r.data = iso(d); tirar("ontem"); }
+    else if (/\bamanha\b/.test(texto)) { const d = new Date(hoje); d.setDate(d.getDate() + 1); r.data = iso(d); tirar("amanha"); }
+    else if (/\bhoje\b/.test(texto)) { r.data = iso(hoje); tirar("hoje"); }
+    // cartão e conta pelo nome cadastrado
+    const achar = lista => {
+      let melhor = null;
+      for (const item of lista) {
+        const nome = semAcento(item.nome); if (!nome) continue;
+        if (texto.includes(" " + nome + " ")) return { item, trecho: nome, pontos: 2 };
+        const primeiro = nome.split(" ")[0];
+        if (texto.includes(" " + primeiro + " ") && !melhor) melhor = { item, trecho: primeiro, pontos: 1 };
+      }
+      return melhor;
+    };
+    const achouCartao = achar(cartoesCache), achouConta = achar(contasCache);
+    const prefereCartao = /\bcartao\b/.test(texto);
+    let escolhido = null;
+    if (achouCartao && achouConta)
+      escolhido = (prefereCartao || achouCartao.pontos > achouConta.pontos)
+        ? { ...achouCartao, campo: "cartao_id" } : { ...achouConta, campo: "conta_id" };
+    else if (achouCartao) escolhido = { ...achouCartao, campo: "cartao_id" };
+    else if (achouConta) escolhido = { ...achouConta, campo: "conta_id" };
+    if (escolhido) { r[escolhido.campo] = escolhido.item.id; texto = texto.replace(" " + escolhido.trecho + " ", " "); }
+    if (/\bcartao\b/.test(texto) && !r.cartao_id && cartoesCache.length === 1) r.cartao_id = cartoesCache[0].id;
+    texto = texto.replace(/\b(no|na|pelo|pela|via)\s+(cartao|conta|pix|dinheiro|debito|credito)\b/g, " ");
+    texto = texto.replace(/\b(cartao|pix|dinheiro|debito|credito)\b/g, " ");
+    // categoria: nome cadastrado ou palavra conhecida
+    const mapaCat = { mercado:"aliment", supermercado:"aliment", restaurante:"aliment", lanche:"aliment", ifood:"aliment",
+      farmacia:"saude", remedio:"saude", medico:"saude", dentista:"saude",
+      luz:"moradia", agua:"moradia", aluguel:"moradia", condominio:"moradia", internet:"moradia",
+      gasolina:"transporte", uber:"transporte", onibus:"transporte", estacionamento:"transporte",
+      salario:"salario", escola:"educ", curso:"educ", cinema:"lazer", viagem:"lazer" };
+    const catsTipo = categoriasCache.filter(c => c.tipo === r.tipo);
+    let cat = catsTipo.find(c => texto.includes(semAcento(c.nome)));
+    if (!cat) for (const [palavra, trecho] of Object.entries(mapaCat))
+      if (texto.includes(palavra)) { cat = catsTipo.find(c => semAcento(c.nome).includes(trecho)); if (cat) break; }
+    if (cat) r.categoria_id = cat.id;
+    // tags cadastradas citadas na frase
+    document.querySelectorAll("#lanc-tags input[type=checkbox]").forEach(cb => {
+      if (texto.includes(semAcento(cb.value))) r.tags.push(cb.value);
+    });
+    // descrição: o que sobrou, limpo
+    r.descricao = texto.replace(/\b(recebi|paguei|gastei|comprei|no|na|pelo|pela|via|com)\b/g, " ")
+      .replace(/\s+/g, " ").trim();
+    if (r.descricao) r.descricao = r.descricao[0].toUpperCase() + r.descricao.slice(1);
+    if (!r.situacao) r.situacao = r.cartao_id ? "pendente" : "pago";
+    if (!r.data) r.data = iso(hoje);
+    return r;
+  }
+  $("btn-interpretar").addEventListener("click", () => {
+    const frase = $("uma-linha-texto").value.trim();
+    const msg = $("uma-linha-msg");
+    if (!frase) { msg.textContent = "Escreva a frase primeiro. Ex.: mercado 175,86 no cartão em aberto"; return; }
+    const r = interpretarFrase(frase);
+    if (!r.valor) { msg.textContent = "Não achei o valor na frase. Inclua o número, ex.: mercado 175,86"; return; }
+    const f = $("form-lancamento");
+    f.elements.tipo.value = r.tipo;
+    f.elements.data.value = r.data;
+    f.elements.descricao.value = r.descricao || frase;
+    f.elements.categoria_id.value = r.categoria_id;
+    f.elements.valor.value = r.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+    f.elements.conta_id.value = r.conta_id;
+    f.elements.cartao_id.value = r.cartao_id;
+    f.elements.situacao.value = r.situacao;
+    $("linha-fatura").classList.toggle("oculto", !r.cartao_id);
+    document.querySelectorAll("#lanc-tags input[type=checkbox]").forEach(cb => cb.checked = r.tags.includes(cb.value));
+    msg.innerHTML = "✅ Preenchi o formulário abaixo: <strong>" + esc(r.descricao || frase) + "</strong> · " +
+      brl(r.valor) + " · " + (r.tipo === "receita" ? "Receita" : "Despesa") + " · " +
+      (r.situacao === "pago" ? "Pago" : "Em aberto") +
+      (r.cartao_id ? " · Cartão " + esc(nomeDe(cartoesCache, r.cartao_id)) : "") +
+      (r.conta_id ? " · Conta " + esc(nomeDe(contasCache, r.conta_id)) : "") +
+      ". Confira e clique em <strong>Salvar lançamento</strong>.";
+    f.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  $("uma-linha-texto").addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); $("btn-interpretar").click(); }
+  });
   $("lanc-cartao").addEventListener("change", e =>
     $("linha-fatura").classList.toggle("oculto", !e.target.value));
 })();
