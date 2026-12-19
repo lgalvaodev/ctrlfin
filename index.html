@@ -1861,7 +1861,8 @@ function renderItem(ano) {
   const agrupar = $("item-agrupar").value;
   $("item-busca-wrap").classList.toggle("oculto", agrupar !== "descricao");
   $("item-selecao-rotulo").textContent = agrupar === "categoria" ? "Categoria" : agrupar === "descricao" ? "Selecione o item" : "Tag";
-  const termo = ($("item-busca").value || "").toLowerCase();
+  const semAcentoItem = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const termo = semAcentoItem($("item-busca").value);
   let opcoes = [];
   if (agrupar === "categoria") {
     opcoes = categoriasCache.filter(c => c.tipo === tipo)
@@ -1869,7 +1870,7 @@ function renderItem(ano) {
       .map(c => ({ valor: c.id, rotulo: c.nome }));
   } else if (agrupar === "descricao") {
     opcoes = [...new Set(resumoCache.filter(l => !l.interna && l.tipo === tipo).map(l => l.descricao))]
-      .filter(d => d.toLowerCase().includes(termo)).sort().slice(0, 200)
+      .filter(d => semAcentoItem(d).includes(termo)).sort().slice(0, 200)
       .map(d => ({ valor: d, rotulo: d }));
   } else {
     opcoes = TAGS.map(t => ({ valor: t, rotulo: t }));
@@ -1881,10 +1882,10 @@ function renderItem(ano) {
   if (opcoes.some(o => o.valor === selecionada)) $("item-categoria").value = selecionada;
   else if (agrupar === "descricao" && termo && opcoes.length) $("item-categoria").value = opcoes[0].valor;
   const selecao = $("item-categoria").value;
-  const combina = l => !selecao ||
+  const combina = l => !(agrupar === "descricao" && termo && !opcoes.length) && (!selecao ||
     (agrupar === "categoria" ? l.categoria_id === selecao :
      agrupar === "descricao" ? l.descricao === selecao :
-     (l.tags || []).includes(selecao));
+     (l.tags || []).includes(selecao)));
   const mesesAbrev = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
   const dados = mesesAbrev.map((rotulo, i) => {
     const lista = resumoCache.filter(l => !l.interna && noMes(l, ano, i + 1) && l.tipo === tipo &&
@@ -1915,7 +1916,8 @@ function renderMatriz(ano) {
   const tipo = $("matriz-tipo").value;
   $("matriz-busca-wrap").classList.toggle("oculto", exibir !== "descricao");
   $("matriz-selecao-rotulo").textContent = exibir === "categoria" ? "Categoria" : exibir === "descricao" ? "Selecione o item" : "Tag";
-  const termoMatriz = ($("matriz-busca").value || "").toLowerCase();
+  const semAcentoMatriz = t => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const termoMatriz = semAcentoMatriz($("matriz-busca").value);
   let opcoesMatriz = [];
   if (exibir === "categoria") {
     opcoesMatriz = categoriasCache.filter(c => c.tipo === tipo)
@@ -1923,7 +1925,7 @@ function renderMatriz(ano) {
       .map(c => c.nome);
   } else if (exibir === "descricao") {
     opcoesMatriz = [...new Set(resumoCache.filter(l => !l.interna && l.tipo === tipo).map(l => l.descricao))]
-      .filter(d => d.toLowerCase().includes(termoMatriz)).sort().slice(0, 200);
+      .filter(d => semAcentoMatriz(d).includes(termoMatriz)).sort().slice(0, 200);
   } else {
     opcoesMatriz = TAGS;
   }
@@ -1950,7 +1952,7 @@ function renderMatriz(ano) {
       const nomes = exibir === "tag"
         ? (l.tags && l.tags.length ? l.tags : ["Sem tag"])
         : [chaveDe(l)];
-      nomes.filter(nome => !selecaoMatriz || nome === selecaoMatriz).forEach(nome => {
+      nomes.filter(nome => !(exibir === "descricao" && termoMatriz && !opcoesMatriz.length) && (!selecaoMatriz || nome === selecaoMatriz)).forEach(nome => {
         const linha = garantir(nome);
         linha.meses[mes] += sinal * Number(l.valor || 0);
         linha.itens[mes].push(l);
