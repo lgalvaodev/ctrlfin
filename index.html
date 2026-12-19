@@ -356,6 +356,17 @@
     #subaba-por-item .grade2>div:nth-child(2),#subaba-matriz .grade2>div:nth-child(2){width:104px}
     #subaba-por-item .grade2>div:nth-child(3),#subaba-matriz .grade2>div:nth-child(3){flex:1 1 auto;min-width:0;width:auto}
   }
+  /* Revisao filtros: texto nao estoura a caixa nem empurra a seta */
+  #subaba-por-item .cx-texto,#subaba-matriz .cx-texto{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #subaba-por-item .cx-seta,#subaba-matriz .cx-seta{flex:0 0 auto}
+  #subaba-matriz .grade2>div:nth-child(2){width:220px}
+  #subaba-matriz .grade2>div:nth-child(3){width:190px}
+  @media(max-width:899px){
+    #subaba-por-item .cx-botao,#subaba-matriz .cx-botao{padding:10px;font-size:13.5px}
+    #subaba-matriz .grade2>div:nth-child(1){width:78px}
+    #subaba-matriz .grade2>div:nth-child(2){width:118px}
+    #subaba-matriz .grade2>div:nth-child(3){flex:1 1 auto;min-width:0;width:auto}
+  }
 </style>
 </head>
 <body>
