@@ -250,6 +250,16 @@
   .alca{cursor:grab;color:var(--muted);user-select:none;padding-right:2px}
   .bloco-inicio.arrastando{opacity:.45;outline:2px dashed var(--roxo-600)}
   @media(max-width:899px){.inicio-grade{grid-template-columns:1fr}.bloco-largo{grid-column:span 1}}
+  .kpis{gap:14px}
+  .kpi{background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:18px 20px}
+  .kpi-receita{border-color:#a7f3d0}.kpi-despesa{border-color:#fecdd3}.kpi-saldo{border-color:#ddd6fe}
+  .kpi-topo{display:flex;justify-content:space-between;align-items:flex-start}
+  .kpi .rotulo{font-size:12.5px;letter-spacing:.08em}
+  .kpi-receita .rotulo{color:#047857}.kpi-despesa .rotulo{color:#be123c}.kpi-saldo .rotulo{color:#475569}
+  .kpi-icone{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .kpi-receita .kpi-icone{background:#ecfdf5}.kpi-despesa .kpi-icone{background:#fff1f2}.kpi-saldo .kpi-icone{background:#f1f5f9}
+  .kpi .numero{font-size:26px;margin-top:14px}
+  body.escuro .kpi{background:#241536}
 </style>
 </head>
 <body>
@@ -1309,9 +1319,9 @@ function kpisHtml(rec, des, pendente, periodo) {
   const sufixo = periodo || "do mês";
   const saldo = rec - des;
   return `
-    <div class="kpi"><div class="rotulo">Receitas ${sufixo}</div><div class="numero" style="color:#2e7d4f">${brl(rec)}</div></div>
-    <div class="kpi"><div class="rotulo">Despesas ${sufixo}</div><div class="numero" style="color:#b3261e">${brl(des)}</div></div>
-    <div class="kpi"><div class="rotulo">Saldo ${sufixo}</div><div class="numero" style="color:${saldo >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldo)}</div></div>
+    <div class="kpi kpi-receita"><div class="kpi-topo"><div class="rotulo">Receitas ${sufixo}</div><span class="kpi-icone">⬆️</span></div><div class="numero" style="color:#047857">${brl(rec)}</div></div>
+    <div class="kpi kpi-despesa"><div class="kpi-topo"><div class="rotulo">Despesas ${sufixo}</div><span class="kpi-icone">⬇️</span></div><div class="numero" style="color:#be123c">${brl(des)}</div></div>
+    <div class="kpi kpi-saldo"><div class="kpi-topo"><div class="rotulo">Saldo ${sufixo}</div><span class="kpi-icone">⚖️</span></div><div class="numero" style="color:${saldo >= 0 ? "#047857" : "#be123c"}">${brl(saldo)}</div></div>
 `;
 }
 
