@@ -263,6 +263,12 @@
   #modal-fechar{width:auto !important;flex:0 0 auto;padding:6px 12px}
   .modal-caixa>div:first-child{gap:12px}
   #modal-titulo{flex:1;min-width:0}
+  @media(max-width:899px){
+    #lista-consulta{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    #lista-consulta .linha-fina{display:grid;min-width:640px;
+      grid-template-columns:92px 1fr 130px 110px 44px 110px;gap:7px;align-items:center}
+    #lista-consulta .linha-fina .cat{display:block}
+  }
 </style>
 </head>
 <body>
@@ -1211,7 +1217,7 @@ async function consultar() {
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat tag-celula">${(l.tags && l.tags.length) ? l.tags.map(t => `<span class="pill-tag-consulta">${esc(t)}</span>`).join(" ") : ""}</span>
-        <span class="status-celula"><span class="pill-status ${l.pago ? "pill-pago" : "pill-pendente"}">${l.pago ? "Pago" : "Pendente"}</span><span class="status-icone">${l.pago ? "✅" : "⏳"}</span></span>
+        <span class="status-celula"><span class="pill-status ${l.pago ? "pill-pago" : "pill-pendente"}">${l.pago ? "Pago" : "Pendente"}</span><span class="status-icone">${l.pago ? "✅" : "⚠️"}</span></span>
         <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
       </div>
       <form class="consulta-item oculto" data-id="${esc(l.id)}">
@@ -1434,7 +1440,7 @@ function detalharMes(ano, mes, tipo) {
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
-        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⏳"}</span>
+        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⚠️"}</span>
         <span class="valor" style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(l.valor)}</span>
       </div>`).join("")
     : `<p class="muted">Nenhum lançamento nesse mês.</p>`);
@@ -1464,7 +1470,7 @@ function detalharLista(titulo, lista, tipo) {
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
-        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⏳"}</span>
+        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⚠️"}</span>
         <span class="valor" style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(l.valor)}</span>
       </div>`).join("")
     : `<p class="muted">Nenhum lançamento.</p>`);
