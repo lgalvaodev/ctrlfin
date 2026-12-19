@@ -565,6 +565,14 @@
     #subaba-matriz .grade2>div{width:calc(50% - 6px)}
     #matriz-selecao{min-width:0}
   }
+
+  /* Matriz igual ao Evolução por Item */
+  #subaba-matriz .grade2>div:nth-child(1){width:120px}
+  #subaba-matriz .grade2>div:nth-child(2){width:170px}
+  #subaba-matriz .grade2>div:nth-child(3){width:200px}
+  #matriz-busca-wrap{width:260px}
+  #subaba-matriz .grade2>div:last-child{width:300px}
+  @media(max-width:899px){#subaba-matriz .grade2>div{width:calc(50% - 6px) !important}}
 </style>
 </head>
 <body>
@@ -733,15 +741,15 @@
           <p class="muted" style="margin:2px 0 8px">Clique em qualquer cabeçalho (nome, mês ou total) para ordenar · Clique nos valores para detalhar</p>
           <div class="grade2">
             <div><label>Ano</label><select id="matriz-ano"></select></div>
-            <div><label>Exibir por</label><select id="matriz-exibir">
+            <div><label>Tipo</label><select id="matriz-tipo">
+              <option value="despesa" selected>Despesa</option>
+              <option value="receita">Receita</option></select></div>
+            <div><label>Agrupar por</label><select id="matriz-exibir">
               <option value="categoria">Categoria</option>
               <option value="descricao">Descrição</option>
               <option value="tag">Tag</option></select></div>
-            <div><label>Tipo</label><select id="matriz-tipo">
-              <option value="despesa" selected>Só Despesas</option>
-              <option value="receita">Só Receitas</option></select></div>
             <div id="matriz-busca-wrap" class="oculto"><label>Buscar item</label><input id="matriz-busca" placeholder="Digite para filtrar..."></div>
-            <div><label>Selecione o item</label><select id="matriz-selecao"></select></div>
+            <div><label id="matriz-selecao-rotulo">Categoria</label><select id="matriz-selecao"></select></div>
           </div>
           <div id="dash-matriz" style="overflow-x:auto;margin-top:10px"></div>
         </div>
@@ -1905,6 +1913,7 @@ function renderMatriz(ano) {
   const exibir = $("matriz-exibir").value;
   const tipo = $("matriz-tipo").value;
   $("matriz-busca-wrap").classList.toggle("oculto", exibir !== "descricao");
+  $("matriz-selecao-rotulo").textContent = exibir === "categoria" ? "Categoria" : exibir === "descricao" ? "Selecione o item" : "Tag";
   const termoMatriz = ($("matriz-busca").value || "").toLowerCase();
   let opcoesMatriz = [];
   if (exibir === "categoria") {
@@ -1918,7 +1927,8 @@ function renderMatriz(ano) {
     opcoesMatriz = TAGS;
   }
   const selecaoMatrizAnterior = $("matriz-selecao").value;
-  $("matriz-selecao").innerHTML = `<option value="">Todos</option>` +
+  const rotuloTodasMatriz = exibir === "categoria" ? "Todas as categorias" : exibir === "descricao" ? "Todas as descrições" : "Todas as tags";
+  $("matriz-selecao").innerHTML = `<option value="">${rotuloTodasMatriz}</option>` +
     opcoesMatriz.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("");
   if (opcoesMatriz.includes(selecaoMatrizAnterior)) $("matriz-selecao").value = selecaoMatrizAnterior;
   const selecaoMatriz = $("matriz-selecao").value;
