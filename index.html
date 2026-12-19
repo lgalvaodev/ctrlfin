@@ -226,7 +226,8 @@
     box-shadow:0 0 0 3px rgba(245,158,11,.18)}
   body.escuro input,body.escuro textarea,body.escuro select{background:#241536;border-color:#4c1d95;color:#ede9fe}
   body.escuro input:focus,body.escuro textarea:focus,body.escuro select:focus{border-color:#f59e0b;background:#2e1b4d}
-  .cx-select{position:relative}
+  .cx-select{position:relative;flex:1;min-width:0}
+  .cx-texto{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cx-select>select{position:absolute;opacity:0;pointer-events:none;height:1px}
   .cx-botao{width:100%;margin:0;background:#f8fafc;color:#1e293b;border:1.5px solid #cbd5e1;
     border-radius:12px;padding:10px 14px;font-size:14px;font-weight:400;text-align:left;
@@ -1601,10 +1602,11 @@ carregar();
     const wrap = sel.closest(".cx-select"); if (!wrap) return;
     const btn = wrap.querySelector(".cx-botao .cx-texto");
     const op = sel.options[sel.selectedIndex];
-    if (btn) btn.textContent = op ? op.textContent : "";
+    const texto = op ? op.textContent : "";
+    if (btn && btn.textContent !== texto) btn.textContent = texto;
   }
   function melhorarSelect(sel) {
-    if (sel.dataset.cx) return; sel.dataset.cx = "1";
+    if (sel.dataset.cx) return; sel.dataset.cx = "1"; sel.tabIndex = -1;
     const wrap = document.createElement("div"); wrap.className = "cx-select";
     sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
     const btn = document.createElement("button");
@@ -1637,6 +1639,7 @@ carregar();
   function melhorarTodasCaixas() { document.querySelectorAll("select").forEach(sel => { melhorarSelect(sel); sincronizarCaixa(sel); }); }
   document.addEventListener("click", fecharCaixas);
   document.addEventListener("keydown", e => { if (e.key === "Escape") fecharCaixas(); });
+  document.addEventListener("reset", () => setTimeout(melhorarTodasCaixas, 0), true);
   new MutationObserver(() => melhorarTodasCaixas()).observe(document.body, { childList: true, subtree: true });
   melhorarTodasCaixas();
 </script>
