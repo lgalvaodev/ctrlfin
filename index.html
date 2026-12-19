@@ -540,6 +540,22 @@
 
   /* Sem caixa vazia no Evolução por Item */
   .item-barra::after{content:none}
+
+  /* Filtros do Evolução por Item com larguras certas */
+  #subaba-por-item .grade2{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:center}
+  #subaba-por-item .grade2>div{min-width:0}
+  #subaba-por-item .grade2>div:nth-child(1){width:120px}
+  #subaba-por-item .grade2>div:nth-child(2){width:170px}
+  #subaba-por-item .grade2>div:nth-child(3){width:200px}
+  #item-busca-wrap{width:260px}
+  #subaba-por-item .grade2>div:last-child{width:300px}
+  @media(max-width:899px){
+    #subaba-por-item .grade2>div{width:calc(50% - 6px) !important}
+  }
+
+  /* Seleção do item sempre larga */
+  #item-categoria{min-width:280px;width:100%}
+  @media(max-width:899px){#item-categoria{min-width:0}}
 </style>
 </head>
 <body>
