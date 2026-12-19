@@ -425,6 +425,12 @@
     .lanc-salvar{align-self:end}
     .tags-busca-web{max-width:none}
   }
+
+  /* Calendário: pontinho embaixo da data também na web */
+  @media(min-width:900px){
+    .cal-dia{height:46px;flex-direction:column;justify-content:center;gap:3px}
+    .cal-ponto{display:block}
+  }
 </style>
 </head>
 <body>
@@ -1610,7 +1616,7 @@ function renderCalendarioVencimentos() {
   const hoje = new Date();
   if (calAno === null) { calAno = hoje.getFullYear(); calMes = hoje.getMonth() + 1; }
   const porDia = {};
-  resumoCache.filter(l => !l.interna && !l.pago && l.tipo === "despesa" && noMes(l, calAno, calMes))
+  resumoCache.filter(l => !l.interna && noMes(l, calAno, calMes))
     .forEach(l => { const d = Number(l.data.slice(8,10)); (porDia[d] = porDia[d] || []).push(l); });
   const primeiro = new Date(calAno, calMes - 1, 1).getDay();
   const diasNoMes = new Date(calAno, calMes, 0).getDate();
@@ -1638,7 +1644,7 @@ function renderCalendarioVencimentos() {
       no.innerHTML = lista.map(l => `<div class="linha-fina">
         <span class="desc">${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</span>
         <span class="valor" style="color:#b3261e">${brl(l.valor)}</span></div>`).join("");
-      abrirModal(`Vencimentos de ${String(d).padStart(2,"0")}/${String(calMes).padStart(2,"0")}/${calAno}`, no);
+      abrirModal(`Lançamentos de ${String(d).padStart(2,"0")}/${String(calMes).padStart(2,"0")}/${calAno}`, no);
     };
   });
 }
