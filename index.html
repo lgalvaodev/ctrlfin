@@ -500,6 +500,25 @@
     .dia-tabela th{font-size:11.5px;padding:8px 6px}
     .dia-tabela thead{display:table-header-group}
   }
+
+  /* Ícone pendente: bola amarela com ! */
+  .icone-pendente{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;
+    border-radius:50%;background:#fbbf24;color:#fff;font-weight:800;font-size:14px;line-height:1}
+
+  /* Janela do dia no mobile em duas linhas */
+  @media(max-width:899px){
+    .dia-tabela thead{display:none}
+    .dia-tabela tr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:4px 0}
+    .dia-tabela td{padding:3px 10px;font-size:13px}
+    .dia-tabela td:nth-child(1){font-weight:700}
+    .dia-tabela td:nth-child(2){grid-column:1;color:var(--muted);font-size:12.5px}
+    .dia-tabela td:nth-child(3){grid-row:1;grid-column:2}
+    .dia-tabela td:nth-child(4){grid-row:2;grid-column:2}
+  }
+
+  /* Ícone pago: bola verde com ✓ */
+  .icone-pago{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;
+    border-radius:50%;background:#22c55e;color:#fff;font-weight:800;font-size:13px;line-height:1}
 </style>
 </head>
 <body>
@@ -1478,7 +1497,7 @@ async function consultar() {
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat tag-celula">${(l.tags && l.tags.length) ? l.tags.map(t => `<span class="pill-tag-consulta">${esc(t)}</span>`).join(" ") : ""}</span>
         <span class="cat">${l.cartao_id ? "💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) + (l.fatura ? ` <small style="font-size:10.5px;color:var(--muted)">${["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"][parseInt(l.fatura.split("-")[1]) - 1]}/${l.fatura.slice(2, 4)}</small>` : "") : (l.conta_id ? "🏦 " + esc(nomeDe(contasCache, l.conta_id)) : "")}</span>
-        <span class="status-celula"><span class="pill-status ${l.pago ? "pill-pago" : "pill-pendente"}">${l.pago ? "Pago" : "Pendente"}</span><span class="status-icone">${l.pago ? "✅" : "⚠️"}</span></span>
+        <span class="status-celula">${l.pago ? '<span class="icone-pago" title="Pago">✓</span>' : '<span class="icone-pendente" title="Pendente">!</span>'}</span>
         <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
       </div>
       <form class="consulta-item oculto" data-id="${esc(l.id)}">
@@ -1712,11 +1731,11 @@ function renderCalendarioVencimentos() {
       const no = document.createElement("div");
       const totR = lista.filter(l => l.tipo === "receita").reduce((a,l) => a + Number(l.valor), 0);
       const totD = lista.filter(l => l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
-      no.innerHTML = `<table class="dia-tabela"><thead><tr><th>Descrição</th><th>Categoria</th><th>Situação</th><th class="dia-valor">Valor</th></tr></thead><tbody>` +
+      no.innerHTML = `<table class="dia-tabela"><thead><tr><th>Descrição</th><th>Categoria</th><th>Pago</th><th class="dia-valor">Valor</th></tr></thead><tbody>` +
         lista.map(l => `<tr>
           <td>${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</td>
           <td class="muted">${esc(nomeDe(categoriasCache, l.categoria_id))}</td>
-          <td><span class="${l.pago ? "pill-pago" : "pill-pendente"}">${l.pago ? "Pago" : "Pendente"}</span><span class="status-icone">${l.pago ? "✅" : "⚠️"}</span></td>
+          <td style="text-align:center">${l.pago ? '<span class="icone-pago" title="Pago">✓</span>' : '<span class="icone-pendente" title="Pendente">!</span>'}</td>
           <td class="dia-valor" style="color:${l.tipo === "receita" ? "#16a34a" : "#b3261e"};font-weight:700">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</td>
         </tr>`).join("") +
         `</tbody></table>
@@ -1728,7 +1747,7 @@ function renderCalendarioVencimentos() {
 
 function detalharMes(ano, mes, tipo) {
   const lista = resumoCache
-    .filter(l => noMes(l, ano, mes) && l.tipo === tipo)
+    .filter(l => !l.interna && noMes(l, ano, mes) && l.tipo === tipo)
     .sort((a,b) => (a.data || "").localeCompare(b.data || ""));
   const total = soma(lista, () => true);
   const conteudo = document.createElement("div");
@@ -1741,7 +1760,7 @@ function detalharMes(ano, mes, tipo) {
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
-        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⚠️"}</span>
+        ${l.pago ? '<span class="icone-pago" title="Pago">✓</span>' : '<span class="icone-pendente" title="Pendente">!</span>'}
         <span class="valor" style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(l.valor)}</span>
       </div>`).join("")
     : `<p class="muted">Nenhum lançamento nesse mês.</p>`);
@@ -1771,7 +1790,7 @@ function detalharLista(titulo, lista, tipo) {
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
-        <span title="${l.pago ? "Pago" : "Pendente"}">${l.pago ? "✅" : "⚠️"}</span>
+        ${l.pago ? '<span class="icone-pago" title="Pago">✓</span>' : '<span class="icone-pendente" title="Pendente">!</span>'}
         <span class="valor" style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(l.valor)}</span>
       </div>`).join("")
     : `<p class="muted">Nenhum lançamento.</p>`);
@@ -1788,7 +1807,7 @@ function renderItem(ano) {
   const categoriaId = $("item-categoria").value;
   const mesesAbrev = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
   const dados = mesesAbrev.map((rotulo, i) => {
-    const lista = resumoCache.filter(l => noMes(l, ano, i + 1) && l.tipo === tipo &&
+    const lista = resumoCache.filter(l => !l.interna && noMes(l, ano, i + 1) && l.tipo === tipo &&
       (!categoriaId || l.categoria_id === categoriaId));
     return { rotulo, mes: i + 1, valor: soma(lista, () => true), lista };
   });
