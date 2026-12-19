@@ -435,6 +435,26 @@
   /* Um pontinho por lançamento */
   .cal-pontos{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:56px}
   .cal-pontos .cal-ponto{width:6px;height:6px;flex:0 0 auto}
+
+  /* Tabela do dia no calendário */
+  .dia-tabela{width:100%;border-collapse:collapse}
+  .dia-tabela th{background:#6d28d9;color:#fff;text-align:left;padding:10px 14px;font-size:13.5px}
+  .dia-tabela th:first-child{border-radius:12px 0 0 12px}
+  .dia-tabela th:last-child{border-radius:0 12px 12px 0}
+  .dia-tabela td{padding:10px 14px;vertical-align:middle}
+  .dia-tabela tbody tr:nth-child(odd){background:#f5f3ff}
+  body.escuro .dia-tabela tbody tr:nth-child(odd){background:#2e1b4d}
+  .dia-tabela .dia-valor{text-align:right;white-space:nowrap}
+  .dia-tabela .pill-pago,.dia-tabela .pill-pendente{white-space:nowrap}
+  @media(max-width:899px){
+    .dia-tabela thead{display:none}
+    .dia-tabela tr{display:grid;grid-template-columns:1fr auto;padding:6px 0}
+    .dia-tabela td{padding:3px 10px}
+    .dia-tabela td:nth-child(1){font-weight:700}
+    .dia-tabela td:nth-child(2){grid-column:1;font-size:13px}
+    .dia-tabela td:nth-child(3){display:none}
+    .dia-tabela td:nth-child(4){grid-row:1 / span 2;align-self:center}
+  }
 </style>
 </head>
 <body>
@@ -1645,9 +1665,17 @@ function renderCalendarioVencimentos() {
       const d = Number(btn.dataset.dia);
       const lista = porDia[d] || [];
       const no = document.createElement("div");
-      no.innerHTML = lista.map(l => `<div class="linha-fina">
-        <span class="desc">${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</span>
-        <span class="valor" style="color:#b3261e">${brl(l.valor)}</span></div>`).join("");
+      const totR = lista.filter(l => l.tipo === "receita").reduce((a,l) => a + Number(l.valor), 0);
+      const totD = lista.filter(l => l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
+      no.innerHTML = `<table class="dia-tabela"><thead><tr><th>Descrição</th><th>Categoria</th><th>Situação</th><th class="dia-valor">Valor</th></tr></thead><tbody>` +
+        lista.map(l => `<tr>
+          <td>${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</td>
+          <td class="muted">${esc(nomeDe(categoriasCache, l.categoria_id))}</td>
+          <td><span class="${l.pago ? "pill-pago" : "pill-pendente"}">${l.pago ? "Pago" : "Pendente"}</span><span class="status-icone">${l.pago ? "✅" : "⚠️"}</span></td>
+          <td class="dia-valor" style="color:${l.tipo === "receita" ? "#16a34a" : "#b3261e"};font-weight:700">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</td>
+        </tr>`).join("") +
+        `</tbody></table>
+         <p style="margin:14px 0 0;font-weight:700">Total do dia: receitas ${brl(totR)} · despesas ${brl(totD)}</p>`;
       abrirModal(`Lançamentos de ${String(d).padStart(2,"0")}/${String(calMes).padStart(2,"0")}/${calAno}`, no);
     };
   });
