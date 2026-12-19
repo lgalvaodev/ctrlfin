@@ -180,10 +180,10 @@
   .consulta-cabecalho{display:none}
   .pill-status{display:none}
   @media(min-width:900px){
-    .consulta-cabecalho{display:grid;grid-template-columns:110px 1fr 170px 150px 110px 140px;gap:7px;
+    .consulta-cabecalho{display:grid;grid-template-columns:104px 1fr 150px 130px 160px 104px 132px;gap:7px;
       padding:6px 8px;border-bottom:2px solid var(--roxo-200);margin-top:12px;
       font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-    #lista-consulta .linha-fina{display:grid;grid-template-columns:110px 1fr 170px 150px 110px 140px;
+    #lista-consulta .linha-fina{display:grid;grid-template-columns:104px 1fr 150px 130px 160px 104px 132px;
       gap:7px;padding:4px 8px;font-size:13px;align-items:center}
     #lista-consulta .linha-fina .desc{font-weight:600}
     #lista-consulta .linha-fina .cat{color:var(--ink)}
@@ -265,8 +265,8 @@
   #modal-titulo{flex:1;min-width:0}
   @media(max-width:899px){
     #lista-consulta{overflow-x:auto;-webkit-overflow-scrolling:touch}
-    #lista-consulta .linha-fina{display:grid;min-width:640px;
-      grid-template-columns:92px 1fr 130px 110px 44px 110px;gap:7px;align-items:center}
+    #lista-consulta .linha-fina{display:grid;min-width:760px;
+      grid-template-columns:92px 1fr 130px 110px 150px 44px 110px;gap:7px;align-items:center}
     #lista-consulta .linha-fina .cat{display:block}
   }
 </style>
@@ -568,7 +568,7 @@
             <option value="">Pagos e pendentes</option><option value="true">Só pagos</option><option value="false">Só pendentes</option></select></div>
           <div><label>&nbsp;</label><button type="button" id="btn-consultar" style="width:100%;margin-top:0">Consultar</button></div>
         </div>
-        <div class="consulta-cabecalho"><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Situação</span><span style="text-align:right">Valor</span></div>
+        <div class="consulta-cabecalho"><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Conta / Cartão</span><span>Situação</span><span style="text-align:right">Valor</span></div>
         <div id="lista-consulta"></div>
       </div>
     </div>
@@ -975,7 +975,7 @@ const formatarValor = v => {
     f.elements.descricao.value = r.descricao || frase;
     f.elements.categoria_id.value = r.categoria_id;
     f.elements.valor.value = r.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
-    f.elements.conta_id.value = r.conta_id;
+    f.elements.conta_id.value = r.cartao_id ? "" : r.conta_id;
     f.elements.cartao_id.value = r.cartao_id;
     f.elements.situacao.value = r.situacao;
     $("linha-fatura").classList.toggle("oculto", !r.cartao_id);
@@ -991,8 +991,13 @@ const formatarValor = v => {
   $("uma-linha-texto").addEventListener("keydown", e => {
     if (e.key === "Enter") { e.preventDefault(); $("btn-interpretar").click(); }
   });
-  $("lanc-cartao").addEventListener("change", e =>
-    $("linha-fatura").classList.toggle("oculto", !e.target.value));
+  $("lanc-cartao").addEventListener("change", e => {
+    if (e.target.value) $("lanc-conta").value = "";
+    $("linha-fatura").classList.toggle("oculto", !e.target.value);
+  });
+  $("lanc-conta").addEventListener("change", e => {
+    if (e.target.value) { $("lanc-cartao").value = ""; $("linha-fatura").classList.add("oculto"); }
+  });
 })();
 
 $("lanc-valor").addEventListener("blur", e => { e.target.value = formatarValor(e.target.value); });
@@ -1217,6 +1222,7 @@ async function consultar() {
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat tag-celula">${(l.tags && l.tags.length) ? l.tags.map(t => `<span class="pill-tag-consulta">${esc(t)}</span>`).join(" ") : ""}</span>
+        <span class="cat">${l.cartao_id ? "💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : (l.conta_id ? "🏦 " + esc(nomeDe(contasCache, l.conta_id)) : "")}</span>
         <span class="status-celula"><span class="pill-status ${l.pago ? "pill-pago" : "pill-pendente"}">${l.pago ? "Pago" : "Pendente"}</span><span class="status-icone">${l.pago ? "✅" : "⚠️"}</span></span>
         <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
       </div>
@@ -1751,6 +1757,15 @@ carregar();
     });
   });
   aplicarOrdemInicio();
+
+  // Conta e cartão nunca juntos: escolher um limpa o outro, em qualquer formulário
+  document.addEventListener("change", e => {
+    const sel = e.target;
+    if (!sel.name || (sel.name !== "conta_id" && sel.name !== "cartao_id")) return;
+    const form = sel.closest("form"); if (!form || !sel.value) return;
+    const outro = form.elements[sel.name === "conta_id" ? "cartao_id" : "conta_id"];
+    if (outro && outro.value) { outro.value = ""; outro.dispatchEvent(new Event("change", { bubbles: true })); }
+  });
 </script>
 </body>
 </html>
