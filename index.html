@@ -342,6 +342,20 @@
     #dash-kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
     #dash-kpis .kpi:nth-child(3){grid-column:1 / -1;text-align:center}
   }
+
+  /* Filtros compactos centralizados */
+  #subaba-por-item .grade2,#subaba-matriz .grade2{display:flex;justify-content:center;gap:14px;flex-wrap:nowrap}
+  #subaba-por-item .grade2>div,#subaba-matriz .grade2>div{flex:0 0 auto}
+  #subaba-por-item .grade2>div:nth-child(1),#subaba-matriz .grade2>div:nth-child(1){width:150px}
+  #subaba-por-item .grade2>div:nth-child(2),#subaba-matriz .grade2>div:nth-child(2){width:190px}
+  #subaba-por-item .grade2>div:nth-child(3),#subaba-matriz .grade2>div:nth-child(3){width:300px}
+  #subaba-por-item .cx-select,#subaba-matriz .cx-select{min-width:0;width:100%}
+  @media(max-width:899px){
+    #subaba-por-item .grade2,#subaba-matriz .grade2{gap:8px}
+    #subaba-por-item .grade2>div:nth-child(1),#subaba-matriz .grade2>div:nth-child(1){width:82px}
+    #subaba-por-item .grade2>div:nth-child(2),#subaba-matriz .grade2>div:nth-child(2){width:104px}
+    #subaba-por-item .grade2>div:nth-child(3),#subaba-matriz .grade2>div:nth-child(3){flex:1 1 auto;min-width:0;width:auto}
+  }
 </style>
 </head>
 <body>
