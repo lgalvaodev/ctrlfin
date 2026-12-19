@@ -471,6 +471,18 @@
     width:32px;height:32px;cursor:pointer;font-size:15px}
   body.escuro .btn-encolher{background:#2e1b4d}
   .bloco-inicio.encolhido>*:not(h2){display:none}
+
+  /* Setinha sem empurrar os valores */
+  .bloco-inicio h2{position:relative;padding-right:44px}
+  .btn-encolher{float:none;position:absolute;right:0;top:50%;transform:translateY(-50%)}
+
+  /* Linhas alternadas lilás/branco */
+  #inicio-saldos .linha-fina:nth-child(odd),
+  #inicio-faturas .linha-fina:nth-child(odd){background:#ede9fe;border-radius:10px}
+  #inicio-saldos .linha-fina:nth-child(even),
+  #inicio-faturas .linha-fina:nth-child(even){background:transparent}
+  body.escuro #inicio-saldos .linha-fina:nth-child(odd),
+  body.escuro #inicio-faturas .linha-fina:nth-child(odd){background:#3b2566}
 </style>
 </head>
 <body>
