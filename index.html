@@ -1879,6 +1879,7 @@ function renderItem(ano) {
   $("item-categoria").innerHTML = `<option value="">${rotuloTodas}</option>` +
     opcoes.map(o => `<option value="${esc(o.valor)}">${esc(o.rotulo)}</option>`).join("");
   if (opcoes.some(o => o.valor === selecionada)) $("item-categoria").value = selecionada;
+  else if (agrupar === "descricao" && termo && opcoes.length) $("item-categoria").value = opcoes[0].valor;
   const selecao = $("item-categoria").value;
   const combina = l => !selecao ||
     (agrupar === "categoria" ? l.categoria_id === selecao :
@@ -1931,6 +1932,7 @@ function renderMatriz(ano) {
   $("matriz-selecao").innerHTML = `<option value="">${rotuloTodasMatriz}</option>` +
     opcoesMatriz.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("");
   if (opcoesMatriz.includes(selecaoMatrizAnterior)) $("matriz-selecao").value = selecaoMatrizAnterior;
+  else if (exibir === "descricao" && termoMatriz && opcoesMatriz.length) $("matriz-selecao").value = opcoesMatriz[0];
   const selecaoMatriz = $("matriz-selecao").value;
   const chaveDe = l => exibir === "categoria"
       ? (l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria")
