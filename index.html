@@ -305,6 +305,13 @@
   .mes-grade button.sel{background:#6d28d9;color:#fff;font-weight:700}
   .mes-rodape{display:flex;justify-content:space-between;margin-top:12px}
   .mes-rodape button{background:none;border:none;color:#6d28d9;cursor:pointer;font-size:14px;padding:4px}
+  @media(max-width:899px){
+    html,body{overflow-x:hidden;max-width:100vw}
+    .inicio-grade,.inicio-grade>*{min-width:0;max-width:100%}
+    .linha-fina{min-width:0}
+    .linha-fina .desc{min-width:0}
+    .kpi .numero{font-size:clamp(18px,6vw,26px);white-space:nowrap}
+  }
 </style>
 </head>
 <body>
