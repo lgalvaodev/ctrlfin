@@ -455,6 +455,22 @@
     .dia-tabela td:nth-child(3){display:none}
     .dia-tabela td:nth-child(4){grid-row:1 / span 2;align-self:center}
   }
+
+  /* Tags web em uma linha + janela do dia fonte menor + encolher blocos */
+  @media(min-width:900px){
+    .lanc-tags-wrap{grid-column:span 3}
+    .tags-busca-web{display:flex;align-items:center;gap:10px;max-width:none}
+    #lanc-tags-busca{width:170px;flex:0 0 auto}
+    #lanc-tags-escolhidas{margin-top:0;flex-wrap:nowrap;overflow-x:auto}
+    .tag-escolhida{white-space:nowrap;flex:0 0 auto}
+    #lanc-tags-lista{left:0;right:auto;width:300px;top:calc(100% + 6px)}
+    .dia-tabela td{font-size:13px;padding:7px 12px}
+    .dia-tabela th{font-size:12.5px;padding:8px 12px}
+  }
+  .btn-encolher{float:right;border:none;background:#f5f3ff;color:#6d28d9;border-radius:10px;
+    width:32px;height:32px;cursor:pointer;font-size:15px}
+  body.escuro .btn-encolher{background:#2e1b4d}
+  .bloco-inicio.encolhido>*:not(h2){display:none}
 </style>
 </head>
 <body>
@@ -718,7 +734,7 @@
             <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
           <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
           <div class="lanc-tags-wrap"><label>Tags — toque para marcar</label>
-            <div class="tags-busca-web"><input id="lanc-tags-busca" type="text" placeholder="🔍  Buscar ou escolher tags…" autocomplete="off">
+            <div class="tags-busca-web"><input id="lanc-tags-busca" type="text" placeholder="🔍  Buscar tags…" autocomplete="off">
             <div id="lanc-tags-escolhidas"></div><div id="lanc-tags-lista" class="oculto"></div></div>
             <div id="lanc-tags"></div></div>
           <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
@@ -2146,6 +2162,21 @@ carregar();
     if (e.target.matches("#lanc-tags input[type=checkbox]")) sincronizarTagsWeb();
   });
   sincronizarTagsWeb();
+
+  // Encolher/expandir blocos do Início com um clique
+  document.querySelectorAll(".bloco-inicio").forEach(bloco => {
+    const titulo = bloco.querySelector("h2");
+    if (!titulo) return;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "btn-encolher"; btn.textContent = "▾";
+    btn.title = "Encolher/expandir bloco";
+    titulo.appendChild(btn);
+    btn.onclick = e => {
+      e.stopPropagation();
+      const encolhido = bloco.classList.toggle("encolhido");
+      btn.textContent = encolhido ? "▸" : "▾";
+    };
+  });
 </script>
 </body>
 </html>
