@@ -399,6 +399,23 @@
   #lanc-tags{flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:4px 0}
   #lanc-tags label{padding:5px 12px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
   #lanc-tags label:has(input:checked){padding:4px 11px}
+
+  /* Seletor de tags com busca — só web */
+  .tags-busca-web{display:none}
+  @media(min-width:900px){
+    .tags-busca-web{display:block;position:relative;max-width:560px}
+    #lanc-tags{display:none}
+    #lanc-tags-busca{width:100%}
+    #lanc-tags-escolhidas{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .tag-escolhida{background:#ede9fe;border:2px solid #c4b5fd;color:#6d28d9;font-weight:700;
+      border-radius:999px;padding:5px 14px;cursor:pointer;font-size:13px}
+    #lanc-tags-lista{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:70;background:#fff;
+      border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 18px 40px rgba(36,21,54,.20);padding:6px;max-height:300px;overflow-y:auto}
+    body.escuro #lanc-tags-lista{background:#241536;border-color:#4c1d95}
+    .tag-opcao{padding:10px 14px;border-radius:10px;cursor:pointer;color:var(--ink)}
+    .tag-opcao:hover{background:#f5f3ff}
+    body.escuro .tag-opcao:hover{background:#2e1b4d}
+  }
 </style>
 </head>
 <body>
@@ -661,7 +678,10 @@
           <div><label>Situação</label><select name="situacao">
             <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
           <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
-          <div class="lanc-tags-wrap"><label>Tags — toque para marcar</label><div id="lanc-tags"></div></div>
+          <div class="lanc-tags-wrap"><label>Tags — toque para marcar</label>
+            <div class="tags-busca-web"><input id="lanc-tags-busca" type="text" placeholder="🔍  Buscar ou escolher tags…" autocomplete="off">
+            <div id="lanc-tags-escolhidas"></div><div id="lanc-tags-lista" class="oculto"></div></div>
+            <div id="lanc-tags"></div></div>
           <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
           <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (todo mês)</label></div>
           <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
@@ -2038,6 +2058,47 @@ carregar();
     if ($("lanc-fatura") && $("lanc-fatura").options.length) montarSeletorMes("lanc-fatura", "Selecionar");
     if ($("f-mes-ano")?.dataset.mesPicker && $("f-fatura")?.dataset.mesPicker && $("lanc-fatura")?.dataset.mesPicker) clearInterval(timerMes);
   }, 400);
+
+  // Seletor de tags com busca (web) — sincroniza com os checkboxes
+  function sincronizarTagsWeb() {
+    const escolhidas = [...document.querySelectorAll("#lanc-tags input[type=checkbox]:checked")].map(cb => cb.value);
+    $("lanc-tags-escolhidas").innerHTML = escolhidas.map(t =>
+      `<button type="button" class="tag-escolhida" data-tag="${t}">${t} ×</button>`).join("");
+    $("lanc-tags-escolhidas").querySelectorAll(".tag-escolhida").forEach(b => {
+      b.onclick = () => {
+        const cb = document.querySelector(`#lanc-tags input[value="${b.dataset.tag}"]`);
+        if (cb) { cb.checked = false; sincronizarTagsWeb(); }
+      };
+    });
+  }
+  function mostrarListaTags() {
+    const termo = ($("lanc-tags-busca").value || "").toLowerCase();
+    const escolhidas = [...document.querySelectorAll("#lanc-tags input[type=checkbox]:checked")].map(cb => cb.value);
+    const opcoes = TAGS.filter(t => !escolhidas.includes(t) && t.toLowerCase().includes(termo));
+    const lista = $("lanc-tags-lista");
+    lista.innerHTML = opcoes.length
+      ? opcoes.map(t => `<div class="tag-opcao" data-tag="${t}">🏷 ${t}</div>`).join("")
+      : `<div class="tag-opcao muted">Nenhuma tag encontrada</div>`;
+    lista.classList.remove("oculto");
+    lista.querySelectorAll(".tag-opcao[data-tag]").forEach(el => {
+      el.onclick = () => {
+        const cb = document.querySelector(`#lanc-tags input[value="${el.dataset.tag}"]`);
+        if (cb) cb.checked = true;
+        $("lanc-tags-busca").value = "";
+        sincronizarTagsWeb(); mostrarListaTags();
+      };
+    });
+  }
+  $("lanc-tags-busca").addEventListener("focus", mostrarListaTags);
+  $("lanc-tags-busca").addEventListener("input", mostrarListaTags);
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".tags-busca-web")) $("lanc-tags-lista").classList.add("oculto");
+  });
+  new MutationObserver(sincronizarTagsWeb).observe($("lanc-tags"), { childList: true });
+  document.addEventListener("change", e => {
+    if (e.target.matches("#lanc-tags input[type=checkbox]")) sincronizarTagsWeb();
+  });
+  sincronizarTagsWeb();
 </script>
 </body>
 </html>
