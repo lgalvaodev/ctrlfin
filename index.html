@@ -389,6 +389,16 @@
   #lanc-tags input[type=checkbox]{display:none}
   body.escuro #lanc-tags label{background:#241536;color:#cbd5e1;border-color:#4c1d95}
   body.escuro #lanc-tags label:has(input:checked){background:#3b2566;color:#ddd6fe;border-color:#a78bfa}
+
+  /* Calendário compacto só na web + tags em uma linha */
+  @media(min-width:900px){
+    .cal-dia{aspect-ratio:auto;height:38px;font-size:12.5px;border-radius:9px;gap:2px}
+    .cal-ponto{width:6px;height:6px}
+    .cal-seta{width:34px;height:34px;font-size:19px}
+  }
+  #lanc-tags{flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:4px 0}
+  #lanc-tags label{padding:5px 12px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
+  #lanc-tags label:has(input:checked){padding:4px 11px}
 </style>
 </head>
 <body>
