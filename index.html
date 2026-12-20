@@ -1395,6 +1395,42 @@ function parseCSV(texto) {
   }
   return resultado;
 }
+// ---- Importação inteligente: sugere categoria/tags pelo histórico do próprio usuário ----
+const semAcentoImp = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function limparDescricaoImp(desc) {
+  let d = String(desc || "").trim();
+  d = d.replace(/^(pag|pgto|compra|deb|cred|pix|ted|doc|transf|pagamento)\b[\s\*\-\.:]*/i, "");
+  d = d.replace(/\b(ltda|s\.?a\.?|me|epp|eireli)\b\.?$/i, "").trim();
+  d = d.replace(/\s+\d{6,}$/, "").trim();
+  if (d === d.toUpperCase() && /[A-Z]/.test(d))
+    d = d.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+  return d || desc;
+}
+function detectarParcelaImp(desc) {
+  const m = String(desc || "").match(/(\d{1,2})\s*\/\s*(\d{1,2})\b/);
+  if (!m) return null;
+  const atual = Number(m[1]), total = Number(m[2]);
+  return (atual >= 1 && total > 1 && atual <= total) ? { atual, total } : null;
+}
+function sugerirClassificacaoImp(item, historico) {
+  const chave = semAcentoImp(limparDescricaoImp(item.descricao)).replace(/\d+\s*\/\s*\d+/g, "").trim();
+  const parecidos = historico.filter(l => l.tipo === item.tipo && !l.interna &&
+    semAcentoImp(limparDescricaoImp(l.descricao)).replace(/\d+\s*\/\s*\d+/g, "").trim() === chave);
+  if (!parecidos.length) return null;
+  const contar = vals => vals.reduce((acc, v) => (acc[v] = (acc[v] || 0) + 1, acc), {});
+  const cats = contar(parecidos.map(l => l.categoria_id).filter(Boolean));
+  const melhorCat = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
+  const tagsCont = contar(parecidos.flatMap(l => l.tags || []));
+  const tags = Object.entries(tagsCont).filter(([, n]) => n >= Math.ceil(parecidos.length / 2)).map(([t]) => t);
+  const valores = parecidos.map(l => Number(l.valor)).sort((a, b) => a - b);
+  const mediana = valores[Math.floor(valores.length / 2)] || 0;
+  return {
+    categoria_id: melhorCat ? melhorCat[0] : null,
+    tags,
+    confianca: melhorCat ? Math.round(melhorCat[1] / parecidos.length * 100) : 0,
+    foraPadrao: mediana > 0 && item.valor > mediana * 2.5,
+  };
+}
 $("btn-previa").addEventListener("click", async () => {
   const arq = $("imp-arquivo").files[0];
   if (!arq) { $("imp-msg").textContent = "Escolha um arquivo OFX ou CSV primeiro."; return; }
@@ -1403,9 +1439,10 @@ $("btn-previa").addEventListener("click", async () => {
   const destinoTipo = $("imp-destino-tipo").value;
   const destinoId = $("imp-conta").value || null;
   if (!destinoId) { $("imp-msg").textContent = destinoTipo === "cartao" ? "Selecione o cartão de destino." : "Selecione a conta de destino."; return; }
+  const historicoImp = (typeof resumoCache !== "undefined" && resumoCache.length) ? resumoCache : [];
   importacaoPendente = itens.map(x => ({
     tipo: x.valor >= 0 ? "receita" : "despesa",
-    descricao: x.descricao, valor: Math.abs(x.valor), data: x.data,
+    descricao: limparDescricaoImp(x.descricao), valor: Math.abs(x.valor), data: x.data,
     conta_id: destinoTipo === "conta" ? destinoId : null,
     cartao_id: destinoTipo === "cartao" ? destinoId : null,
     pago: destinoTipo === "conta",
@@ -1413,6 +1450,10 @@ $("btn-previa").addEventListener("click", async () => {
     identificador_externo: x.fitid ? `ofx:${destinoTipo}:${destinoId}:${x.fitid}` : `csv:${destinoTipo}:${destinoId}:${x.data}:${x.valor}:${x.descricao}`,
     criado_por: perfil?.id, dono_id: perfil?.id,
   }));
+  importacaoPendente.forEach(l => {
+    l._parcela = detectarParcelaImp(l.descricao);
+    l._sugestao = sugerirClassificacaoImp(l, historicoImp);
+  });
   $("imp-previa").innerHTML = importacaoPendente.length
     ? `<p><strong>${importacaoPendente.length} lançamento(s) encontrado(s).</strong>
        Desmarque os que você <strong>não</strong> quer importar:</p>
@@ -1423,15 +1464,24 @@ $("btn-previa").addEventListener("click", async () => {
         <input type="checkbox" class="imp-selecionado" data-indice="${i}" checked style="width:auto">
         <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
         ${esc(l.descricao)} <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span>
+        ${l._parcela ? `<span class="muted">· parcela ${l._parcela.atual} de ${l._parcela.total}</span>` : ""}
+        ${l._sugestao && l._sugestao.categoria_id ? `<span class="muted">· categoria sugerida pelo seu histórico (${l._sugestao.confianca}%)</span>` : ""}
+        ${l._sugestao && l._sugestao.foraPadrao ? `<strong style="color:#b3261e">⚠️ valor acima do padrão — confira</strong>` : ""}
         </label>
         <label style="margin-top:8px">Categoria</label>
         <select class="imp-categoria" data-indice="${i}">
           <option value="">Sem categoria</option>
-          ${categoriasCache.filter(c => c.tipo === l.tipo).map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
+          ${categoriasCache.filter(c => c.tipo === l.tipo).map(c => `<option value="${esc(c.id)}"${l._sugestao && l._sugestao.categoria_id === c.id ? " selected" : ""}>${esc(c.nome)}</option>`).join("")}
         </select>
         <div style="margin-top:6px"><span class="muted">Tags:</span> ${htmlTags("imp-tag", i)}</div>
         </div>`).join("")
     : `<p class="muted">Não encontrei lançamentos nesse arquivo. Confira se é um extrato OFX ou CSV do banco.</p>`;
+  importacaoPendente.forEach((l, i) => {
+    if (!l._sugestao) return;
+    document.querySelectorAll(`.imp-tag[data-indice="${i}"]`).forEach(t => {
+      if (l._sugestao.tags.includes(t.value)) t.checked = true;
+    });
+  });
   mostrar("btn-importar", importacaoPendente.length > 0);
   $("imp-msg").textContent = "";
   const marcar = valor => document.querySelectorAll(".imp-selecionado").forEach(c => c.checked = valor);
@@ -1444,6 +1494,7 @@ $("btn-importar").addEventListener("click", async () => {
     .filter(c => c.checked).map(c => {
       const i = Number(c.dataset.indice);
       const item = { ...importacaoPendente[i] };
+      delete item._parcela; delete item._sugestao;
       const sel = document.querySelector(`.imp-categoria[data-indice="${i}"]`);
       item.categoria_id = sel && sel.value ? sel.value : null;
       item.tags = [...document.querySelectorAll(`.imp-tag[data-indice="${i}"]`)]
