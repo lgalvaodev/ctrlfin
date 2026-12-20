@@ -62,8 +62,13 @@
   .menu-acoes{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--roxo-200);border-radius:10px;box-shadow:0 8px 24px rgba(76,29,149,.18);padding:4px;min-width:140px}
   .menu-acoes button{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);margin:0;padding:8px 10px;font-size:13px}
   .menu-acoes button:hover{background:var(--roxo-50)}
-  .modal-fundo{position:fixed;inset:0;background:rgba(46,16,101,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow-y:auto}
-  .modal-caixa{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:16px}
+  .modal-fundo{position:fixed;inset:0;background:rgba(46,16,101,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:hidden}
+  .modal-caixa{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:0 16px 16px;max-height:calc(100dvh - 48px);display:flex;flex-direction:column;box-sizing:border-box}
+  .modal-topo{position:sticky;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
+  .modal-topo:active{cursor:grabbing}
+  #modal-conteudo{overflow-y:auto;min-height:0}
+  #modal-fechar{width:42px !important;height:42px;flex:0 0 auto;padding:0 !important;font-size:20px;font-weight:700;line-height:1;border-radius:50%;background:#7c3aed !important;color:#fff !important;border:none;box-shadow:0 2px 8px rgba(124,58,237,.45);cursor:pointer}
+  #modal-fechar:hover{background:#6d28d9 !important}
   .modal-fundo.oculto{display:none !important}
   .menu-acoes.oculto{display:none !important}
   .linha-fina{transition:background .15s ease}
@@ -269,7 +274,6 @@
   .kpi-receita .kpi-icone{background:#ecfdf5}.kpi-despesa .kpi-icone{background:#fff1f2}.kpi-saldo .kpi-icone{background:#f1f5f9}
   .kpi .numero{font-size:26px;margin-top:14px}
   body.escuro .kpi{background:#241536}
-  #modal-fechar{width:auto !important;flex:0 0 auto;padding:6px 12px}
   .modal-caixa>div:first-child{gap:12px}
   #modal-titulo{flex:1;min-width:0}
   @media(max-width:899px){
@@ -819,7 +823,7 @@
     <div id="pagina-lancamentos" class="oculto">
       <div class="card">
         <h2>⚡ Lançamento em uma linha</h2>
-        <p class="muted">Escreva do seu jeito: o que foi, quanto, como pagou e se está pago ou em aberto. Ex.: <em>mercado 175,86 no cartão em aberto</em> · <em>conta de luz 210,49 paguei no Itaú</em> · <em>recebi salário 5000 hoje</em></p>
+        <p class="muted">Escreva do seu jeito: o que foi, quanto, como pagou e se está pago ou em aberto. Ex.: <em>mercado 175,86 no cartão em aberto</em> · <em>amazon 3x de 100 no Nubank</em> · <em>netflix 39,90 todo mês</em> · <em>recebi salário 5 mil ontem</em> · <em>condomínio 850 dia 10 a pagar</em></p>
         <div class="uma-linha-grade">
           <input id="uma-linha-texto" placeholder="Ex.: mercado 175,86 no cartão em aberto">
           <button type="button" id="btn-interpretar" style="margin-top:0">Interpretar</button>
@@ -893,10 +897,10 @@
     </div>
     <div id="erro-app" class="erro oculto"></div>
     <div id="modal" class="modal-fundo oculto">
-      <div class="modal-caixa">
-        <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="modal-caixa" id="modal-caixa">
+        <div class="modal-topo" id="modal-topo" title="Arraste para mover a janela">
           <h2 id="modal-titulo" style="margin:0"></h2>
-          <button type="button" id="modal-fechar" class="secundario" style="margin:0">✕</button>
+          <button type="button" id="modal-fechar" style="margin:0" aria-label="Fechar janela">✕</button>
         </div>
         <div id="modal-conteudo"></div>
       </div>
@@ -1240,23 +1244,47 @@ const formatarValor = v => {
                 conta_id: "", cartao_id: "", categoria_id: "", tags: [], descricao: "" };
     const tirar = trecho => { texto = texto.replace(trecho, " "); };
     const hoje = new Date(); const iso = d => d.toISOString().slice(0, 10);
+    // parcelado: "3x de 100", "em 3 vezes de 100", "parcela 2/6"
+    const mParc = texto.match(/\b(\d{1,2})\s*(?:x|vezes|parcelas?)\b/);
+    if (mParc) { r.parcelas = parseInt(mParc[1]); tirar(mParc[0]); }
+    const mParc2 = texto.match(/\bparcela\s*(\d{1,2})\s*\/\s*(\d{1,2})\b/);
+    if (mParc2) { r.parcelas = parseInt(mParc2[2]); tirar(mParc2[0]); }
+    if (/\b(todo mes|mensal|recorrente|assinatura)\b/.test(texto)) { r.recorrente = true; texto = texto.replace(/\b(todo mes|mensal|recorrente)\b/g, " "); }
+    // datas relativas: "semana passada", "mes passado", "segunda passada", "daqui a 5 dias"
+    const mDaqui = texto.match(/\bdaqui a (\d{1,2}) dias?\b/);
+    if (mDaqui) { const d = new Date(hoje); d.setDate(d.getDate() + parseInt(mDaqui[1])); r.data = iso(d); tirar(mDaqui[0]); }
+    if (/\bsemana passada\b/.test(texto)) { const d = new Date(hoje); d.setDate(d.getDate() - 7); r.data = iso(d); tirar("semana passada"); }
+    if (/\bmes passado\b/.test(texto)) { const d = new Date(hoje.getFullYear(), hoje.getMonth() - 1, hoje.getDate()); r.data = iso(d); tirar("mes passado"); }
+    const diasSemana = { domingo:0, segunda:1, terca:2, quarta:3, quinta:4, sexta:5, sabado:6 };
+    const mSem = texto.match(/\b(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:-feira)?\s+(passada|passado|que vem|proxima|proximo)?\b/);
+    if (!r.data && mSem) {
+      const alvo = diasSemana[mSem[1]]; let diff = (hoje.getDay() - alvo + 7) % 7;
+      const d = new Date(hoje);
+      if (/que vem|proxim/.test(mSem[2] || "")) d.setDate(d.getDate() + ((7 - diff) % 7 || 7));
+      else d.setDate(d.getDate() - (diff || 7));
+      r.data = iso(d); tirar(mSem[0]);
+    }
     const mDia = texto.match(/\bdia (\d{1,2})\b/);
     if (!r.data && mDia) { const d = new Date(hoje.getFullYear(), hoje.getMonth(), parseInt(mDia[1])); r.data = iso(d); tirar(mDia[0]); }
     const mData = texto.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
     if (!r.data && mData) { const ano = mData[3] ? (mData[3].length === 2 ? 2000 + parseInt(mData[3]) : parseInt(mData[3])) : hoje.getFullYear();
       r.data = iso(new Date(ano, parseInt(mData[2]) - 1, parseInt(mData[1]))); tirar(mData[0]); }
     // valor: último número da frase (aceita 1.234,56 / 175,86 / 5000)
-    const nums = [...texto.matchAll(/r?\$?\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/g)];
+    const mMil = texto.match(/\b(\d+(?:[.,]\d+)?)\s*(mil|k)\b/);
+    if (mMil) { r.valor = parseFloat(mMil[1].replace(",", ".")) * 1000; tirar(mMil[0]); }
+    const mCent = texto.match(/\b(\d+)\s*(?:reais)?\s*e\s*(\d{1,2})\s*centavos\b/);
+    if (!r.valor && mCent) { r.valor = parseInt(mCent[1]) + parseInt(mCent[2]) / 100; tirar(mCent[0]); }
+    const nums = r.valor ? [] : [...texto.matchAll(/r?\$?\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/g)];
     if (nums.length) {
       const m = nums[nums.length - 1];
       r.valor = parseFloat(m[1].replace(/\.(?=\d{3})/g, "").replace(",", "."));
       tirar(m[0]);
     }
     // tipo
-    if (/\b(recebi|recebido|salario|receita|entrou|ganhei|vendi|reembolso)\b/.test(texto)) r.tipo = "receita";
+    if (/\b(recebi|recebido|salario|receita|entrou|ganhei|vendi|venda|reembolso|deposito|pix recebido|rendimento|dividendo|bonus|ferias|decimo)\b/.test(texto)) r.tipo = "receita";
     // situação
-    if (/\b(em aberto|pendente|a pagar|nao paguei|vencendo|vence)\b/.test(texto)) { r.situacao = "pendente"; texto = texto.replace(/\b(em aberto|pendente|a pagar|nao paguei)\b/g, " "); }
-    else if (/\b(pago|paguei|quitado|debitado)\b/.test(texto)) { r.situacao = "pago"; texto = texto.replace(/\b(pago|paguei|quitado|debitado)\b/g, " "); }
+    if (/\b(em aberto|pendente|a pagar|nao paguei|vencendo|vence|vai vencer|agendado|programado)\b/.test(texto)) { r.situacao = "pendente"; texto = texto.replace(/\b(em aberto|pendente|a pagar|nao paguei|agendado|programado)\b/g, " "); }
+    else if (/\b(pago|paguei|quitado|debitado|ja paguei|quitei)\b/.test(texto)) { r.situacao = "pago"; texto = texto.replace(/\b(pago|paguei|quitado|debitado|ja paguei|quitei)\b/g, " "); }
     // data
     if (/\bontem\b/.test(texto)) { const d = new Date(hoje); d.setDate(d.getDate() - 1); r.data = iso(d); tirar("ontem"); }
     else if (/\bamanha\b/.test(texto)) { const d = new Date(hoje); d.setDate(d.getDate() + 1); r.data = iso(d); tirar("amanha"); }
@@ -1272,15 +1300,32 @@ const formatarValor = v => {
     texto = texto.replace(/\b(no|na|pelo|pela|via)\s+(cartao|conta|pix|dinheiro|debito|credito)\b/g, " ");
     texto = texto.replace(/\b(cartao|pix|dinheiro|debito|credito)\b/g, " ");
     // categoria: nome cadastrado ou palavra conhecida
-    const mapaCat = { mercado:"aliment", supermercado:"aliment", restaurante:"aliment", lanche:"aliment", ifood:"aliment",
-      farmacia:"saude", remedio:"saude", medico:"saude", dentista:"saude",
-      luz:"moradia", agua:"moradia", aluguel:"moradia", condominio:"moradia", internet:"moradia",
-      gasolina:"transporte", uber:"transporte", onibus:"transporte", estacionamento:"transporte",
-      salario:"salario", escola:"educ", curso:"educ", cinema:"lazer", viagem:"lazer" };
+    const mapaCat = { mercado:"aliment", supermercado:"aliment", padaria:"aliment", acougue:"aliment", sacolao:"aliment",
+      restaurante:"bares", lanche:"bares", ifood:"bares", pizza:"bares", bar:"bares",
+      farmacia:"saude", remedio:"saude", medico:"saude", dentista:"saude", plano:"saude",
+      luz:"casa", agua:"casa", aluguel:"casa", condominio:"casa", faxina:"casa", financiamento:"casa",
+      internet:"assinaturas", netflix:"assinaturas", spotify:"assinaturas", celular:"assinaturas", stream:"assinaturas",
+      gasolina:"carro", combustivel:"carro", estacionamento:"carro", pedagio:"carro", seguro:"carro", revisao:"carro", pneu:"carro",
+      uber:"transporte", onibus:"transporte", metro:"transporte", taxi:"transporte",
+      amazon:"compras", shopee:"compras", magalu:"compras", roupa:"compras", calcado:"compras",
+      salario:"salario", escola:"educ", curso:"educ", cinema:"lazer", viagem:"viagem", hotel:"viagem", passagem:"viagem",
+      iptu:"impostos", ipva:"impostos", imposto:"impostos", presente:"presentes", aniversario:"presentes" };
     const catsTipo = categoriasCache.filter(c => c.tipo === r.tipo);
     let cat = catsTipo.find(c => texto.includes(semAcento(c.nome)));
     if (!cat) for (const [palavra, trecho] of Object.entries(mapaCat))
       if (texto.includes(palavra)) { cat = catsTipo.find(c => semAcento(c.nome).includes(trecho)); if (cat) break; }
+    if (!cat && typeof resumoCache !== "undefined" && resumoCache.length) {
+      const chave = texto.trim();
+      const parecidos = resumoCache.filter(l => l.tipo === r.tipo && !l.interna && l.categoria_id &&
+        chave.split(" ").some(p => p.length >= 4 && semAcento(l.descricao).includes(p)));
+      if (parecidos.length) {
+        const cont = {}; parecidos.forEach(l => cont[l.categoria_id] = (cont[l.categoria_id] || 0) + 1);
+        const melhor = Object.entries(cont).sort((a, b) => b[1] - a[1])[0][0];
+        cat = catsTipo.find(c => c.id === melhor);
+        const tagsCont = {}; parecidos.forEach(l => (l.tags || []).forEach(t => tagsCont[t] = (tagsCont[t] || 0) + 1));
+        r.tags = Object.entries(tagsCont).filter(([, n]) => n >= Math.ceil(parecidos.length / 2)).map(([t]) => t);
+      }
+    }
     if (cat) r.categoria_id = cat.id;
     // tags cadastradas citadas na frase
     document.querySelectorAll("#lanc-tags input[type=checkbox]").forEach(cb => {
@@ -1312,11 +1357,15 @@ const formatarValor = v => {
     f.elements.situacao.value = r.situacao;
     $("linha-fatura").classList.toggle("oculto", !r.cartao_id);
     document.querySelectorAll("#lanc-tags input[type=checkbox]").forEach(cb => cb.checked = r.tags.includes(cb.value));
+    f.elements.recorrente.checked = !!r.recorrente;
+    if (r.parcelas > 1) f.elements.observacoes.value = "Parcelado em " + r.parcelas + "x";
     msg.innerHTML = "✅ Preenchi o formulário abaixo: <strong>" + esc(r.descricao || frase) + "</strong> · " +
       brl(r.valor) + " · " + (r.tipo === "receita" ? "Receita" : "Despesa") + " · " +
       (r.situacao === "pago" ? "Pago" : "Em aberto") +
       (r.cartao_id ? " · Cartão " + esc(nomeDe(cartoesCache, r.cartao_id)) : "") +
       (r.conta_id ? " · Conta " + esc(nomeDe(contasCache, r.conta_id)) : "") +
+      (r.parcelas > 1 ? " · " + r.parcelas + "x de " + brl(r.valor / r.parcelas) : "") +
+      (r.recorrente ? " · Recorrente" : "") +
       ". Confira e clique em <strong>Salvar lançamento</strong>.";
     f.scrollIntoView({ behavior: "smooth", block: "center" });
   });
@@ -1551,6 +1600,7 @@ function abrirModal(titulo, no) {
   $("modal-conteudo").innerHTML = "";
   no.classList.remove("oculto");
   $("modal-conteudo").appendChild(no);
+  $("modal-caixa").style.transform = "";
   $("modal").classList.remove("oculto");
 }
 function fecharModal() {
@@ -1566,7 +1616,35 @@ function fecharModal() {
   $("modal").classList.add("oculto");
 }
 $("modal-fechar").addEventListener("click", fecharModal);
-$("modal").addEventListener("click", ev => { if (ev.target === $("modal")) fecharModal(); });
+// A janela NÃO fecha clicando fora (evita fechar editando); só no botão ✕ destacado.
+// Arrastar a janela pelo topo (mouse ou dedo), sem sair da tela:
+(() => {
+  const caixa = $("modal-caixa"), topo = $("modal-topo");
+  let arrastando = false, iniX = 0, iniY = 0, baseX = 0, baseY = 0;
+  const posAtual = () => {
+    const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(caixa.style.transform || "");
+    return m ? [parseFloat(m[1]), parseFloat(m[2])] : [0, 0];
+  };
+  topo.addEventListener("pointerdown", ev => {
+    if (ev.target === $("modal-fechar")) return;
+    arrastando = true; iniX = ev.clientX; iniY = ev.clientY;
+    [baseX, baseY] = posAtual();
+    topo.setPointerCapture(ev.pointerId);
+  });
+  topo.addEventListener("pointermove", ev => {
+    if (!arrastando) return;
+    const r = caixa.getBoundingClientRect();
+    const [cx, cy] = posAtual();
+    let nx = baseX + (ev.clientX - iniX), ny = baseY + (ev.clientY - iniY);
+    // mantém a janela dentro da tela (pelo menos o topo visível)
+    nx = Math.min(Math.max(nx, cx - r.left + 8), cx + (window.innerWidth - r.right) - 8);
+    ny = Math.min(Math.max(ny, cy - r.top + 8), cy + (window.innerHeight - r.top - 60));
+    caixa.style.transform = `translate(${nx}px, ${ny}px)`;
+  });
+  const parar = () => { arrastando = false; };
+  topo.addEventListener("pointerup", parar);
+  topo.addEventListener("pointercancel", parar);
+})();
 document.addEventListener("click", () =>
   document.querySelectorAll(".menu-acoes").forEach(m => m.classList.add("oculto")));
 async function consultar() {
