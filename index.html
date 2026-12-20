@@ -114,7 +114,8 @@
   .hbar-linha{display:flex;align-items:center;gap:8px;padding:6px 0}
   .hbar-nome{flex:0 0 96px;text-align:right;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hbar-trilho{flex:1;min-width:0;max-width:520px}
-  .hbar{height:22px;border-radius:4px;cursor:pointer;min-width:3px;transition:filter .15s ease}
+  .hbar{height:22px;border-radius:4px;cursor:pointer;min-width:3px;transition:filter .15s ease;
+    transform-origin:left;animation:barra-esticar .7s cubic-bezier(.22,1,.36,1) both}
   .hbar:hover{filter:brightness(1.15)}
   .hbar-valor{font-size:12.5px;font-weight:700;white-space:nowrap}
   @media(max-width:640px){.hbar-nome{flex-basis:72px;font-size:11.5px}.hbar-valor{font-size:11.5px}}
@@ -2208,11 +2209,11 @@ function detalharMes(ano, mes, tipo) {
 function graficoHorizontal(itens, cor, aoClicar) {
   if (!itens.length) return `<p class="muted">Sem despesas no período selecionado.</p>`;
   const maior = Math.max(...itens.map(i => i[1]), 1);
-  return itens.map(([nome, valor]) => `
+  return itens.map(([nome, valor], i) => `
     <div class="hbar-linha" title="${esc(nome)}">
       <span class="hbar-nome">${esc(nome)}</span>
       <span class="hbar-trilho"><span class="hbar" data-nome="${esc(nome)}"
-        style="display:block;width:${Math.max(1.5, valor / maior * 100)}%;background:${cor}"></span></span>
+        style="display:block;width:${Math.max(1.5, valor / maior * 100)}%;background:${cor};animation-delay:${i * 70}ms"></span></span>
       <span class="hbar-valor">${brl(valor)}</span>
     </div>`).join("");
 }
