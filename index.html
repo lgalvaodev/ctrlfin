@@ -176,6 +176,8 @@
   #pagina-config .item{padding:4px 0;font-size:13px}
   #pagina-config .card-perigo{grid-column:span 1}
   #lista-categorias,#lista-tags{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  #config-categorias #lista-categorias .item{padding:3px 10px;margin:3px 0;border-radius:8px;line-height:1.25}
+  #config-categorias #lista-categorias .acao-icone{font-size:13px;padding:1px 3px}
   @media(max-width:560px){#lista-categorias,#lista-tags{grid-template-columns:1fr}}
   #pagina-config{display:block}
   #pagina-config.oculto{display:none}
@@ -830,7 +832,7 @@
         <div id="lista-categorias"></div>
         <h3 id="cat-nova-titulo">Nova categoria de despesa</h3>
         <form id="form-categoria">
-          <div><label>Nome *</label><input name="nome" id="cat-nova-nome" required placeholder="Ex.: Mercado, Transporte"></div>
+          <div><label>Nome *</label><input name="nome" id="cat-nova-nome" required placeholder="Ex.: Mercado, Transporte, Saúde"></div>
           <button type="submit">Adicionar</button> <span class="muted msg"></span>
         </form>
       </div>
@@ -1012,6 +1014,53 @@ document.querySelectorAll("#subabas-dashboard button").forEach(btn =>
       mostrar("subaba-" + nome, nome === btn.dataset.subaba));
   }));
 
+const botoesItemConfig = `<span style="float:right">
+      <button type="button" class="acao-icone btn-editar-item" title="Editar">✏️</button>
+      <button type="button" class="acao-icone btn-excluir-item" title="Excluir">🗑️</button></span>`;
+let erroCategoriasConfig = null;
+function ligarItensConfig(raiz) {
+  raiz.querySelectorAll(".config-item").forEach(item => {
+    const tabela = item.dataset.tabela, id = item.dataset.id;
+    const form = item.querySelector(".form-editar");
+    item.querySelector(".btn-editar-item").addEventListener("click", () =>
+      form.classList.toggle("oculto"));
+    item.querySelector(".btn-excluir-item").addEventListener("click", async () => {
+      if (!(await confirmar("🚨 ATENÇÃO! Você está prestes a excluir este cadastro.\n\nLançamentos ligados a ele ficam sem essa referência. Essa ação NÃO dá para desfazer.", "Sim, quero excluir", true))) return;
+      if (!(await confirmar("🚨 Última chance! Confirma a exclusão definitiva deste cadastro?\n\nDepois de confirmar, não existe desfazer.", "Excluir agora", true))) return;
+      const { error } = await db.from(tabela).delete().eq("id", id);
+      if (error) await avisar("Erro: " + error.message);
+      else carregarConfig();
+    });
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const dados = {};
+      [...form.elements].forEach(el => {
+        if (!el.name) return;
+        dados[el.name] = el.type === "number"
+          ? (el.value === "" ? null : Number(el.value))
+          : el.value.trim();
+      });
+      const { error } = await db.from(tabela).update(dados).eq("id", id);
+      form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
+      if (!error) carregarConfig();
+    });
+  });
+}
+function renderCategorias() {
+  const catsAba = categoriasCache.filter(c => c.tipo === abaCategoria);
+  $("lista-categorias").innerHTML = erroCategoriasConfig
+    ? `<p class="muted">${esc(erroCategoriasConfig.message)}</p>`
+    : catsAba.length ? catsAba.map(c => `
+      <div class="item config-item" data-tabela="categorias" data-id="${esc(c.id)}">${botoesItemConfig}
+        <strong>${esc(c.nome)}</strong>
+        <form class="form-editar oculto">
+          <div><label>Nome *</label><input name="nome" value="${esc(c.nome)}" required></div>
+          <button type="submit">Salvar</button> <span class="muted msg"></span>
+        </form></div>`).join("")
+    : `<p class="muted">Nenhuma categoria de ${abaCategoria} cadastrada ainda.</p>`;
+  ligarItensConfig($("lista-categorias"));
+}
+
 async function carregarConfig() {
   const [contas, cartoes, categorias, tags] = await Promise.all([
     db.from("contas").select("*").eq("ativo", true).order("nome"),
@@ -1033,9 +1082,7 @@ async function carregarConfig() {
           <button type="submit">Salvar</button> <span class="muted msg"></span>
         </form></div>`).join("")
     : `<p class="muted">Nenhuma tag cadastrada ainda.</p>`;
-  const botoesItem = `<span style="float:right">
-      <button type="button" class="acao-icone btn-editar-item" title="Editar">✏️</button>
-      <button type="button" class="acao-icone btn-excluir-item" title="Excluir">🗑️</button></span>`;
+  const botoesItem = botoesItemConfig;
   $("lista-contas").innerHTML = contas.error ? `<p class="muted">${esc(contas.error.message)}</p>`
     : contas.data.length ? contas.data.map(c => `
       <div class="item config-item" data-tabela="contas" data-id="${esc(c.id)}">${botoesItem}
@@ -1065,43 +1112,12 @@ async function carregarConfig() {
         </form></div>`).join("")
     : `<p class="muted">Nenhum cartão cadastrado ainda.</p>`;
   contasCache = contas.data || []; cartoesCache = cartoes.data || []; categoriasCache = categorias.data || [];
+  erroCategoriasConfig = categorias.error || null;
   carregarLancamentos(); consultar();
-  const catsAba = (categorias.data || []).filter(c => c.tipo === abaCategoria);
-  $("lista-categorias").innerHTML = categorias.error ? `<p class="muted">${esc(categorias.error.message)}</p>`
-    : catsAba.length ? catsAba.map(c => `
-      <div class="item config-item" data-tabela="categorias" data-id="${esc(c.id)}">${botoesItem}
-        <strong>${esc(c.nome)}</strong>
-        <form class="form-editar oculto">
-          <div><label>Nome *</label><input name="nome" value="${esc(c.nome)}" required></div>
-          <button type="submit">Salvar</button> <span class="muted msg"></span>
-        </form></div>`).join("")
-    : `<p class="muted">Nenhuma categoria de ${abaCategoria} cadastrada ainda.</p>`;
-  document.querySelectorAll(".config-item").forEach(item => {
-    const tabela = item.dataset.tabela, id = item.dataset.id;
-    const form = item.querySelector(".form-editar");
-    item.querySelector(".btn-editar-item").addEventListener("click", () =>
-      form.classList.toggle("oculto"));
-    item.querySelector(".btn-excluir-item").addEventListener("click", async () => {
-      if (!(await confirmar("🚨 ATENÇÃO! Você está prestes a excluir este cadastro.\n\nLançamentos ligados a ele ficam sem essa referência. Essa ação NÃO dá para desfazer.", "Sim, quero excluir", true))) return;
-      if (!(await confirmar("🚨 Última chance! Confirma a exclusão definitiva deste cadastro?\n\nDepois de confirmar, não existe desfazer.", "Excluir agora", true))) return;
-      const { error } = await db.from(tabela).delete().eq("id", id);
-      if (error) await avisar("Erro: " + error.message);
-      else carregarConfig();
-    });
-    form.addEventListener("submit", async ev => {
-      ev.preventDefault();
-      const dados = {};
-      [...form.elements].forEach(el => {
-        if (!el.name) return;
-        dados[el.name] = el.type === "number"
-          ? (el.value === "" ? null : Number(el.value))
-          : el.value.trim();
-      });
-      const { error } = await db.from(tabela).update(dados).eq("id", id);
-      form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
-      if (!error) carregarConfig();
-    });
-  });
+  renderCategorias();
+  ligarItensConfig($("lista-tags"));
+  ligarItensConfig($("lista-contas"));
+  ligarItensConfig($("lista-cartoes"));
 }
 
 async function carregar() {
@@ -1233,6 +1249,7 @@ ligar("form-cartao", "cartoes", d => {
 let abaCategoria = "despesa";
 document.querySelectorAll(".cat-aba").forEach(aba =>
   aba.addEventListener("click", () => {
+    if (aba.dataset.catTipo === abaCategoria) return;
     abaCategoria = aba.dataset.catTipo;
     document.querySelectorAll(".cat-aba").forEach(a =>
       a.classList.toggle("ativa", a.dataset.catTipo === abaCategoria));
@@ -1240,7 +1257,7 @@ document.querySelectorAll(".cat-aba").forEach(aba =>
     $("cat-nova-nome").placeholder = abaCategoria === "receita"
       ? "Ex.: Salário, Rendimentos, Reembolso"
       : "Ex.: Mercado, Transporte, Saúde";
-    carregarConfig();
+    renderCategorias();
   }));
 ligar("form-categoria", "categorias", d => { d.tipo = abaCategoria; return d; });
 ligar("form-tag", "tags");
