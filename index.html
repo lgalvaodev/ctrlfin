@@ -28,6 +28,8 @@
   .muted{color:var(--muted)} .erro{background:#fdecea;color:var(--danger);border-radius:10px;padding:12px;margin-top:13px}
   .oculto{display:none} .item{border:1px solid var(--roxo-100);background:var(--roxo-50);border-radius:10px;padding:9px 11px;margin:7px 0}
   .selo{display:inline-block;background:var(--roxo-200);color:var(--roxo-800);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+  .selo-despesa{background:#ffe4e6;color:#be123c}
+  .selo-receita{background:#d1fae5;color:#047857}
   @media(max-width:640px){button{width:100%} nav button{width:auto} .topo button{width:auto}}
   h2{font-size:18px;margin:6px 0} h3{font-size:15px;margin:12px 0 4px}
   .linha-fina{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:10px;font-size:12.5px;line-height:1.35}
@@ -246,6 +248,11 @@
     border-radius:12px;padding:10px 14px;font-size:14px;font-weight:400;text-align:left;
     display:flex;justify-content:space-between;align-items:center;gap:8px}
   .cx-botao:focus{border-color:#f59e0b;background:#fffbeb;box-shadow:0 0 0 3px rgba(245,158,11,.18);outline:none}
+  .cx-botao.tipo-despesa{background:#ffe4e6 !important;border-color:#be123c !important;color:#be123c !important;font-weight:700}
+  .cx-botao.tipo-receita{background:#d1fae5 !important;border-color:#047857 !important;color:#047857 !important;font-weight:700}
+  .cx-botao.tipo-despesa:focus,.cx-botao.tipo-receita:focus{box-shadow:none;outline:none}
+  .cx-botao.tipo-despesa .cx-seta{color:#be123c}
+  .cx-botao.tipo-receita .cx-seta{color:#047857}
   .cx-seta{color:#475569;font-size:12px}
   .cx-lista{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:#f5f5f4;
     border:1px solid #d6d3d1;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.20);
@@ -768,7 +775,7 @@
         <button type="button" class="config-bloco perigo-bloco" data-bloco="excluir">⚠️<span>Excluir lançamentos</span></button>
       </div>
       <div class="card oculto" id="config-contas">
-        <h2>🏦 Contas</h2><div id="lista-contas"></div>
+        <div id="lista-contas"></div>
         <h3>Adicionar conta</h3>
         <form id="form-conta">
           <div><label>Nome *</label><input name="nome" required placeholder="Ex.: Itaú, Nubank, Carteira"></div>
@@ -782,7 +789,7 @@
       </div>
 
       <div class="card oculto" id="config-cartoes">
-        <h2>💳 Cartões</h2><div id="lista-cartoes"></div>
+        <div id="lista-cartoes"></div>
         <h3>Adicionar cartão</h3>
         <form id="form-cartao">
           <div><label>Nome *</label><input name="nome" required placeholder="Ex.: Itaú Click, Nubank Ultravioleta"></div>
@@ -795,7 +802,7 @@
       </div>
 
       <div class="card oculto" id="config-categorias">
-        <h2>🏷️ Categorias</h2><div id="lista-categorias"></div>
+        <div id="lista-categorias"></div>
         <h3>Adicionar categoria</h3>
         <form id="form-categoria">
           <div><label>Nome *</label><input name="nome" required placeholder="Ex.: Mercado, Salário, Transporte"></div>
@@ -806,7 +813,7 @@
       </div>
 
       <div class="card oculto" id="config-tags">
-        <h2>🏷️ Tags</h2><div id="lista-tags"></div>
+        <div id="lista-tags"></div>
         <h3>Adicionar tag</h3>
         <form id="form-tag">
           <div><label>Nome *</label><input name="nome" required placeholder="Ex.: Extra, Variável, Fixa, Casa"></div>
@@ -1024,7 +1031,7 @@ async function carregarConfig() {
   $("lista-categorias").innerHTML = categorias.error ? `<p class="muted">${esc(categorias.error.message)}</p>`
     : categorias.data.length ? categorias.data.map(c => `
       <div class="item config-item" data-tabela="categorias" data-id="${esc(c.id)}">${botoesItem}
-        <strong>${esc(c.nome)}</strong> <span class="selo">${esc(c.tipo)}</span>
+        <strong>${esc(c.nome)}</strong> <span class="selo ${c.tipo === "receita" ? "selo-receita" : "selo-despesa"}">${esc(c.tipo)}</span>
         <form class="form-editar oculto">
           <div><label>Nome *</label><input name="nome" value="${esc(c.nome)}" required></div>
           <div><label>Tipo</label><select name="tipo">
@@ -2264,6 +2271,11 @@ carregar();
     const op = sel.options[sel.selectedIndex];
     const texto = op ? op.textContent : "";
     if (btn && btn.textContent !== texto) btn.textContent = texto;
+    const botao = wrap.querySelector(".cx-botao");
+    if (botao && (sel.name === "tipo" || sel.id === "lanc-tipo")) {
+      botao.classList.toggle("tipo-despesa", sel.value === "despesa");
+      botao.classList.toggle("tipo-receita", sel.value === "receita");
+    }
   }
   function melhorarSelect(sel) {
     if (sel.dataset.cx) return; sel.dataset.cx = "1"; sel.tabIndex = -1;
