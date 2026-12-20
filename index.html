@@ -89,7 +89,11 @@
   body.escuro .menu-acoes, body.escuro .menu-acoes button{background:#2e1b4d;color:var(--ink)}
   .grafico-barras{display:flex;align-items:flex-end;gap:4px;height:220px;border-bottom:1px solid var(--roxo-200);padding:0 2px}
   .grafico-mes{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%}
-  .grafico-barra{width:38%;max-width:26px;border-radius:5px 5px 0 0;cursor:pointer;min-height:2px;transition:filter .15s ease}
+  .grafico-barra{width:38%;max-width:26px;border-radius:5px 5px 0 0;cursor:pointer;min-height:2px;transition:filter .15s ease;
+    transform-origin:bottom;animation:barra-crescer .7s cubic-bezier(.22,1,.36,1) both}
+  @keyframes barra-crescer{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  .barra{transform-origin:left;animation:barra-esticar .7s cubic-bezier(.22,1,.36,1) both}
+  @keyframes barra-esticar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
   .grafico-barra:hover{filter:brightness(1.2)}
   .grafico-rotulos{display:flex;gap:4px;padding:4px 2px 0}
   .grafico-rotulos span{flex:1;text-align:center;font-size:11px;color:var(--muted)}
@@ -1753,9 +1757,15 @@ $("btn-alterar-massa").addEventListener("click", () => {
   if (!ids.length) return;
   const no = document.createElement("div");
   no.innerHTML = `
-    <p class="muted">Só os campos que você preencher serão alterados nos ${ids.length} lançamento(s) selecionado(s).</p>
-    <div><label>Categoria</label><select id="massa-categoria">
-      <option value="">— não alterar —</option>
+    <p class="muted">Só os campos que você preencher serão alterados nos ${ids.length} lançamento(s) selecionado(s). Campo em "Manter como está" ou vazio não é mexido. Tipo e fatura não são alterados em massa; para isso, edite o lançamento individualmente.</p>
+    <div><label>Descrição (vazio = manter como está)</label>
+      <input id="massa-descricao" placeholder="Ex.: Condomínio"></div>
+    <div style="margin-top:10px"><label>Data (vazio = manter como está)</label>
+      <input id="massa-data" type="date"></div>
+    <div style="margin-top:10px"><label>Valor (vazio = manter como está)</label>
+      <input id="massa-valor" inputmode="decimal" placeholder="0,00"></div>
+    <div style="margin-top:10px"><label>Categoria</label><select id="massa-categoria">
+      <option value="">Manter como está</option>
       ${categoriasCache.map(c => `<option value="${esc(c.id)}">${esc(c.nome)} (${esc(c.tipo)})</option>`).join("")}
     </select></div>
     <div style="margin-top:10px"><label>Tags (substitui as atuais)</label>
@@ -1765,15 +1775,15 @@ $("btn-alterar-massa").addEventListener("click", () => {
       <label style="font-weight:400"><input type="checkbox" id="massa-tags-aplicar" style="width:auto"> Aplicar estas tags</label>
     </div>
     <div style="margin-top:10px"><label>Situação</label><select id="massa-situacao">
-      <option value="">— não alterar —</option>
+      <option value="">Manter como está</option>
       <option value="pago">Pago</option><option value="pendente">Pendente</option>
     </select></div>
     <div style="margin-top:10px"><label>Conta</label><select id="massa-conta">
-      <option value="">— não alterar —</option>
+      <option value="">Manter como está</option>
       ${contasCache.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
     </select></div>
     <div style="margin-top:10px"><label>Cartão</label><select id="massa-cartao">
-      <option value="">— não alterar —</option>
+      <option value="">Manter como está</option>
       ${cartoesCache.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
     </select></div>
     <button type="button" id="btn-aplicar-massa" style="margin-top:16px">Aplicar alteração</button>
@@ -1781,6 +1791,16 @@ $("btn-alterar-massa").addEventListener("click", () => {
   abrirModal(`✏️ Alterar ${ids.length} lançamento(s)`, no);
   no.querySelector("#btn-aplicar-massa").addEventListener("click", async () => {
     const mudancas = {};
+    const desc = no.querySelector("#massa-descricao").value.trim();
+    if (desc) mudancas.descricao = desc;
+    const dataMassa = no.querySelector("#massa-data").value;
+    if (dataMassa) mudancas.data = dataMassa;
+    const valorMassa = no.querySelector("#massa-valor").value.trim();
+    if (valorMassa) {
+      const v = Number(valorMassa.replace(/\./g, "").replace(",", "."));
+      if (!v || v <= 0) { no.querySelector("#massa-msg").textContent = "Valor inválido. Confira o valor ou deixe vazio para manter como está."; return; }
+      mudancas.valor = v;
+    }
     const cat = no.querySelector("#massa-categoria").value;
     if (cat) mudancas.categoria_id = cat;
     if (no.querySelector("#massa-tags-aplicar").checked)
@@ -1793,7 +1813,16 @@ $("btn-alterar-massa").addEventListener("click", () => {
     if (conta) { mudancas.conta_id = conta; mudancas.cartao_id = null; mudancas.fatura = null; }
     if (cartao) { mudancas.cartao_id = cartao; mudancas.conta_id = null; }
     if (!Object.keys(mudancas).length) { no.querySelector("#massa-msg").textContent = "Preencha pelo menos um campo para alterar."; return; }
-    if (!confirm(`Alterar ${ids.length} lançamento(s)?`)) return;
+    const resumo = [];
+    if (mudancas.descricao) resumo.push(`Descrição → ${mudancas.descricao}`);
+    if (mudancas.data) resumo.push(`Data → ${mudancas.data.split("-").reverse().join("/")}`);
+    if (mudancas.valor) resumo.push(`Valor → ${brl(mudancas.valor)}`);
+    if (mudancas.categoria_id) resumo.push(`Categoria → ${nomeDe(categoriasCache, mudancas.categoria_id)}`);
+    if (mudancas.tags) resumo.push(`Tags → ${mudancas.tags.length ? mudancas.tags.join(", ") : "nenhuma"}`);
+    if ("pago" in mudancas) resumo.push(`Situação → ${mudancas.pago ? "Pago" : "Pendente"}`);
+    if (mudancas.conta_id) resumo.push(`Conta → ${nomeDe(contasCache, mudancas.conta_id)}`);
+    if (mudancas.cartao_id) resumo.push(`Cartão → ${nomeDe(cartoesCache, mudancas.cartao_id)}`);
+    if (!confirm(`Alterar ${ids.length} lançamento(s)?\n${resumo.join("\n")}`)) return;
     const { error } = await db.from("lancamentos").update(mudancas).in("id", ids);
     if (error) { no.querySelector("#massa-msg").textContent = "Erro: " + error.message; return; }
     fecharModal(); consultar(); carregarLancamentos();
@@ -1997,7 +2026,7 @@ function barrasHtml(itens, cor, semPercentual) {
   return itens.map(([nome, valor], i) => `
     <div class="barra-linha" title="${esc(nome)}">
       <span class="nome">${esc(nome)}</span>
-      <span class="barra-trilho"><span class="barra" style="display:block;width:${Math.max(2, valor / maior * 100)}%;background:${cor || TONS_ROXO[i % TONS_ROXO.length]}"></span></span>
+      <span class="barra-trilho"><span class="barra" style="display:block;width:${Math.max(2, valor / maior * 100)}%;background:${cor || TONS_ROXO[i % TONS_ROXO.length]};animation-delay:${i * 70}ms"></span></span>
       <span class="valor">${brl(valor)}${total && !semPercentual ? ` <span class="muted">(${Math.round(valor / total * 100)}%)</span>` : ""}</span>
     </div>`).join("");
 }
@@ -2205,7 +2234,7 @@ function renderItem(ano) {
       <div class="grafico-mes" style="flex-direction:column;align-items:center;justify-content:flex-end;gap:2px">
         ${d.valor > 0 ? `<span style="font-size:9px;font-weight:400;color:var(--muted);white-space:nowrap">${valoresOcultos ? "•••" : Math.round(d.valor).toLocaleString("pt-BR")}</span>` : ""}
         <div class="grafico-barra item-barra" data-mes="${d.mes}"
-             style="height:${Math.max(1, d.valor / maior * 92)}%;background:${cor};width:62%;max-width:40px"></div>
+             style="height:${Math.max(1, d.valor / maior * 92)}%;background:${cor};width:62%;max-width:40px;animation-delay:${(d.mes - 1) * 45}ms"></div>
       </div>`).join("") + `</div>
      <div class="grafico-rotulos">${dados.map(d => `<span>${d.rotulo}</span>`).join("")}</div>`;
   document.querySelectorAll(".item-barra").forEach(barra =>
@@ -2348,9 +2377,9 @@ function renderDashboard() {
     `<div class="grafico-barras">` + anoDados.map(m => `
       <div class="grafico-mes">
         <div data-mes="${m.mes}" data-tipo="receita" data-valor="${m.rotulo}/${ano} · ${brl(m.rec)}" class="grafico-barra barra-receita ${m.mes >= 11 ? "caixa-esquerda" : m.mes <= 2 ? "caixa-direita" : ""}"
-             style="height:${Math.max(1, m.rec / maiorAno * 100)}%;background:#2e9e6b"></div>
+             style="height:${Math.max(1, m.rec / maiorAno * 100)}%;background:#2e9e6b;animation-delay:${(m.mes - 1) * 45}ms"></div>
         <div data-mes="${m.mes}" data-tipo="despesa" data-valor="${m.rotulo}/${ano} · ${brl(m.des)}" class="grafico-barra barra-despesa ${m.mes >= 11 ? "caixa-esquerda" : m.mes <= 2 ? "caixa-direita" : ""}"
-             style="height:${Math.max(1, m.des / maiorAno * 100)}%;background:#e5484d"></div>
+             style="height:${Math.max(1, m.des / maiorAno * 100)}%;background:#e5484d;animation-delay:${(m.mes - 1) * 45 + 25}ms"></div>
       </div>`).join("") + `</div>
      <div class="grafico-rotulos">${anoDados.map(m => `<span>${m.rotulo}</span>`).join("")}</div>`;
   document.querySelectorAll(".grafico-barra").forEach(barra =>
