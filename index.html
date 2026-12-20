@@ -1875,7 +1875,12 @@ $("btn-alterar-massa").addEventListener("click", async () => {
 });
 async function consultar() {
   const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
-  if (!$("f-categoria").options.length) { $("f-categoria").innerHTML = op(categoriasCache, "Todas"); $("f-conta").innerHTML = op(contasCache, "Todas"); $("f-cartao").innerHTML = op(cartoesCache, "Todos"); }
+  if (!$("f-conta").options.length) { $("f-conta").innerHTML = op(contasCache, "Todas"); $("f-cartao").innerHTML = op(cartoesCache, "Todos"); }
+  const tipoFiltroCat = $("f-tipo").value;
+  const catsFiltro = tipoFiltroCat ? categoriasCache.filter(c => c.tipo === tipoFiltroCat) : categoriasCache;
+  const catSelecionada = $("f-categoria").value;
+  $("f-categoria").innerHTML = op(catsFiltro, "Todas");
+  if (catsFiltro.some(c => c.id === catSelecionada)) $("f-categoria").value = catSelecionada;
   const tagSelecionada = $("f-tag").value;
   $("f-tag").innerHTML = `<option value="">Todas</option>` + TAGS.map(t => `<option>${esc(t)}</option>`).join("");
   $("f-tag").value = tagSelecionada;
