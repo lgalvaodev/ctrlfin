@@ -194,12 +194,17 @@
     .consulta-filtros .f-busca-wrap{grid-column:span 2}
   }
   .consulta-cabecalho{display:none}
+  .barra-selecao{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#ede9fe;
+    border:2px solid #c4b5fd;border-radius:14px;padding:10px 14px;margin-top:12px}
+  body.escuro .barra-selecao{background:#3b2566;border-color:#7c3aed}
+  .barra-selecao button{margin:0;width:auto}
+  .consulta-sel{width:20px;height:20px;cursor:pointer;accent-color:#7c3aed}
   .pill-status{display:none}
   @media(min-width:900px){
-    .consulta-cabecalho{display:grid;grid-template-columns:104px 1fr 150px 130px 160px 104px 132px;gap:7px;
+    .consulta-cabecalho{display:grid;grid-template-columns:34px 104px 1fr 150px 130px 160px 104px 132px;gap:7px;
       padding:6px 8px;border-bottom:2px solid var(--roxo-200);margin-top:12px;
       font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-    #lista-consulta .linha-fina{display:grid;grid-template-columns:104px 1fr 150px 130px 160px 104px 132px;
+    #lista-consulta .linha-fina{display:grid;grid-template-columns:34px 104px 1fr 150px 130px 160px 104px 132px;
       gap:7px;padding:4px 8px;font-size:13px;align-items:center}
     #lista-consulta .linha-fina .desc{font-weight:600}
     #lista-consulta .linha-fina .cat{color:var(--ink)}
@@ -285,12 +290,12 @@
   #modal-titulo{flex:1;min-width:0}
   @media(max-width:899px){
     #lista-consulta{overflow-x:auto;-webkit-overflow-scrolling:touch}
-    #lista-consulta .linha-fina{display:grid;min-width:760px;
-      grid-template-columns:84px 240px 110px 90px 120px 40px 100px;gap:7px;align-items:center}
+    #lista-consulta .linha-fina{display:grid;min-width:800px;
+      grid-template-columns:34px 84px 240px 110px 90px 120px 40px 100px;gap:7px;align-items:center}
     #lista-consulta .linha-fina .cat{display:block}
   }
   @media(max-width:899px){
-    .consulta-cabecalho{display:grid;min-width:760px;grid-template-columns:84px 240px 110px 90px 120px 40px 100px;
+    .consulta-cabecalho{display:grid;min-width:800px;grid-template-columns:34px 84px 240px 110px 90px 120px 40px 100px;
       gap:7px;padding:6px 8px;border-bottom:2px solid var(--roxo-200);margin-top:12px;
       font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   }
@@ -861,7 +866,12 @@
             <div id="lanc-tags-escolhidas"></div><div id="lanc-tags-lista" class="oculto"></div></div>
             <div id="lanc-tags"></div></div>
           <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
-          <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" style="width:auto"> Recorrente (todo mês)</label></div>
+          <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" id="lanc-recorrente" style="width:auto"> Recorrente (repete todo mês)</label>
+            <div id="linha-repetir-ate" class="oculto" style="margin-top:8px">
+              <label>Repetir até</label>
+              <select id="lanc-repetir-ate"></select>
+              <div id="repetir-sugestao" style="margin-top:8px;background:#d1fae5;border:2px solid #047857;border-radius:12px;padding:10px 14px;color:#065f46;font-weight:600"></div>
+            </div></div>
           <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
         </form>
       </div>
@@ -901,8 +911,16 @@
           <div><label>Situação</label><select id="f-pago">
             <option value="">Todas</option><option value="true">Só pagos</option><option value="false">Só pendentes</option></select></div>
         </div>
+        <div id="barra-selecao" class="barra-selecao oculto">
+          <strong id="barra-selecao-qtd"></strong>
+          <button type="button" class="secundario" id="btn-marcar-todos">Marcar todos</button>
+          <button type="button" class="secundario" id="btn-desmarcar-todos">Desmarcar</button>
+          <button type="button" id="btn-alterar-massa">✏️ Alterar</button>
+          <button type="button" class="perigo" id="btn-excluir-massa">🗑 Excluir</button>
+          <span class="muted" id="barra-selecao-msg"></span>
+        </div>
         <div class="consulta-rolagem">
-        <div class="consulta-cabecalho"><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Conta / Cartão</span><span>Situação</span><span style="text-align:right">Valor</span></div>
+        <div class="consulta-cabecalho"><span></span><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Conta / Cartão</span><span>Situação</span><span style="text-align:right">Valor</span></div>
         <div id="lista-consulta"></div>
         </div>
       </div>
@@ -1397,6 +1415,35 @@ const formatarValor = v => {
 
 $("lanc-valor").addEventListener("blur", e => { e.target.value = formatarValor(e.target.value); });
 
+// Recorrente inteligente: sugere repetir até dezembro do ano seguinte
+function atualizarRepetirAte() {
+  const marcado = $("lanc-recorrente").checked;
+  $("linha-repetir-ate").classList.toggle("oculto", !marcado);
+  if (!marcado) return;
+  const dataLanc = document.querySelector('#form-lancamento [name="data"]').value;
+  const base = dataLanc ? new Date(dataLanc + "T12:00:00") : new Date();
+  const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  const sel = $("lanc-repetir-ate");
+  const anterior = sel.value;
+  let html = "";
+  for (let i = 1; i <= 24; i++) {
+    const d = new Date(base.getFullYear(), base.getMonth() + i, 1);
+    const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    html += `<option value="${v}">${meses[d.getMonth()]} de ${d.getFullYear()}</option>`;
+  }
+  sel.innerHTML = html;
+  const sugerido = `${base.getFullYear() + 1}-12`;
+  sel.value = [...sel.options].some(o => o.value === anterior) ? anterior : sugerido;
+  const [anoF, mesF] = sel.value.split("-").map(Number);
+  const qtd = (anoF - base.getFullYear()) * 12 + (mesF - (base.getMonth() + 1));
+  const primeiro = new Date(base.getFullYear(), base.getMonth() + 1, 1);
+  $("repetir-sugestao").textContent = qtd > 0
+    ? `💡 Sugestão: ${qtd} repetição(ões), ${meses[primeiro.getMonth()].slice(0,3)}/${primeiro.getFullYear()} a ${meses[mesF-1].slice(0,3)}/${anoF}, pendentes`
+    : "💡 Sem repetições neste período";
+}
+$("lanc-recorrente").addEventListener("change", atualizarRepetirAte);
+$("lanc-repetir-ate").addEventListener("change", atualizarRepetirAte);
+
 $("form-lancamento").addEventListener("submit", async ev => {
   ev.preventDefault();
   const dados = Object.fromEntries(new FormData(ev.target).entries());
@@ -1408,9 +1455,25 @@ $("form-lancamento").addEventListener("submit", async ev => {
   ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
   dados.tags = [...document.querySelectorAll(".lanc-tag")].filter(c => c.checked).map(c => c.value);
   dados.criado_por = perfil?.id; dados.dono_id = perfil?.id;
-  const { error } = await db.from("lancamentos").insert([dados]);
-  ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Lançamento salvo ✓";
-  if (!error) { ev.target.reset(); $("linha-fatura").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
+  const lote = [dados];
+  if (dados.recorrente && dados.data) {
+    // repete nos meses seguintes até o mês/ano escolhido, como pendente
+    const [ano, mes, dia] = dados.data.split("-").map(Number);
+    const ate = ($("lanc-repetir-ate").value || `${ano + 1}-12`).split("-").map(Number);
+    for (let a = ano, m = mes + 1; a < ate[0] || (a === ate[0] && m <= ate[1]); m++) {
+      if (m > 12) { m = 1; a++; }
+      const ultimoDia = new Date(a, m, 0).getDate();
+      const copia = { ...dados, pago: false,
+        data: `${a}-${String(m).padStart(2, "0")}-${String(Math.min(dia, ultimoDia)).padStart(2, "0")}` };
+      if (copia.cartao_id) copia.fatura = `${a}-${String(m).padStart(2, "0")}`;
+      lote.push(copia);
+    }
+  }
+  const { error } = await db.from("lancamentos").insert(lote);
+  ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message
+    : lote.length > 1 ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), como pendente`
+    : "Lançamento salvo ✓";
+  if (!error) { ev.target.reset(); $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
 
 
@@ -1661,6 +1724,81 @@ $("modal-fechar").addEventListener("click", fecharModal);
 })();
 document.addEventListener("click", () =>
   document.querySelectorAll(".menu-acoes").forEach(m => m.classList.add("oculto")));
+function idsSelecionadosConsulta() {
+  return [...document.querySelectorAll(".consulta-sel")].filter(c => c.checked).map(c => c.dataset.id);
+}
+function atualizarBarraSelecao() {
+  const n = idsSelecionadosConsulta().length;
+  $("barra-selecao").classList.toggle("oculto", n === 0);
+  $("barra-selecao-qtd").textContent = `☑ ${n} selecionado(s)`;
+}
+$("btn-marcar-todos").addEventListener("click", () => {
+  document.querySelectorAll(".consulta-sel").forEach(c => c.checked = true);
+  atualizarBarraSelecao();
+});
+$("btn-desmarcar-todos").addEventListener("click", () => {
+  document.querySelectorAll(".consulta-sel").forEach(c => c.checked = false);
+  atualizarBarraSelecao();
+});
+$("btn-excluir-massa").addEventListener("click", async () => {
+  const ids = idsSelecionadosConsulta();
+  if (!ids.length) return;
+  if (!confirm(`Excluir ${ids.length} lançamento(s) selecionado(s)? Não dá para desfazer.`)) return;
+  const { error } = await db.from("lancamentos").delete().in("id", ids);
+  $("barra-selecao-msg").textContent = error ? "Erro: " + error.message : `${ids.length} excluído(s) ✓`;
+  if (!error) { consultar(); carregarLancamentos(); }
+});
+$("btn-alterar-massa").addEventListener("click", () => {
+  const ids = idsSelecionadosConsulta();
+  if (!ids.length) return;
+  const no = document.createElement("div");
+  no.innerHTML = `
+    <p class="muted">Só os campos que você preencher serão alterados nos ${ids.length} lançamento(s) selecionado(s).</p>
+    <div><label>Categoria</label><select id="massa-categoria">
+      <option value="">— não alterar —</option>
+      ${categoriasCache.map(c => `<option value="${esc(c.id)}">${esc(c.nome)} (${esc(c.tipo)})</option>`).join("")}
+    </select></div>
+    <div style="margin-top:10px"><label>Tags (substitui as atuais)</label>
+      <div>${TAGS.map(t => `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
+        <input type="checkbox" class="massa-tag" value="${esc(t)}" style="width:auto"> ${esc(t)}</label>`).join("")}
+      </div>
+      <label style="font-weight:400"><input type="checkbox" id="massa-tags-aplicar" style="width:auto"> Aplicar estas tags</label>
+    </div>
+    <div style="margin-top:10px"><label>Situação</label><select id="massa-situacao">
+      <option value="">— não alterar —</option>
+      <option value="pago">Pago</option><option value="pendente">Pendente</option>
+    </select></div>
+    <div style="margin-top:10px"><label>Conta</label><select id="massa-conta">
+      <option value="">— não alterar —</option>
+      ${contasCache.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
+    </select></div>
+    <div style="margin-top:10px"><label>Cartão</label><select id="massa-cartao">
+      <option value="">— não alterar —</option>
+      ${cartoesCache.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
+    </select></div>
+    <button type="button" id="btn-aplicar-massa" style="margin-top:16px">Aplicar alteração</button>
+    <span class="muted" id="massa-msg"></span>`;
+  abrirModal(`✏️ Alterar ${ids.length} lançamento(s)`, no);
+  no.querySelector("#btn-aplicar-massa").addEventListener("click", async () => {
+    const mudancas = {};
+    const cat = no.querySelector("#massa-categoria").value;
+    if (cat) mudancas.categoria_id = cat;
+    if (no.querySelector("#massa-tags-aplicar").checked)
+      mudancas.tags = [...no.querySelectorAll(".massa-tag")].filter(t => t.checked).map(t => t.value);
+    const sit = no.querySelector("#massa-situacao").value;
+    if (sit) mudancas.pago = sit === "pago";
+    const conta = no.querySelector("#massa-conta").value;
+    const cartao = no.querySelector("#massa-cartao").value;
+    if (conta && cartao) { no.querySelector("#massa-msg").textContent = "Escolha conta OU cartão, não os dois."; return; }
+    if (conta) { mudancas.conta_id = conta; mudancas.cartao_id = null; mudancas.fatura = null; }
+    if (cartao) { mudancas.cartao_id = cartao; mudancas.conta_id = null; }
+    if (!Object.keys(mudancas).length) { no.querySelector("#massa-msg").textContent = "Preencha pelo menos um campo para alterar."; return; }
+    if (!confirm(`Alterar ${ids.length} lançamento(s)?`)) return;
+    const { error } = await db.from("lancamentos").update(mudancas).in("id", ids);
+    if (error) { no.querySelector("#massa-msg").textContent = "Erro: " + error.message; return; }
+    fecharModal(); consultar(); carregarLancamentos();
+  });
+});
 async function consultar() {
   const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
   if (!$("f-categoria").options.length) { $("f-categoria").innerHTML = op(categoriasCache, "Todas"); $("f-conta").innerHTML = op(contasCache, "Todas"); $("f-cartao").innerHTML = op(cartoesCache, "Todos"); }
@@ -1712,6 +1850,7 @@ async function consultar() {
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
     <div class="consulta-linha" data-id="${esc(l.id)}">
       <div class="linha-fina" title="${esc(l.descricao)}" style="cursor:pointer">
+        <span><input type="checkbox" class="consulta-sel" data-id="${esc(l.id)}" aria-label="Selecionar lançamento"></span>
         <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
@@ -1754,7 +1893,7 @@ async function consultar() {
           <div class="fatura-edit ${l.cartao_id ? "" : "oculto"}"><label>Fatura</label>
             <select name="fatura">${opcoesFatura(l.fatura)}</select></div>
         </div>
-        <label style="font-weight:400"><input type="checkbox" name="recorrente" ${l.recorrente ? "checked" : ""} style="width:auto"> Recorrente (todo mês)</label>
+        <label style="font-weight:400"><input type="checkbox" name="recorrente" ${l.recorrente ? "checked" : ""} style="width:auto"> Recorrente (repete todo mês)</label>
         <label>Tags (pode marcar mais de uma)</label>
         <div>${TAGS.map(t => `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
           <input type="checkbox" name="tag" value="${esc(t)}" ${(l.tags || []).includes(t) ? "checked" : ""} style="width:auto"> ${esc(t)}</label>`).join("")}</div>
@@ -1768,9 +1907,14 @@ async function consultar() {
     : `<p class="muted">Nenhum lançamento encontrado com esses filtros.</p>`;
 
   document.querySelectorAll(".consulta-linha").forEach(linha => {
-    linha.querySelector(".linha-fina").addEventListener("click", () =>
-      abrirModal("✏️ Lançamento", linha.querySelector("form.consulta-item")));
+    linha.querySelector(".linha-fina").addEventListener("click", ev => {
+      if (ev.target.classList.contains("consulta-sel")) return;
+      abrirModal("✏️ Lançamento", linha.querySelector("form.consulta-item"));
+    });
   });
+  document.querySelectorAll(".consulta-sel").forEach(cb =>
+    cb.addEventListener("change", atualizarBarraSelecao));
+  atualizarBarraSelecao();
 
   document.querySelectorAll("form.consulta-item").forEach(form => {
     const id = form.dataset.id;
