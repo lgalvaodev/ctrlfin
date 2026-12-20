@@ -1412,11 +1412,29 @@ function detectarParcelaImp(desc) {
   const atual = Number(m[1]), total = Number(m[2]);
   return (atual >= 1 && total > 1 && atual <= total) ? { atual, total } : null;
 }
+const LOJAS_CONHECIDAS_IMP = [
+  [/amazon|mercado ?livre|shopee|magalu|magazine luiza|americanas|casas bahia|aliexpress|shein/, "Compras"],
+  [/netflix|spotify|amazon prime|disney|hbo|youtube premium|globoplay|deezer/, "Assinaturas e serviços"],
+  [/uber|99 ?(app|taxi)|cabify/, "Transporte"],
+  [/ifood|rappi|uber eats/, "Bares e restaurantes"],
+  [/posto|shell|ipiranga|petrobras/, "Carro"],
+  [/farmacia|drogaria|drogasil|pague menos|raia/, "Saúde"],
+  [/mercado|supermercado|atacadao|carrefour|pao de acucar|assai/, "Alimentação"],
+];
 function sugerirClassificacaoImp(item, historico) {
   const chave = semAcentoImp(limparDescricaoImp(item.descricao)).replace(/\d+\s*\/\s*\d+/g, "").trim();
-  const parecidos = historico.filter(l => l.tipo === item.tipo && !l.interna &&
-    semAcentoImp(limparDescricaoImp(l.descricao)).replace(/\d+\s*\/\s*\d+/g, "").trim() === chave);
-  if (!parecidos.length) return null;
+  const chaveHist = l => semAcentoImp(limparDescricaoImp(l.descricao)).replace(/\d+\s*\/\s*\d+/g, "").trim();
+  let parecidos = historico.filter(l => l.tipo === item.tipo && !l.interna && chaveHist(l) === chave);
+  if (!parecidos.length && chave.length >= 4)
+    parecidos = historico.filter(l => l.tipo === item.tipo && !l.interna &&
+      (chaveHist(l).includes(chave) || chave.includes(chaveHist(l))));
+  if (!parecidos.length) {
+    const loja = LOJAS_CONHECIDAS_IMP.find(([re]) => re.test(chave));
+    if (!loja) return null;
+    const cat = categoriasCache.find(c => c.tipo === item.tipo &&
+      semAcentoImp(c.nome) === semAcentoImp(loja[1]));
+    return cat ? { categoria_id: cat.id, tags: [], confianca: 70, foraPadrao: false, conhecida: true } : null;
+  }
   const contar = vals => vals.reduce((acc, v) => (acc[v] = (acc[v] || 0) + 1, acc), {});
   const cats = contar(parecidos.map(l => l.categoria_id).filter(Boolean));
   const melhorCat = Object.entries(cats).sort((a, b) => b[1] - a[1])[0];
@@ -1465,7 +1483,7 @@ $("btn-previa").addEventListener("click", async () => {
         <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
         ${esc(l.descricao)} <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span>
         ${l._parcela ? `<span class="muted">· parcela ${l._parcela.atual} de ${l._parcela.total}</span>` : ""}
-        ${l._sugestao && l._sugestao.categoria_id ? `<span class="muted">· categoria sugerida pelo seu histórico (${l._sugestao.confianca}%)</span>` : ""}
+        ${l._sugestao && l._sugestao.categoria_id ? `<span class="muted">· categoria sugerida ${l._sugestao.conhecida ? "por loja conhecida" : "pelo seu histórico"} (${l._sugestao.confianca}%)</span>` : ""}
         ${l._sugestao && l._sugestao.foraPadrao ? `<strong style="color:#b3261e">⚠️ valor acima do padrão — confira</strong>` : ""}
         </label>
         <label style="margin-top:8px">Categoria</label>
