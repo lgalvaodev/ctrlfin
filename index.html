@@ -447,8 +447,11 @@
   @media(min-width:900px){
     .lanc-grade{align-items:start;row-gap:14px}
     .lanc-grade>div{min-width:0}
-    .lanc-recorrente{align-self:center;padding-top:26px}
-    .lanc-salvar{align-self:end}
+    .lanc-recorrente{grid-column:1/-1;align-self:start;padding-top:6px}
+    .lanc-recorrente #linha-repetir-ate{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:end;margin-top:10px}
+    .lanc-recorrente #linha-repetir-ate.oculto{display:none}
+    .lanc-recorrente #repetir-sugestao{margin-top:0}
+    .lanc-salvar{grid-column:3/-1;align-self:end}
     .tags-busca-web{max-width:none}
   }
 
@@ -873,9 +876,10 @@
           <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
           <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" id="lanc-recorrente" style="width:auto"> Recorrente (repete todo mês)</label>
             <div id="linha-repetir-ate" class="oculto" style="margin-top:8px">
-              <label>Repetir até</label>
-              <select id="lanc-repetir-ate"></select>
-              <div id="repetir-sugestao" style="margin-top:8px;background:#d1fae5;border:2px solid #047857;border-radius:12px;padding:10px 14px;color:#065f46;font-weight:600"></div>
+              <div><label>Repetir até</label>
+              <select id="lanc-repetir-ate"></select></div>
+              <div><label>&nbsp;</label>
+              <div id="repetir-sugestao" style="background:#d1fae5;border:2px solid #047857;border-radius:12px;padding:10px 14px;color:#065f46;font-weight:600"></div></div>
             </div></div>
           <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
         </form>
@@ -893,6 +897,7 @@
         </div>
         <div id="imp-previa"></div>
         <button type="button" id="btn-importar" class="oculto">Confirmar importação</button>
+        <button type="button" id="btn-cancelar-importacao" class="secundario oculto">Cancelar importação</button>
         <span class="muted" id="imp-msg"></span>
       </div>
     </div>
@@ -1633,6 +1638,7 @@ $("btn-previa").addEventListener("click", async () => {
     });
   });
   mostrar("btn-importar", importacaoPendente.length > 0);
+  mostrar("btn-cancelar-importacao", importacaoPendente.length > 0);
   $("imp-msg").textContent = "";
   const marcar = valor => document.querySelectorAll(".imp-selecionado").forEach(c => c.checked = valor);
   const bt = $("imp-marcar-todos"), bd = $("imp-desmarcar-todos");
@@ -1660,7 +1666,16 @@ $("btn-importar").addEventListener("click", async () => {
   if (error) { $("imp-msg").textContent = "Erro: " + error.message; return; }
   const novos = data ? data.length : 0;
   $("imp-msg").textContent = `Importação concluída: ${novos} novo(s), ${selecionados.length - novos} duplicado(s) ignorado(s), ${importacaoPendente.length - selecionados.length} desconsiderado(s) por você ✓`;
-  importacaoPendente = []; mostrar("btn-importar", false); carregarLancamentos();
+  importacaoPendente = []; $("imp-previa").innerHTML = ""; $("imp-arquivo").value = "";
+  mostrar("btn-importar", false); mostrar("btn-cancelar-importacao", false); carregarLancamentos();
+});
+$("btn-cancelar-importacao").addEventListener("click", () => {
+  importacaoPendente = [];
+  $("imp-previa").innerHTML = "";
+  $("imp-arquivo").value = "";
+  mostrar("btn-importar", false);
+  mostrar("btn-cancelar-importacao", false);
+  $("imp-msg").textContent = "Importação cancelada. Nada foi importado.";
 });
 
 
