@@ -1755,6 +1755,12 @@ $("btn-excluir-massa").addEventListener("click", async () => {
 $("btn-alterar-massa").addEventListener("click", () => {
   const ids = idsSelecionadosConsulta();
   if (!ids.length) return;
+  const tipos = [...new Set(consultaCache.filter(l => ids.includes(l.id)).map(l => l.tipo))];
+  if (tipos.length > 1) {
+    alert("Você selecionou despesas e receitas juntas. A edição em massa é só entre lançamentos do mesmo tipo — filtre ou desmarque um dos tipos.");
+    return;
+  }
+  const tipoMassa = tipos[0];
   const no = document.createElement("div");
   no.innerHTML = `
     <p class="muted">Só os campos que você preencher serão alterados nos ${ids.length} lançamento(s) selecionado(s). Campo em "Manter como está" ou vazio não é mexido. Tipo e fatura não são alterados em massa; para isso, edite o lançamento individualmente.</p>
@@ -1766,13 +1772,16 @@ $("btn-alterar-massa").addEventListener("click", () => {
       <input id="massa-valor" inputmode="decimal" placeholder="0,00"></div>
     <div style="margin-top:10px"><label>Categoria</label><select id="massa-categoria">
       <option value="">Manter como está</option>
-      ${categoriasCache.map(c => `<option value="${esc(c.id)}">${esc(c.nome)} (${esc(c.tipo)})</option>`).join("")}
+      ${categoriasCache.filter(c => c.tipo === tipoMassa).map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
     </select></div>
-    <div style="margin-top:10px"><label>Tags (substitui as atuais)</label>
-      <div>${TAGS.map(t => `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
-        <input type="checkbox" class="massa-tag" value="${esc(t)}" style="width:auto"> ${esc(t)}</label>`).join("")}
+    <div style="margin-top:10px"><label>Tags</label>
+      <div>
+        <label style="font-weight:400;display:block;margin:4px 0"><input type="radio" name="massa-tags-modo" value="manter" checked style="width:auto"> Manter as tags como estão</label>
+        <label style="font-weight:400;display:block;margin:4px 0"><input type="radio" name="massa-tags-modo" value="substituir" style="width:auto"> Substituir pelas tags abaixo</label>
       </div>
-      <label style="font-weight:400"><input type="checkbox" id="massa-tags-aplicar" style="width:auto"> Aplicar estas tags</label>
+      <div id="massa-tags-lista" style="opacity:.45">${TAGS.map(t => `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
+        <input type="checkbox" class="massa-tag" value="${esc(t)}" style="width:auto" disabled> ${esc(t)}</label>`).join("")}
+      </div>
     </div>
     <div style="margin-top:10px"><label>Situação</label><select id="massa-situacao">
       <option value="">Manter como está</option>
@@ -1786,9 +1795,17 @@ $("btn-alterar-massa").addEventListener("click", () => {
       <option value="">Manter como está</option>
       ${cartoesCache.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
     </select></div>
+    <div style="margin-top:10px"><label>Observações (vazio = manter como está)</label>
+      <textarea id="massa-observacoes" rows="2" placeholder="Ex.: reajuste de janeiro"></textarea></div>
     <button type="button" id="btn-aplicar-massa" style="margin-top:16px">Aplicar alteração</button>
     <span class="muted" id="massa-msg"></span>`;
   abrirModal(`✏️ Alterar ${ids.length} lançamento(s)`, no);
+  no.querySelectorAll('input[name="massa-tags-modo"]').forEach(radio =>
+    radio.addEventListener("change", () => {
+      const substituir = no.querySelector('input[name="massa-tags-modo"]:checked').value === "substituir";
+      no.querySelector("#massa-tags-lista").style.opacity = substituir ? "1" : ".45";
+      no.querySelectorAll(".massa-tag").forEach(t => t.disabled = !substituir);
+    }));
   no.querySelector("#btn-aplicar-massa").addEventListener("click", async () => {
     const mudancas = {};
     const desc = no.querySelector("#massa-descricao").value.trim();
@@ -1803,7 +1820,7 @@ $("btn-alterar-massa").addEventListener("click", () => {
     }
     const cat = no.querySelector("#massa-categoria").value;
     if (cat) mudancas.categoria_id = cat;
-    if (no.querySelector("#massa-tags-aplicar").checked)
+    if (no.querySelector('input[name="massa-tags-modo"]:checked').value === "substituir")
       mudancas.tags = [...no.querySelectorAll(".massa-tag")].filter(t => t.checked).map(t => t.value);
     const sit = no.querySelector("#massa-situacao").value;
     if (sit) mudancas.pago = sit === "pago";
@@ -1812,6 +1829,8 @@ $("btn-alterar-massa").addEventListener("click", () => {
     if (conta && cartao) { no.querySelector("#massa-msg").textContent = "Escolha conta OU cartão, não os dois."; return; }
     if (conta) { mudancas.conta_id = conta; mudancas.cartao_id = null; mudancas.fatura = null; }
     if (cartao) { mudancas.cartao_id = cartao; mudancas.conta_id = null; }
+    const obs = no.querySelector("#massa-observacoes").value.trim();
+    if (obs) mudancas.observacoes = obs;
     if (!Object.keys(mudancas).length) { no.querySelector("#massa-msg").textContent = "Preencha pelo menos um campo para alterar."; return; }
     const resumo = [];
     if (mudancas.descricao) resumo.push(`Descrição → ${mudancas.descricao}`);
@@ -1822,6 +1841,7 @@ $("btn-alterar-massa").addEventListener("click", () => {
     if ("pago" in mudancas) resumo.push(`Situação → ${mudancas.pago ? "Pago" : "Pendente"}`);
     if (mudancas.conta_id) resumo.push(`Conta → ${nomeDe(contasCache, mudancas.conta_id)}`);
     if (mudancas.cartao_id) resumo.push(`Cartão → ${nomeDe(cartoesCache, mudancas.cartao_id)}`);
+    if (mudancas.observacoes) resumo.push(`Observações → ${mudancas.observacoes}`);
     if (!confirm(`Alterar ${ids.length} lançamento(s)?\n${resumo.join("\n")}`)) return;
     const { error } = await db.from("lancamentos").update(mudancas).in("id", ids);
     if (error) { no.querySelector("#massa-msg").textContent = "Erro: " + error.message; return; }
