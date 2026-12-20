@@ -1025,6 +1025,34 @@ function ligarItensConfig(raiz) {
     item.querySelector(".btn-editar-item").addEventListener("click", () =>
       form.classList.toggle("oculto"));
     item.querySelector(".btn-excluir-item").addEventListener("click", async () => {
+      if (tabela === "tags") {
+        const nomeTag = item.querySelector("strong").textContent;
+        const { count } = await db.from("lancamentos")
+          .select("id", { count: "exact", head: true })
+          .eq("dono_id", perfil.id).contains("tags", [nomeTag]);
+        const qtd = count || 0;
+        if (!(await confirmar(`🚨 ATENÇÃO! Você está prestes a excluir a tag "${nomeTag}".\n\nEla será removida de ${qtd} lançamento(s) que a usam. Os lançamentos continuam existindo, só perdem essa marcação. Essa ação NÃO dá para desfazer.`, "Sim, quero excluir", true))) return;
+        if (!(await confirmar(`🚨 Última chance! Confirma a exclusão definitiva da tag "${nomeTag}"?\n\nDepois de confirmar, não existe desfazer.`, "Excluir agora", true))) return;
+        // tira a marcação de todos os lançamentos do usuário, em lotes
+        let de = 0;
+        while (true) {
+          const { data: lote, error: erroLote } = await db.from("lancamentos")
+            .select("id,tags").eq("dono_id", perfil.id).contains("tags", [nomeTag])
+            .range(de, de + 999);
+          if (erroLote) { await avisar("Erro: " + erroLote.message); return; }
+          if (!lote || !lote.length) break;
+          for (const l of lote) {
+            const { error: erroUpd } = await db.from("lancamentos")
+              .update({ tags: (l.tags || []).filter(t => t !== nomeTag) }).eq("id", l.id);
+            if (erroUpd) { await avisar("Erro: " + erroUpd.message); return; }
+          }
+          if (lote.length < 1000) break;
+        }
+        const { error } = await db.from("tags").delete().eq("id", id);
+        if (error) await avisar("Erro: " + error.message);
+        else carregarConfig();
+        return;
+      }
       if (!(await confirmar("🚨 ATENÇÃO! Você está prestes a excluir este cadastro.\n\nLançamentos ligados a ele ficam sem essa referência. Essa ação NÃO dá para desfazer.", "Sim, quero excluir", true))) return;
       if (!(await confirmar("🚨 Última chance! Confirma a exclusão definitiva deste cadastro?\n\nDepois de confirmar, não existe desfazer.", "Excluir agora", true))) return;
       const { error } = await db.from(tabela).delete().eq("id", id);
