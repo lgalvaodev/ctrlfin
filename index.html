@@ -830,7 +830,7 @@
         <div id="lista-categorias"></div>
         <h3 id="cat-nova-titulo">Nova categoria de despesa</h3>
         <form id="form-categoria">
-          <div><label>Nome *</label><input name="nome" required placeholder="Ex.: Mercado, Transporte"></div>
+          <div><label>Nome *</label><input name="nome" id="cat-nova-nome" required placeholder="Ex.: Mercado, Transporte"></div>
           <button type="submit">Adicionar</button> <span class="muted msg"></span>
         </form>
       </div>
@@ -1237,6 +1237,9 @@ document.querySelectorAll(".cat-aba").forEach(aba =>
     document.querySelectorAll(".cat-aba").forEach(a =>
       a.classList.toggle("ativa", a.dataset.catTipo === abaCategoria));
     $("cat-nova-titulo").textContent = `Nova categoria de ${abaCategoria}`;
+    $("cat-nova-nome").placeholder = abaCategoria === "receita"
+      ? "Ex.: Salário, Rendimentos, Reembolso"
+      : "Ex.: Mercado, Transporte, Saúde";
     carregarConfig();
   }));
 ligar("form-categoria", "categorias", d => { d.tipo = abaCategoria; return d; });
