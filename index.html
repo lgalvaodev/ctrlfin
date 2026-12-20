@@ -391,6 +391,11 @@
   .cal-dia.cal-tem{background:#ede9fe;border-color:#c4b5fd;color:#6d28d9;font-weight:700;cursor:pointer}
   body.escuro .cal-dia.cal-tem{background:#3b2566;color:#ddd6fe}
   .cal-ponto{width:7px;height:7px;border-radius:50%;background:#7c3aed}
+  .cal-dia.cal-hoje{position:relative;border:3px solid #f59e0b !important;box-shadow:0 0 0 2px rgba(245,158,11,.35);color:#b45309;font-weight:800}
+  .cal-dia.cal-hoje::after{content:"HOJE";position:absolute;top:-9px;left:50%;transform:translateX(-50%);
+    background:#f59e0b;color:#fff;font-size:9px;font-weight:800;letter-spacing:.06em;
+    border-radius:999px;padding:1px 7px;line-height:1.5;white-space:nowrap}
+  body.escuro .cal-dia.cal-hoje{color:#fcd34d}
 
   /* Tags em etiquetas contornadas */
   #lanc-tags{display:flex;gap:10px;flex-wrap:wrap;padding:6px 0}
@@ -1926,7 +1931,8 @@ function renderCalendarioVencimentos() {
   for (let i = 0; i < primeiro; i++) celulas += `<span></span>`;
   for (let d = 1; d <= diasNoMes; d++) {
     const tem = !!porDia[d];
-    celulas += `<button type="button" class="cal-dia${tem ? " cal-tem" : ""}" data-dia="${d}" ${tem ? "" : "disabled"}>${d}${tem ? `<span class="cal-pontos">${"<span class=\"cal-ponto\"></span>".repeat(porDia[d].length)}</span>` : ""}</button>`;
+    const ehHoje = calAno === hoje.getFullYear() && calMes === hoje.getMonth() + 1 && d === hoje.getDate();
+    celulas += `<button type="button" class="cal-dia${tem ? " cal-tem" : ""}${ehHoje ? " cal-hoje" : ""}" data-dia="${d}" ${tem ? "" : "disabled"}>${d}${tem ? `<span class="cal-pontos">${"<span class=\"cal-ponto\"></span>".repeat(porDia[d].length)}</span>` : ""}</button>`;
   }
   $("inicio-vencimentos").innerHTML = `
     <div class="cal-topo">
