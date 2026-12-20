@@ -1073,9 +1073,10 @@ async function carregarConfig() {
     item.querySelector(".btn-editar-item").addEventListener("click", () =>
       form.classList.toggle("oculto"));
     item.querySelector(".btn-excluir-item").addEventListener("click", async () => {
-      if (!confirm("Excluir este cadastro? Lançamentos ligados a ele ficam sem essa referência.")) return;
+      if (!(await confirmar("🚨 ATENÇÃO! Você está prestes a excluir este cadastro.\n\nLançamentos ligados a ele ficam sem essa referência. Essa ação NÃO dá para desfazer.", "Sim, quero excluir", true))) return;
+      if (!(await confirmar("🚨 Última chance! Confirma a exclusão definitiva deste cadastro?\n\nDepois de confirmar, não existe desfazer.", "Excluir agora", true))) return;
       const { error } = await db.from(tabela).delete().eq("id", id);
-      if (error) alert("Erro: " + error.message);
+      if (error) await avisar("Erro: " + error.message);
       else carregarConfig();
     });
     form.addEventListener("submit", async ev => {
@@ -1190,10 +1191,10 @@ $("excluir-todos").addEventListener("click", async () => {
   if (erroContagem) { msg.innerHTML = `<span class="erro">Erro: ${esc(erroContagem.message)}</span>`; return; }
   const total = count || 0;
   if (!total) { msg.innerHTML = '<span class="muted">Você não tem lançamentos para excluir.</span>'; return; }
-  if (!confirm(`Tem certeza que você deseja excluir todos os ${total} lançamentos? Essa ação não tem desfazer.`)) {
+  if (!(await confirmar(`🚨 ATENÇÃO MÁXIMA! Você está prestes a excluir TODOS os ${total} lançamentos da sua conta.\n\nIsso apaga seu histórico inteiro, zera saldos e gráficos, e NÃO dá para desfazer nem recuperar.`, "Sim, quero excluir tudo", true))) {
     msg.innerHTML = '<span class="muted">Exclusão cancelada. Nada foi apagado.</span>'; return;
   }
-  if (!confirm(`Última confirmação: apagar agora os ${total} lançamentos?`)) {
+  if (!(await confirmar(`🚨 Última chance! Confirma apagar agora, definitivamente, os ${total} lançamentos?\n\nDepois de confirmar, não existe desfazer.`, "Apagar agora", true))) {
     msg.innerHTML = '<span class="muted">Exclusão cancelada. Nada foi apagado.</span>'; return;
   }
   if (!perfil) { msg.innerHTML = '<span class="erro">Sessão expirada. Entre de novo.</span>'; return; }
@@ -1674,6 +1675,28 @@ const opcoesFatura = selecionada => {
   return html;
 };
 let modalNoAtual = null, modalPaiAtual = null;
+function avisar(mensagem) {
+  return new Promise(resolver => {
+    const no = document.createElement("div");
+    no.innerHTML = `<p style="white-space:pre-line;margin:4px 0 18px">${esc(mensagem)}</p>
+      <div style="display:flex;justify-content:flex-end"><button type="button" class="btn-aviso-ok" style="margin-top:0;text-align:center">Entendi</button></div>`;
+    abrirModal("⚠️ Atenção", no);
+    no.querySelector(".btn-aviso-ok").addEventListener("click", () => { fecharModal(); resolver(); });
+  });
+}
+function confirmar(mensagem, textoBotao = "Confirmar", perigo = false) {
+  return new Promise(resolver => {
+    const no = document.createElement("div");
+    no.innerHTML = `<p style="white-space:pre-line;margin:4px 0 18px">${esc(mensagem)}</p>
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button type="button" class="secundario btn-conf-cancelar" style="margin-top:0;text-align:center">Cancelar</button>
+        <button type="button" class="btn-conf-ok" style="margin-top:0;text-align:center${perigo ? ";background:#e5484d" : ""}">${esc(textoBotao)}</button>
+      </div>`;
+    abrirModal("⚠️ Atenção", no);
+    no.querySelector(".btn-conf-cancelar").addEventListener("click", () => { fecharModal(); resolver(false); });
+    no.querySelector(".btn-conf-ok").addEventListener("click", () => { fecharModal(); resolver(true); });
+  });
+}
 function abrirModal(titulo, no) {
   fecharModal();
   modalNoAtual = no; modalPaiAtual = no.parentNode;
@@ -1747,17 +1770,18 @@ $("btn-desmarcar-todos").addEventListener("click", () => {
 $("btn-excluir-massa").addEventListener("click", async () => {
   const ids = idsSelecionadosConsulta();
   if (!ids.length) return;
-  if (!confirm(`Excluir ${ids.length} lançamento(s) selecionado(s)? Não dá para desfazer.`)) return;
+  if (!(await confirmar(`🚨 ATENÇÃO! Você está prestes a excluir ${ids.length} lançamento(s) selecionado(s).\n\nEssa ação é definitiva: os lançamentos somem do sistema, dos saldos e dos gráficos, e NÃO dá para desfazer nem recuperar.`, "Sim, quero excluir", true))) return;
+  if (!(await confirmar(`🚨 Última chance! Confirma a exclusão definitiva de ${ids.length} lançamento(s)?\n\nDepois de confirmar, não existe desfazer.`, "Excluir agora", true))) return;
   const { error } = await db.from("lancamentos").delete().in("id", ids);
   $("barra-selecao-msg").textContent = error ? "Erro: " + error.message : `${ids.length} excluído(s) ✓`;
   if (!error) { consultar(); carregarLancamentos(); }
 });
-$("btn-alterar-massa").addEventListener("click", () => {
+$("btn-alterar-massa").addEventListener("click", async () => {
   const ids = idsSelecionadosConsulta();
   if (!ids.length) return;
   const tipos = [...new Set(consultaCache.filter(l => ids.includes(l.id)).map(l => l.tipo))];
   if (tipos.length > 1) {
-    alert("Você selecionou despesas e receitas juntas. A edição em massa é só entre lançamentos do mesmo tipo — filtre ou desmarque um dos tipos.");
+    await avisar("Você selecionou despesas e receitas juntas. A edição em massa é só entre lançamentos do mesmo tipo — filtre ou desmarque um dos tipos.");
     return;
   }
   const tipoMassa = tipos[0];
@@ -1842,7 +1866,7 @@ $("btn-alterar-massa").addEventListener("click", () => {
     if (mudancas.conta_id) resumo.push(`Conta → ${nomeDe(contasCache, mudancas.conta_id)}`);
     if (mudancas.cartao_id) resumo.push(`Cartão → ${nomeDe(cartoesCache, mudancas.cartao_id)}`);
     if (mudancas.observacoes) resumo.push(`Observações → ${mudancas.observacoes}`);
-    if (!confirm(`Alterar ${ids.length} lançamento(s)?\n${resumo.join("\n")}`)) return;
+    if (!(await confirmar(`Alterar ${ids.length} lançamento(s)?\n${resumo.join("\n")}`, "Alterar"))) return;
     const { error } = await db.from("lancamentos").update(mudancas).in("id", ids);
     if (error) { no.querySelector("#massa-msg").textContent = "Erro: " + error.message; return; }
     fecharModal(); consultar(); carregarLancamentos();
@@ -1993,7 +2017,8 @@ async function consultar() {
       if (!error) { fecharModal(); consultar(); carregarLancamentos(); }
     });
     form.querySelector(".btn-excluir-modal").addEventListener("click", async () => {
-      if (!confirm("Excluir este lançamento?")) return;
+      if (!(await confirmar("🚨 ATENÇÃO! Você está prestes a excluir este lançamento.\n\nEssa ação é definitiva: ele some do sistema, dos saldos e dos gráficos, e NÃO dá para desfazer nem recuperar.", "Sim, quero excluir", true))) return;
+      if (!(await confirmar("🚨 Última chance! Confirma a exclusão definitiva deste lançamento?\n\nDepois de confirmar, não existe desfazer.", "Excluir agora", true))) return;
       const { error } = await db.from("lancamentos").delete().eq("id", id);
       if (error) form.querySelector(".msg").textContent = "Erro: " + error.message;
       else { fecharModal(); consultar(); carregarLancamentos(); }
