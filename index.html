@@ -186,6 +186,9 @@
   .config-bloco span{font-size:14px;font-weight:700}
   .config-bloco:hover{background:var(--roxo-100);transform:translateY(-2px)}
   .config-bloco.perigo-bloco{border-color:#f3c2c2}
+  .cat-abas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .cat-aba{margin-top:0;padding:12px;font-size:16px;background:var(--roxo-100);color:var(--roxo-700)}
+  .cat-aba.ativa{background:var(--roxo-600);color:#fff}
   body.escuro .config-bloco{background:#241536}
   body.escuro .config-bloco:hover{background:#3b2566}
   .consulta-topo{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
@@ -820,13 +823,15 @@
       </div>
 
       <div class="card oculto" id="config-categorias">
+        <div class="cat-abas">
+          <button type="button" class="cat-aba ativa" data-cat-tipo="despesa">🔻 Despesa</button>
+          <button type="button" class="cat-aba" data-cat-tipo="receita">🔺 Receita</button>
+        </div>
         <div id="lista-categorias"></div>
-        <h3>Adicionar categoria</h3>
+        <h3 id="cat-nova-titulo">Nova categoria de despesa</h3>
         <form id="form-categoria">
-          <div><label>Nome *</label><input name="nome" required placeholder="Ex.: Mercado, Salário, Transporte"></div>
-          <div><label>Tipo</label><select name="tipo">
-            <option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-          <button type="submit">Adicionar categoria</button> <span class="muted msg"></span>
+          <div><label>Nome *</label><input name="nome" required placeholder="Ex.: Mercado, Transporte"></div>
+          <button type="submit">Adicionar</button> <span class="muted msg"></span>
         </form>
       </div>
 
@@ -1061,18 +1066,16 @@ async function carregarConfig() {
     : `<p class="muted">Nenhum cartão cadastrado ainda.</p>`;
   contasCache = contas.data || []; cartoesCache = cartoes.data || []; categoriasCache = categorias.data || [];
   carregarLancamentos(); consultar();
+  const catsAba = (categorias.data || []).filter(c => c.tipo === abaCategoria);
   $("lista-categorias").innerHTML = categorias.error ? `<p class="muted">${esc(categorias.error.message)}</p>`
-    : categorias.data.length ? categorias.data.map(c => `
+    : catsAba.length ? catsAba.map(c => `
       <div class="item config-item" data-tabela="categorias" data-id="${esc(c.id)}">${botoesItem}
-        <strong>${esc(c.nome)}</strong> <span class="selo ${c.tipo === "receita" ? "selo-receita" : "selo-despesa"}">${esc(c.tipo)}</span>
+        <strong>${esc(c.nome)}</strong>
         <form class="form-editar oculto">
           <div><label>Nome *</label><input name="nome" value="${esc(c.nome)}" required></div>
-          <div><label>Tipo</label><select name="tipo">
-            <option value="despesa" ${c.tipo === "despesa" ? "selected" : ""}>Despesa</option>
-            <option value="receita" ${c.tipo === "receita" ? "selected" : ""}>Receita</option></select></div>
           <button type="submit">Salvar</button> <span class="muted msg"></span>
         </form></div>`).join("")
-    : `<p class="muted">Nenhuma categoria cadastrada ainda.</p>`;
+    : `<p class="muted">Nenhuma categoria de ${abaCategoria} cadastrada ainda.</p>`;
   document.querySelectorAll(".config-item").forEach(item => {
     const tabela = item.dataset.tabela, id = item.dataset.id;
     const form = item.querySelector(".form-editar");
@@ -1227,7 +1230,16 @@ ligar("form-cartao", "cartoes", d => {
   ["limite","dia_fechamento","dia_vencimento"].forEach(k => { if (d[k] !== null) d[k] = Number(d[k]); });
   return d;
 });
-ligar("form-categoria", "categorias");
+let abaCategoria = "despesa";
+document.querySelectorAll(".cat-aba").forEach(aba =>
+  aba.addEventListener("click", () => {
+    abaCategoria = aba.dataset.catTipo;
+    document.querySelectorAll(".cat-aba").forEach(a =>
+      a.classList.toggle("ativa", a.dataset.catTipo === abaCategoria));
+    $("cat-nova-titulo").textContent = `Nova categoria de ${abaCategoria}`;
+    carregarConfig();
+  }));
+ligar("form-categoria", "categorias", d => { d.tipo = abaCategoria; return d; });
 ligar("form-tag", "tags");
 
 
