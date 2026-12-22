@@ -296,13 +296,17 @@
   .bloco-inicio.arrastando{opacity:.45;outline:2px dashed var(--roxo-600)}
   @media(max-width:899px){.inicio-grade{grid-template-columns:minmax(0,1fr)}.bloco-largo{grid-column:span 1}.inicio-grade .card{min-width:0}}
   .kpis{gap:14px}
-  .kpi{background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:18px 20px}
-  .kpi-receita{border-color:#a7f3d0}.kpi-despesa{border-color:#fecdd3}.kpi-saldo{border-color:#ddd6fe}
-  .kpi-topo{display:flex;justify-content:space-between;align-items:flex-start}
-  .kpi .rotulo{font-size:12.5px;letter-spacing:.08em}
-  .kpi-receita .rotulo{color:#047857}.kpi-despesa .rotulo{color:#be123c}.kpi-saldo .rotulo{color:#475569}
-  .kpi-icone{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px}
-  .kpi-receita .kpi-icone{background:#ecfdf5}.kpi-despesa .kpi-icone{background:#fff1f2}.kpi-saldo .kpi-icone{background:#f1f5f9}
+  .kpi{position:relative;background:#fff;border:1px solid #ede9fe;border-radius:18px;padding:20px;box-shadow:0 10px 26px rgba(76,29,149,.10)}
+  .kpi::before{content:"";position:absolute;top:0;left:22px;right:22px;height:5px;border-radius:0 0 5px 5px;background:#ddd6fe}
+  .kpi-receita::before,.kpi-saldo-positivo::before{background:#047857}
+  .kpi-despesa::before,.kpi-saldo-negativo::before{background:#be123c}
+  .kpi-saldo-zero::before{background:#7c3aed}
+  .kpi-topo{display:flex;align-items:center;gap:12px}
+  .kpi .rotulo{font-size:12.5px;letter-spacing:.08em;color:#64748b}
+  .kpi-icone{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;flex:0 0 auto}
+  .kpi-receita .kpi-icone,.kpi-saldo-positivo .kpi-icone{background:#d1fae5;color:#047857}
+  .kpi-despesa .kpi-icone,.kpi-saldo-negativo .kpi-icone{background:#ffe4e6;color:#be123c}
+  .kpi-saldo-zero .kpi-icone{background:#ede9fe;color:#7c3aed}
   .kpi .numero{font-size:26px;margin-top:14px}
   body.escuro .kpi{background:#241536}
   .modal-caixa>div:first-child{gap:12px}
@@ -645,12 +649,8 @@
   body.escuro .cx-lista,body.escuro .menu-acoes{background:#241840;border-color:#7a5cc0}
   body.escuro .cx-item,body.escuro .menu-acoes button{color:#ffffff}
   body.escuro .cx-item:hover,body.escuro .menu-acoes button:hover{background:#34245e}
-  body.escuro .kpi-receita{border-color:#2f9e6e}
-  body.escuro .kpi-despesa{border-color:#e0526e}
-  body.escuro .kpi-saldo{border-color:#7a5cc0}
-  body.escuro .kpi-receita .rotulo{color:#6ee7b7}
-  body.escuro .kpi-despesa .rotulo{color:#fda4af}
-  body.escuro .kpi-saldo .rotulo{color:#c4b5fd}
+  body.escuro .kpi{border-color:#4c1d95;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+  body.escuro .kpi .rotulo{color:#cdc0ec}
   body.escuro #inicio-contas .linha-fina:nth-child(even),
   body.escuro #inicio-cartoes .linha-fina:nth-child(even),
   body.escuro #inicio-vencimentos .linha-fina:nth-child(even),
@@ -2655,10 +2655,13 @@ const noMes = (l, ano, mes) => (l.data || "").slice(0,7) === `${ano}-${String(me
 function kpisHtml(rec, des, pendente, periodo) {
   const sufixo = periodo || "do mês";
   const saldo = rec - des;
+  const classeSaldo = saldo > 0 ? "kpi-saldo-positivo" : saldo < 0 ? "kpi-saldo-negativo" : "kpi-saldo-zero";
+  const iconeSaldo = saldo > 0 ? "↑" : saldo < 0 ? "↓" : "=";
+  const corSaldo = saldo > 0 ? "#047857" : saldo < 0 ? "#be123c" : "#7c3aed";
   return `
-    <div class="kpi kpi-receita"><div class="kpi-topo"><div class="rotulo">Receitas ${sufixo}</div><span class="kpi-icone">⬆️</span></div><div class="numero" style="color:#047857">${brl(rec)}</div></div>
-    <div class="kpi kpi-despesa"><div class="kpi-topo"><div class="rotulo">Despesas ${sufixo}</div><span class="kpi-icone">⬇️</span></div><div class="numero" style="color:#be123c">${brl(des)}</div></div>
-    <div class="kpi kpi-saldo"><div class="kpi-topo"><div class="rotulo">Saldo ${sufixo}</div><span class="kpi-icone">⚖️</span></div><div class="numero" style="color:${saldo >= 0 ? "#047857" : "#be123c"}">${brl(saldo)}</div></div>
+    <div class="kpi kpi-receita"><div class="kpi-topo"><span class="kpi-icone">↑</span><div class="rotulo">Receitas ${sufixo}</div></div><div class="numero" style="color:#047857">${brl(rec)}</div></div>
+    <div class="kpi kpi-despesa"><div class="kpi-topo"><span class="kpi-icone">↓</span><div class="rotulo">Despesas ${sufixo}</div></div><div class="numero" style="color:#be123c">${brl(des)}</div></div>
+    <div class="kpi ${classeSaldo}"><div class="kpi-topo"><span class="kpi-icone">${iconeSaldo}</span><div class="rotulo">Saldo ${sufixo}</div></div><div class="numero" style="color:${corSaldo}">${brl(saldo)}</div></div>
 `;
 }
 
