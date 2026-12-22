@@ -524,8 +524,8 @@
   .bloco-inicio.encolhido>*:not(h2){display:none}
 
   /* Setinha sem empurrar os valores */
-  .bloco-inicio h2{position:relative;padding-right:44px}
-  .btn-encolher{float:none;position:absolute;right:0;top:0;transform:translateY(-4px)}
+  .bloco-inicio h2{display:flex;align-items:center;gap:8px}
+  .btn-encolher{float:none;margin-left:auto;order:2;flex:0 0 auto}
 
   /* Linhas alternadas lilás/branco */
   #inicio-saldos .linha-fina:nth-child(odd),
@@ -808,7 +808,7 @@
   .lp-cel .pontos i{width:5px;height:5px;border-radius:50%;background:#7c3aed}
   .lp-cel.hoje{border:3px solid #f59e0b;color:#b45309;font-weight:800}
   .lp-cel.hoje::after{content:"HOJE";position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#f59e0b;color:#fff;font-size:8px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:1px 6px;line-height:1.5}
-  .bloco-total{float:right;margin-right:44px;font-size:15px;font-weight:800;white-space:nowrap}
+  .bloco-total{order:3;margin-left:4px;font-size:15px;font-weight:800;white-space:nowrap}
   .lp-rodape{margin-top:34px;color:#6b5b95;font-size:16px;text-align:center}
   .lp-copyright{margin-top:18px;padding-top:18px;border-top:1px solid #ddd6fe;color:#6b5b95;font-size:14px;text-align:center}
   body.escuro .lp-copyright{border-top-color:#4c1d95;color:#cdc0ec}
@@ -3313,6 +3313,7 @@ carregar();
 
   // Encolher/expandir blocos do Início com um clique
   document.querySelectorAll(".bloco-inicio").forEach(bloco => {
+    if (bloco.dataset.bloco === "resumo") return;
     const titulo = bloco.querySelector("h2");
     if (!titulo) return;
     const btn = document.createElement("button");
