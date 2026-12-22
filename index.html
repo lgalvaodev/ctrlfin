@@ -1046,7 +1046,8 @@ $("btn-tema").addEventListener("click", () => {
   atualizarBotaoTema();
 });
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let valoresOcultos = localStorage.getItem("ctrlfin-valores-ocultos") === "1";
+let valoresOcultos = false;
+try { valoresOcultos = localStorage.getItem("ctrlfin-valores-ocultos") === "1"; } catch (e) {}
 const brl = v => valoresOcultos ? "R$ ••••••" : Number(v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
 const OLHO_ABERTO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
 const OLHO_RISCADO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>';
@@ -1054,14 +1055,16 @@ function atualizarBotaoOlho() { $("btn-olho").innerHTML = valoresOcultos ? OLHO_
 atualizarBotaoOlho();
 $("btn-olho").addEventListener("click", () => {
   valoresOcultos = !valoresOcultos;
-  localStorage.setItem("ctrlfin-valores-ocultos", valoresOcultos ? "1" : "0");
+  try { localStorage.setItem("ctrlfin-valores-ocultos", valoresOcultos ? "1" : "0"); } catch (e) {}
   atualizarBotaoOlho();
-  renderInicio(); renderDashboard(); consultar();
+  if (perfil) { renderInicio(); renderDashboard(); consultar(); }
 });
 let perfil = null;
+let recuperandoSenha = location.hash.includes("type=recovery");
 
 function abrirPagina(pagina) {
-  const btn = document.querySelector(`#menu button[data-pagina="${pagina}"]`);
+  let btn = document.querySelector(`#menu button[data-pagina="${pagina}"]`);
+  if (!btn) { pagina = "inicio"; btn = document.querySelector('#menu button[data-pagina="inicio"]'); }
   if (!btn) return;
   document.querySelectorAll("#menu button").forEach(b => b.classList.toggle("ativo", b === btn));
   mostrar("pagina-inicio", pagina === "inicio");
@@ -1167,7 +1170,7 @@ async function carregarConfig() {
     db.from("categorias").select("*").eq("ativo", true).order("tipo").order("nome"),
     db.from("tags").select("*").eq("ativo", true).order("nome"),
   ]);
-  if (!tags.error && tags.data.length) { TAGS = tags.data.map(t => t.nome); renderTagsLancamento(); }
+  if (!tags.error) { TAGS = (tags.data || []).map(t => t.nome); renderTagsLancamento(); }
   $("lista-tags").innerHTML = tags.error
     ? `<p class="muted">Rode o script de tags no Supabase para ativar o cadastro de tags.</p>`
     : tags.data.length ? tags.data.map(t => `
@@ -1220,6 +1223,11 @@ async function carregarConfig() {
 }
 
 async function carregar() {
+  if (recuperandoSenha) {
+    mostrar("login-wrap", true); mostrar("app", false);
+    mostrarAuth("form-nova-senha");
+    return;
+  }
   const { data: { session } } = await db.auth.getSession();
   mostrar("login-wrap", !session); mostrar("app", !!session);
   if (!session) return;
@@ -1286,6 +1294,7 @@ $("form-nova-senha").addEventListener("submit", async ev => {
     msg.textContent = "Não foi possível salvar: " + error.message;
     mostrar("msg-nova-senha", true);
   } else {
+    recuperandoSenha = false;
     history.replaceState(null, "", location.pathname);
     carregar();
   }
@@ -1363,10 +1372,10 @@ ligar("form-tag", "tags");
 
 
 
-let TAGS = ["Extra", "Variável", "Fixa", "Casa"];
+let TAGS = [];
 const htmlTags = (classe, indice) => TAGS.map(t =>
   `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
-     <input type="checkbox" class="${classe}" data-indice="${indice ?? ""}" value="${t}" style="width:auto"> ${t}
+     <input type="checkbox" class="${classe}" data-indice="${indice ?? ""}" value="${esc(t)}" style="width:auto"> ${esc(t)}
    </label>`).join("");
 function renderTagsLancamento() { $("lanc-tags").innerHTML = htmlTags("lanc-tag"); }
 renderTagsLancamento();
@@ -1395,8 +1404,15 @@ function filtrarCategoriasLancamento() {
 }
 $("lanc-tipo").addEventListener("change", filtrarCategoriasLancamento);
 
+const parseValorBR = v => {
+  const t = String(v ?? "").trim().replace(/R\$/g, "").replace(/\s/g, "");
+  if (!t) return NaN;
+  if (t.includes(",")) return Number(t.replace(/\./g, "").replace(",", "."));
+  if (/^-?\d+\.\d{1,2}$/.test(t)) return Number(t);
+  return Number(t.replace(/\./g, ""));
+};
 const formatarValor = v => {
-  const n = Number(String(v).replace(/[^0-9,]/g, "").replace(",", "."));
+  const n = parseValorBR(v);
   return isNaN(n) || v === "" ? "" : n.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
 };
 (() => {
@@ -1593,7 +1609,11 @@ $("form-lancamento").addEventListener("submit", async ev => {
   delete dados.situacao;
   if (!dados.cartao_id || !dados.fatura) dados.fatura = null;
   dados.recorrente = ev.target.elements.recorrente.checked;
-  dados.valor = Number(String(dados.valor).replace(/\./g, "").replace(",", "."));
+  dados.valor = parseValorBR(dados.valor);
+  if (!isFinite(dados.valor) || dados.valor <= 0) {
+    ev.target.querySelector(".msg").textContent = "Valor inválido: informe um valor maior que zero.";
+    return;
+  }
   ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
   dados.tags = [...document.querySelectorAll(".lanc-tag")].filter(c => c.checked).map(c => c.value);
   dados.criado_por = perfil?.id; dados.dono_id = perfil?.id;
@@ -1634,27 +1654,39 @@ function parseOFX(texto) {
   const blocos = texto.split(/<STMTTRN>/i).slice(1);
   return blocos.map(b => {
     const campo = tag => { const m = b.match(new RegExp("<" + tag + ">([^<\r\n]+)", "i")); return m ? m[1].trim() : ""; };
-    const valor = parseFloat(campo("TRNAMT").replace(",", "."));
+    const valor = parseValorBR(campo("TRNAMT"));
     const dt = campo("DTPOSTED").replace(/[^0-9]/g, "");
     const data = dt.length >= 8 ? `${dt.slice(0,4)}-${dt.slice(4,6)}-${dt.slice(6,8)}` : null;
     return { descricao: campo("MEMO") || campo("NAME") || "Lançamento importado", valor,
       data, fitid: campo("FITID") };
   }).filter(x => x.data && !isNaN(x.valor) && x.valor !== 0);
 }
+function dividirLinhaCSV(linha, sep) {
+  const cols = []; let atual = "", aspas = false;
+  for (let i = 0; i < linha.length; i++) {
+    const c = linha[i];
+    if (c === '"') {
+      if (aspas && linha[i + 1] === '"') { atual += '"'; i++; }
+      else aspas = !aspas;
+    } else if (c === sep && !aspas) { cols.push(atual); atual = ""; }
+    else atual += c;
+  }
+  cols.push(atual);
+  return cols.map(c => c.trim());
+}
 function parseCSV(texto) {
   const linhas = texto.split(/\r?\n/).filter(l => l.trim());
   if (!linhas.length) return [];
   const sep = linhas[0].includes(";") ? ";" : ",";
-  const cab = linhas[0].toLowerCase().split(sep).map(c => c.trim());
+  const cab = dividirLinhaCSV(linhas[0].toLowerCase(), sep);
   const idx = nomes => cab.findIndex(c => nomes.some(n => c.includes(n)));
   const iData = idx(["data"]), iDesc = idx(["descri", "hist", "memo", "lançamento", "lancamento"]),
         iValor = idx(["valor", "amount", "montante"]);
   const inicio = (iData >= 0 || iValor >= 0) ? 1 : 0;
   const resultado = [];
   for (let i = inicio; i < linhas.length; i++) {
-    const cols = linhas[i].split(sep).map(c => c.trim().replace(/^"|"$/g, ""));
-    const bruto = (cols[iValor >= 0 ? iValor : cols.length - 1] || "").replace(/R\$/g, "").replace(/\./g, "").replace(",", ".");
-    const valor = parseFloat(bruto);
+    const cols = dividirLinhaCSV(linhas[i], sep);
+    const valor = parseValorBR(cols[iValor >= 0 ? iValor : cols.length - 1] || "");
     let data = cols[iData >= 0 ? iData : 0] || "";
     const m = data.match(/(\d{2})\/(\d{2})\/(\d{4})/);
     if (m) data = `${m[3]}-${m[2]}-${m[1]}`;
@@ -1726,16 +1758,32 @@ $("btn-previa").addEventListener("click", async () => {
   const destinoId = $("imp-conta").value || null;
   if (!destinoId) { $("imp-msg").textContent = destinoTipo === "cartao" ? "Selecione o cartão de destino." : "Selecione a conta de destino."; return; }
   const historicoImp = (typeof resumoCache !== "undefined" && resumoCache.length) ? resumoCache : [];
-  importacaoPendente = itens.map(x => ({
-    tipo: x.valor >= 0 ? "receita" : "despesa",
-    descricao: limparDescricaoImp(x.descricao), valor: Math.abs(x.valor), data: x.data,
-    conta_id: destinoTipo === "conta" ? destinoId : null,
-    cartao_id: destinoTipo === "cartao" ? destinoId : null,
-    pago: destinoTipo === "conta",
-    origem: /\.ofx$/i.test(arq.name) ? "importacao_ofx" : "importacao_csv",
-    identificador_externo: x.fitid ? `ofx:${destinoTipo}:${destinoId}:${x.fitid}` : `csv:${destinoTipo}:${destinoId}:${x.data}:${x.valor}:${x.descricao}`,
-    criado_por: perfil?.id, dono_id: perfil?.id,
-  }));
+  const cartaoDestino = destinoTipo === "cartao" ? cartoesCache.find(c => c.id === destinoId) : null;
+  const faturaDe = data => {
+    if (!cartaoDestino) return null;
+    const [a, m, d] = data.split("-").map(Number);
+    if (cartaoDestino.dia_fechamento && d > cartaoDestino.dia_fechamento) {
+      const prox = new Date(a, m, 1);
+      return `${prox.getFullYear()}-${String(prox.getMonth() + 1).padStart(2, "0")}`;
+    }
+    return data.slice(0, 7);
+  };
+  const vistosImp = {};
+  importacaoPendente = itens.map(x => {
+    const baseId = x.fitid ? `ofx:${destinoTipo}:${destinoId}:${x.fitid}` : `csv:${destinoTipo}:${destinoId}:${x.data}:${x.valor}:${x.descricao}`;
+    vistosImp[baseId] = (vistosImp[baseId] || 0) + 1;
+    return {
+      tipo: x.valor >= 0 ? "receita" : "despesa",
+      descricao: limparDescricaoImp(x.descricao), valor: Math.abs(x.valor), data: x.data,
+      conta_id: destinoTipo === "conta" ? destinoId : null,
+      cartao_id: destinoTipo === "cartao" ? destinoId : null,
+      fatura: faturaDe(x.data),
+      pago: destinoTipo === "conta",
+      origem: /\.ofx$/i.test(arq.name) ? "importacao_ofx" : "importacao_csv",
+      identificador_externo: vistosImp[baseId] > 1 ? `${baseId}:${vistosImp[baseId]}` : baseId,
+      criado_por: perfil?.id, dono_id: perfil?.id,
+    };
+  });
   importacaoPendente.forEach(l => {
     l._parcela = detectarParcelaImp(l.descricao);
     l._sugestao = sugerirClassificacaoImp(l, historicoImp);
@@ -1821,14 +1869,16 @@ const opcoesFatura = selecionada => {
   }
   return html;
 };
-let modalNoAtual = null, modalPaiAtual = null;
+let pilhaModal = [], modalAtual = null;
 function avisar(mensagem) {
   return new Promise(resolver => {
     const no = document.createElement("div");
     no.innerHTML = `<p style="white-space:pre-line;margin:4px 0 18px">${esc(mensagem)}</p>
       <div style="display:flex;justify-content:flex-end"><button type="button" class="btn-aviso-ok" style="margin-top:0;text-align:center">Entendi</button></div>`;
-    abrirModal("⚠️ Atenção", no);
-    no.querySelector(".btn-aviso-ok").addEventListener("click", () => { fecharModal(); resolver(); });
+    let resolvido = false;
+    const concluir = () => { if (!resolvido) { resolvido = true; resolver(); } };
+    abrirModal("⚠️ Atenção", no, concluir);
+    no.querySelector(".btn-aviso-ok").addEventListener("click", () => { concluir(); fecharModal(); });
   });
 }
 function confirmar(mensagem, textoBotao = "Confirmar", perigo = false) {
@@ -1839,31 +1889,45 @@ function confirmar(mensagem, textoBotao = "Confirmar", perigo = false) {
         <button type="button" class="secundario btn-conf-cancelar" style="margin-top:0;text-align:center">Cancelar</button>
         <button type="button" class="btn-conf-ok" style="margin-top:0;text-align:center${perigo ? ";background:#e5484d" : ""}">${esc(textoBotao)}</button>
       </div>`;
-    abrirModal("⚠️ Atenção", no);
-    no.querySelector(".btn-conf-cancelar").addEventListener("click", () => { fecharModal(); resolver(false); });
-    no.querySelector(".btn-conf-ok").addEventListener("click", () => { fecharModal(); resolver(true); });
+    let resolvido = false;
+    const concluir = v => { if (!resolvido) { resolvido = true; resolver(v); } };
+    abrirModal("⚠️ Atenção", no, () => concluir(false));
+    no.querySelector(".btn-conf-cancelar").addEventListener("click", () => { concluir(false); fecharModal(); });
+    no.querySelector(".btn-conf-ok").addEventListener("click", () => { concluir(true); fecharModal(); });
   });
 }
-function abrirModal(titulo, no) {
-  fecharModal();
-  modalNoAtual = no; modalPaiAtual = no.parentNode;
-  $("modal-titulo").textContent = titulo;
+function mostrarNoModal(item) {
+  $("modal-titulo").textContent = item.titulo;
   $("modal-conteudo").innerHTML = "";
-  no.classList.remove("oculto");
-  $("modal-conteudo").appendChild(no);
+  item.no.classList.remove("oculto");
+  $("modal-conteudo").appendChild(item.no);
   $("modal-caixa").style.transform = "";
   $("modal").classList.remove("oculto");
 }
+function guardarNoModal(item) {
+  if (item.pai && item.pai !== $("modal-conteudo")) {
+    item.no.classList.add("oculto");
+    item.pai.appendChild(item.no);
+  } else item.no.remove();
+}
+function abrirModal(titulo, no, aoFechar) {
+  if (modalAtual) pilhaModal.push(modalAtual);
+  modalAtual = { titulo, no, pai: no.parentNode, aoFechar };
+  mostrarNoModal(modalAtual);
+}
 function fecharModal() {
-  if (modalNoAtual && modalPaiAtual) {
-    if (modalPaiAtual === $("modal-conteudo")) {
-      modalNoAtual.remove();
-    } else {
-      modalNoAtual.classList.add("oculto");
-      modalPaiAtual.appendChild(modalNoAtual);
-    }
-  }
-  modalNoAtual = null; modalPaiAtual = null;
+  if (!modalAtual) { $("modal").classList.add("oculto"); return; }
+  const atual = modalAtual; modalAtual = null;
+  guardarNoModal(atual);
+  if (atual.aoFechar) atual.aoFechar();
+  const anterior = pilhaModal.pop();
+  if (anterior) { modalAtual = anterior; mostrarNoModal(anterior); }
+  else $("modal").classList.add("oculto");
+}
+function fecharTodosModais() {
+  const atual = modalAtual; modalAtual = null;
+  if (atual) { guardarNoModal(atual); if (atual.aoFechar) atual.aoFechar(); }
+  while (pilhaModal.length) guardarNoModal(pilhaModal.pop());
   $("modal").classList.add("oculto");
 }
 $("modal-fechar").addEventListener("click", fecharModal);
@@ -1985,7 +2049,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     if (dataMassa) mudancas.data = dataMassa;
     const valorMassa = no.querySelector("#massa-valor").value.trim();
     if (valorMassa) {
-      const v = Number(valorMassa.replace(/\./g, "").replace(",", "."));
+      const v = parseValorBR(valorMassa);
       if (!v || v <= 0) { no.querySelector("#massa-msg").textContent = "Valor inválido. Confira o valor ou deixe vazio para manter como está."; return; }
       mudancas.valor = v;
     }
@@ -2016,12 +2080,16 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     if (!(await confirmar(`Alterar ${ids.length} lançamento(s)?\n${resumo.join("\n")}`, "Alterar"))) return;
     const { error } = await db.from("lancamentos").update(mudancas).in("id", ids);
     if (error) { no.querySelector("#massa-msg").textContent = "Erro: " + error.message; return; }
-    fecharModal(); consultar(); carregarLancamentos();
+    fecharTodosModais(); consultar(); carregarLancamentos();
   });
 });
 async function consultar() {
   const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
-  if (!$("f-conta").options.length) { $("f-conta").innerHTML = op(contasCache, "Todas"); $("f-cartao").innerHTML = op(cartoesCache, "Todos"); }
+  const contaSelecionada = $("f-conta").value, cartaoSelecionado = $("f-cartao").value;
+  $("f-conta").innerHTML = op(contasCache, "Todas");
+  $("f-cartao").innerHTML = op(cartoesCache, "Todos");
+  if (contasCache.some(c => c.id === contaSelecionada)) $("f-conta").value = contaSelecionada;
+  if (cartoesCache.some(c => c.id === cartaoSelecionado)) $("f-cartao").value = cartaoSelecionado;
   const tipoFiltroCat = $("f-tipo").value;
   const catsFiltro = tipoFiltroCat ? categoriasCache.filter(c => c.tipo === tipoFiltroCat) : categoriasCache;
   const catSelecionada = $("f-categoria").value;
@@ -2044,24 +2112,37 @@ async function consultar() {
     $("f-mes-ano").innerHTML = opcoesMes;
     $("f-fatura").innerHTML = opcoesFatura;
   }
-  let q = db.from("lancamentos").select("*").order("data", {ascending:false}).limit(300);
   const busca = $("f-busca").value.trim();
-  if (busca) q = q.ilike("descricao", "%" + busca + "%");
-  if ($("f-mes-ano").value) {
-    const [anoSel, mesSel] = $("f-mes-ano").value.split("-").map(Number);
-    const ini = `${anoSel}-${String(mesSel).padStart(2,"0")}-01`;
-    const fim = `${mesSel === 12 ? anoSel + 1 : anoSel}-${String(mesSel === 12 ? 1 : mesSel + 1).padStart(2,"0")}-01`;
-    q = q.gte("data", ini).lt("data", fim);
+  const montarConsulta = () => {
+    let q = db.from("lancamentos").select("*").order("data", {ascending:false});
+    if ($("f-mes-ano").value) {
+      const [anoSel, mesSel] = $("f-mes-ano").value.split("-").map(Number);
+      const ini = `${anoSel}-${String(mesSel).padStart(2,"0")}-01`;
+      const fim = `${mesSel === 12 ? anoSel + 1 : anoSel}-${String(mesSel === 12 ? 1 : mesSel + 1).padStart(2,"0")}-01`;
+      q = q.gte("data", ini).lt("data", fim);
+    }
+    if ($("f-fatura").value) q = q.eq("fatura", $("f-fatura").value);
+    if ($("f-tipo").value) q = q.eq("tipo", $("f-tipo").value);
+    if ($("f-categoria").value) q = q.eq("categoria_id", $("f-categoria").value);
+    if ($("f-conta").value) q = q.eq("conta_id", $("f-conta").value);
+    if ($("f-cartao").value) q = q.eq("cartao_id", $("f-cartao").value);
+    if ($("f-pago").value) q = q.eq("pago", $("f-pago").value === "true");
+    if ($("f-tag").value) q = q.contains("tags", [$("f-tag").value]);
+    return q;
+  };
+  // busca em páginas de 1000, sem corte: o resumo soma tudo que o filtro pegou
+  let data = [];
+  for (let de = 0; ; de += 1000) {
+    const { data: pagina, error } = await montarConsulta().range(de, de + 999);
+    if (error) { $("lista-consulta").innerHTML = `<p class="muted">Erro: ${esc(error.message)}</p>`; return; }
+    data.push(...(pagina || []));
+    if (!pagina || pagina.length < 1000) break;
   }
-  if ($("f-fatura").value) q = q.eq("fatura", $("f-fatura").value);
-  if ($("f-tipo").value) q = q.eq("tipo", $("f-tipo").value);
-  if ($("f-categoria").value) q = q.eq("categoria_id", $("f-categoria").value);
-  if ($("f-conta").value) q = q.eq("conta_id", $("f-conta").value);
-  if ($("f-cartao").value) q = q.eq("cartao_id", $("f-cartao").value);
-  if ($("f-pago").value) q = q.eq("pago", $("f-pago").value === "true");
-  if ($("f-tag").value) q = q.contains("tags", [$("f-tag").value]);
-  const { data, error } = await q;
-  if (error) { $("lista-consulta").innerHTML = `<p class="muted">Erro: ${esc(error.message)}</p>`; return; }
+  if (busca) {
+    const semAcento = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const termo = semAcento(busca);
+    data = data.filter(l => semAcento(l.descricao).includes(termo));
+  }
   consultaCache = data;
   const rec = data.filter(l => !l.interna && l.tipo === "receita").reduce((a,l) => a + Number(l.valor), 0);
   const des = data.filter(l => !l.interna && l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
@@ -2145,6 +2226,13 @@ async function consultar() {
     const id = form.dataset.id;
     form.querySelector(".cartao-edit").addEventListener("change", e =>
       form.querySelector(".fatura-edit").classList.toggle("oculto", !e.target.value));
+    form.elements.tipo.addEventListener("change", () => {
+      const atual = form.elements.categoria_id.value;
+      const lista = categoriasCache.filter(c => c.tipo === form.elements.tipo.value);
+      form.elements.categoria_id.innerHTML = `<option value="">Sem categoria</option>` +
+        lista.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
+      if (lista.some(c => c.id === atual)) form.elements.categoria_id.value = atual;
+    });
     form.querySelector(".valor-edit").addEventListener("blur", e => {
       e.target.value = formatarValor(e.target.value);
     });
@@ -2153,7 +2241,7 @@ async function consultar() {
       const { error } = await db.from("lancamentos").update({
         tipo: form.elements.tipo.value,
         descricao: form.elements.descricao.value.trim(),
-        valor: Number(String(form.elements.valor.value).replace(/\./g, "").replace(",", ".")),
+        valor: parseValorBR(form.elements.valor.value),
         data: form.elements.data.value,
         categoria_id: form.elements.categoria_id.value || null,
         conta_id: form.elements.conta_id.value || null,
@@ -2166,14 +2254,14 @@ async function consultar() {
         atualizado_em: new Date().toISOString(),
       }).eq("id", id);
       form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
-      if (!error) { fecharModal(); consultar(); carregarLancamentos(); }
+      if (!error) { fecharTodosModais(); consultar(); carregarLancamentos(); }
     });
     form.querySelector(".btn-excluir-modal").addEventListener("click", async () => {
       if (!(await confirmar("🚨 ATENÇÃO! Você está prestes a excluir este lançamento.\n\nEssa ação é definitiva: ele some do sistema, dos saldos e dos gráficos, e NÃO dá para desfazer nem recuperar.", "Sim, quero excluir", true))) return;
       if (!(await confirmar("🚨 Última chance! Confirma a exclusão definitiva deste lançamento?\n\nDepois de confirmar, não existe desfazer.", "Excluir agora", true))) return;
       const { error } = await db.from("lancamentos").delete().eq("id", id);
       if (error) form.querySelector(".msg").textContent = "Erro: " + error.message;
-      else { fecharModal(); consultar(); carregarLancamentos(); }
+      else { fecharTodosModais(); consultar(); carregarLancamentos(); }
     });
     form.querySelector(".btn-duplicar").addEventListener("click", async () => {
       const orig = consultaCache.find(x => x.id === id);
@@ -2181,7 +2269,7 @@ async function consultar() {
       delete copia.id; delete copia.criado_em; delete copia.atualizado_em;
       copia.descricao = form.elements.descricao.value.trim() || orig.descricao;
       copia.tipo = form.elements.tipo.value;
-      copia.valor = Number(String(form.elements.valor.value).replace(/\./g, "").replace(",", ".")) || orig.valor;
+      copia.valor = parseValorBR(form.elements.valor.value) > 0 ? parseValorBR(form.elements.valor.value) : orig.valor;
       copia.data = form.elements.data.value || orig.data;
       copia.categoria_id = form.elements.categoria_id.value || null;
       copia.conta_id = form.elements.conta_id.value || null;
@@ -2542,7 +2630,7 @@ function renderMatriz(ano) {
 function renderDashboard() {
   if (!$("d-ano").options.length) {
     const anoAtual = new Date().getFullYear();
-    $("d-ano").innerHTML = [anoAtual + 1, anoAtual].filter(a => a >= 2026)
+    $("d-ano").innerHTML = [anoAtual + 1, anoAtual, anoAtual - 1, anoAtual - 2]
       .map(a => `<option ${a === anoAtual ? "selected" : ""}>${a}</option>`).join("");
     $("d-ano").value = String(anoAtual);
     $("d-mes-num").value = String(new Date().getMonth() + 1);
@@ -2817,10 +2905,10 @@ carregar();
   function sincronizarTagsWeb() {
     const escolhidas = [...document.querySelectorAll("#lanc-tags input[type=checkbox]:checked")].map(cb => cb.value);
     $("lanc-tags-escolhidas").innerHTML = escolhidas.map(t =>
-      `<button type="button" class="tag-escolhida" data-tag="${t}">${t} ×</button>`).join("");
+      `<button type="button" class="tag-escolhida" data-tag="${esc(t)}">${esc(t)} ×</button>`).join("");
     $("lanc-tags-escolhidas").querySelectorAll(".tag-escolhida").forEach(b => {
       b.onclick = () => {
-        const cb = document.querySelector(`#lanc-tags input[value="${b.dataset.tag}"]`);
+        const cb = [...document.querySelectorAll("#lanc-tags input[type=checkbox]")].find(x => x.value === b.dataset.tag);
         if (cb) { cb.checked = false; sincronizarTagsWeb(); }
       };
     });
@@ -2831,12 +2919,12 @@ carregar();
     const opcoes = TAGS.filter(t => !escolhidas.includes(t) && t.toLowerCase().includes(termo));
     const lista = $("lanc-tags-lista");
     lista.innerHTML = opcoes.length
-      ? opcoes.map(t => `<div class="tag-opcao" data-tag="${t}">🏷 ${t}</div>`).join("")
+      ? opcoes.map(t => `<div class="tag-opcao" data-tag="${esc(t)}">🏷 ${esc(t)}</div>`).join("")
       : `<div class="tag-opcao muted">Nenhuma tag encontrada</div>`;
     lista.classList.remove("oculto");
     lista.querySelectorAll(".tag-opcao[data-tag]").forEach(el => {
       el.onclick = () => {
-        const cb = document.querySelector(`#lanc-tags input[value="${el.dataset.tag}"]`);
+        const cb = [...document.querySelectorAll("#lanc-tags input[type=checkbox]")].find(x => x.value === el.dataset.tag);
         if (cb) cb.checked = true;
         $("lanc-tags-busca").value = "";
         sincronizarTagsWeb(); mostrarListaTags();
