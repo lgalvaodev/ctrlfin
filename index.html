@@ -1334,6 +1334,7 @@
       </div>
     </div>
     <div id="erro-app" class="erro oculto"></div>
+    <p class="lp-copyright">Copyright © <span id="app-ano">2026</span> CTRL+FIN - Todos os direitos reservados.</p>
     <div id="modal" class="modal-fundo oculto">
       <div class="modal-caixa" id="modal-caixa">
         <div class="modal-topo" id="modal-topo" title="Arraste para mover a janela">
@@ -3380,6 +3381,7 @@ if ("serviceWorker" in navigator) {
 
 /* Ano automático do rodapé da landing page. */
 document.getElementById("lp-ano").textContent = new Date().getFullYear();
+document.getElementById("app-ano").textContent = new Date().getFullYear();
 
 /* Botão único “Instalar app”: identifica aparelho/navegador e abre a janelinha certa. */
 (function () {
