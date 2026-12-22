@@ -1432,14 +1432,32 @@ async function renderGestao() {
   const maxAcessos = Math.max(1, ...(data.acessos_por_dia || []).map(a => a.usuarios));
   const barras = (data.acessos_por_dia || []).map(a =>
     `<div style="flex:1;text-align:center"><div title="${esc(String(a.dia).slice(0,10))}: ${a.usuarios} usuário(s)" style="height:${Math.round(a.usuarios / maxAcessos * 90)}px;background:var(--roxo-600);border-radius:6px 6px 0 0;margin:0 2px"></div><small class="muted">${esc(String(a.dia).slice(8,10))}</small></div>`).join("");
-  const linhas = usuarios.map(u => {
+  const desenharUsuarios = () => {
+    const busca = ($("gestao-busca")?.value || "").toLowerCase();
+    const situacao = $("gestao-situacao")?.value || "";
+    const ordem = $("gestao-ordem")?.value || "cadastro";
+    let lista = usuarios.filter(u => {
+      const d = diasDesde(u.ultimo_acesso);
+      if (busca && !(u.nome + " " + u.email).toLowerCase().includes(busca)) return false;
+      if (situacao === "ativos7" && !(d !== null && d <= 7)) return false;
+      if (situacao === "inativos7" && !(d === null || d > 7)) return false;
+      if (situacao === "inativos30" && !(d === null || d > 30)) return false;
+      if (situacao === "nunca-lancou" && u.total_lancamentos) return false;
+      return true;
+    });
+    lista = lista.slice().sort((a, b) => ordem === "acesso"
+      ? String(b.ultimo_acesso || "").localeCompare(String(a.ultimo_acesso || ""))
+      : String(a.criado_em || "").localeCompare(String(b.criado_em || "")));
+    $("gestao-lista").innerHTML = lista.length ? lista.map(u => {
     const dAcesso = diasDesde(u.ultimo_acesso);
     const dLanc = diasDesde(u.ultimo_lancamento_em);
     return `<div class="item"><strong>${esc(u.nome)}</strong> <span class="muted">${esc(u.email)}</span><br>
       <span class="muted">Cadastro: ${esc(String(u.criado_em || "").slice(0,10).split("-").reverse().join("/"))} ·
       Último acesso: ${dAcesso === null ? "nunca" : dAcesso === 0 ? "hoje" : "há " + dAcesso + " dia(s)"} ·
       Lançamentos: ${u.total_lancamentos || 0}${u.total_lancamentos ? " (último " + (dLanc === 0 ? "hoje" : "há " + dLanc + " dia(s)") + ")" : ""}</span></div>`;
-  }).join("");
+    }).join("") : '<p class="muted">Nenhum usuário nesse filtro.</p>';
+    $("gestao-qtd").textContent = lista.length + " de " + usuarios.length + " usuário(s)";
+  };
   caixa.innerHTML = `
     <div class="grade2">
       <div class="item"><strong>Usuários</strong><br><span style="font-size:28px">${data.total_usuarios}</span><br><span class="muted">+${data.novos_hoje} hoje · +${data.novos_7d} em 7 dias · +${data.novos_30d} em 30 dias</span></div>
@@ -1450,7 +1468,26 @@ async function renderGestao() {
     <h3>Acessos por dia (últimos 14 dias)</h3>
     <div style="display:flex;align-items:flex-end;min-height:110px">${barras}</div>
     <h3>Usuários</h3>
-    ${linhas || '<p class="muted">Nenhum usuário ainda.</p>'}`;
+    <div class="grade2">
+      <div><label>Buscar nome ou e-mail</label><input id="gestao-busca" placeholder="Ex.: Ana, gmail"></div>
+      <div><label>Situação</label><select id="gestao-situacao">
+        <option value="">Todos</option>
+        <option value="ativos7">Ativos nos últimos 7 dias</option>
+        <option value="inativos7">Sem usar há mais de 1 semana</option>
+        <option value="inativos30">Sem usar há mais de 1 mês</option>
+        <option value="nunca-lancou">Nunca lançaram nada</option>
+      </select></div>
+      <div><label>Ordenar por</label><select id="gestao-ordem">
+        <option value="cadastro">Data de cadastro</option>
+        <option value="acesso">Último acesso</option>
+      </select></div>
+    </div>
+    <p class="muted" id="gestao-qtd"></p>
+    <div id="gestao-lista"></div>`;
+  desenharUsuarios();
+  $("gestao-busca").addEventListener("input", desenharUsuarios);
+  $("gestao-situacao").addEventListener("change", desenharUsuarios);
+  $("gestao-ordem").addEventListener("change", desenharUsuarios);
 }
 let subabaLancamentos = "registrar";
 function abrirPagina(pagina) {
