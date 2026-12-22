@@ -1048,6 +1048,7 @@
     <button data-pagina="inicio" class="ativo">Início</button>
     <button data-pagina="lancamentos">Lançamentos</button>
     <button data-pagina="dashboard">Painel</button>
+    <button data-pagina="gestao" id="menu-gestao" class="oculto">Gestão</button>
     <button data-pagina="config" title="Configurações" aria-label="Configurações">⚙️</button>
     <button id="btn-olho" title="Mostrar/ocultar valores" aria-label="Mostrar ou ocultar valores"></button>
     <button id="btn-tema" title="Modo escuro/claro" aria-label="Alternar modo escuro e claro">🌙</button>
@@ -1316,9 +1317,11 @@
           <div><label>Conta</label><select id="f-conta"></select></div>
           <div><label>Cartão</label><select id="f-cartao"></select></div>
           <div><label>Tag</label><select id="f-tag"></select></div>
+          <div><label>Lançado/editado em</label><input id="f-lancado-em" type="date"></div>
           <div><label>Situação</label><select id="f-pago">
             <option value="">Todas</option><option value="true">Só pagos</option><option value="false">Só pendentes</option></select></div>
         </div>
+        <p class="muted" id="dias-sem-lancar"></p>
         <div id="barra-selecao" class="barra-selecao oculto">
           <strong id="barra-selecao-qtd"></strong>
           <button type="button" class="secundario" id="btn-marcar-todos">Marcar todos</button>
@@ -1331,6 +1334,13 @@
         <div class="consulta-cabecalho"><span></span><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Conta / Cartão</span><span>Situação</span><span style="text-align:right">Valor</span></div>
         <div id="lista-consulta"></div>
         </div>
+      </div>
+    </div>
+    <div id="pagina-gestao" class="oculto">
+      <div class="card">
+        <h2>📊 Gestão do CTRL+FIN</h2>
+        <p class="muted">Só números e datas de acesso. Nenhum lançamento, saldo ou categoria de outro usuário aparece aqui.</p>
+        <div id="gestao-conteudo"><p class="muted">Carregando…</p></div>
       </div>
     </div>
     <div id="erro-app" class="erro oculto"></div>
@@ -1410,6 +1420,38 @@ function fecharAuth() {
   mostrarLanding(true);
 }
 
+async function renderGestao() {
+  const caixa = $("gestao-conteudo");
+  const { data, error } = await db.rpc("gestao_resumo");
+  if (error) { caixa.innerHTML = `<p class="muted">Não consegui carregar a gestão: ${esc(error.message)}. Rode o SQL da gestão no Supabase.</p>`; return; }
+  const usuarios = data.usuarios || [];
+  const agora = Date.now();
+  const diasDesde = t => t ? Math.floor((agora - new Date(t)) / 86400000) : null;
+  const semAcesso = dias => usuarios.filter(u => { const d = diasDesde(u.ultimo_acesso); return d === null || d > dias; }).length;
+  const nuncaLancaram = usuarios.filter(u => !u.total_lancamentos).length;
+  const maxAcessos = Math.max(1, ...(data.acessos_por_dia || []).map(a => a.usuarios));
+  const barras = (data.acessos_por_dia || []).map(a =>
+    `<div style="flex:1;text-align:center"><div title="${esc(String(a.dia).slice(0,10))}: ${a.usuarios} usuário(s)" style="height:${Math.round(a.usuarios / maxAcessos * 90)}px;background:var(--roxo-600);border-radius:6px 6px 0 0;margin:0 2px"></div><small class="muted">${esc(String(a.dia).slice(8,10))}</small></div>`).join("");
+  const linhas = usuarios.map(u => {
+    const dAcesso = diasDesde(u.ultimo_acesso);
+    const dLanc = diasDesde(u.ultimo_lancamento_em);
+    return `<div class="item"><strong>${esc(u.nome)}</strong> <span class="muted">${esc(u.email)}</span><br>
+      <span class="muted">Cadastro: ${esc(String(u.criado_em || "").slice(0,10).split("-").reverse().join("/"))} ·
+      Último acesso: ${dAcesso === null ? "nunca" : dAcesso === 0 ? "hoje" : "há " + dAcesso + " dia(s)"} ·
+      Lançamentos: ${u.total_lancamentos || 0}${u.total_lancamentos ? " (último " + (dLanc === 0 ? "hoje" : "há " + dLanc + " dia(s)") + ")" : ""}</span></div>`;
+  }).join("");
+  caixa.innerHTML = `
+    <div class="grade2">
+      <div class="item"><strong>Usuários</strong><br><span style="font-size:28px">${data.total_usuarios}</span><br><span class="muted">+${data.novos_hoje} hoje · +${data.novos_7d} em 7 dias · +${data.novos_30d} em 30 dias</span></div>
+      <div class="item"><strong>Acessos</strong><br><span style="font-size:28px">${data.ativos_hoje} hoje</span><br><span class="muted">${data.ativos_7d} em 7 dias · ${data.ativos_30d} em 30 dias</span></div>
+      <div class="item"><strong>😴 Sem usar</strong><br><span class="muted">Mais de 1 semana: ${semAcesso(7)} usuário(s)<br>Mais de 1 mês: ${semAcesso(30)} usuário(s)<br>Nunca lançaram nada: ${nuncaLancaram} usuário(s)</span></div>
+      <div class="item"><strong>🎯 Campanhas</strong><br><span class="muted">Reativar quem sumiu há mais de 1 mês (${semAcesso(30)}), ajudar quem nunca lançou (${nuncaLancaram}) e desafio do mês para os ativos (${data.ativos_30d}).</span></div>
+    </div>
+    <h3>Acessos por dia (últimos 14 dias)</h3>
+    <div style="display:flex;align-items:flex-end;min-height:110px">${barras}</div>
+    <h3>Usuários</h3>
+    ${linhas || '<p class="muted">Nenhum usuário ainda.</p>'}`;
+}
 let subabaLancamentos = "registrar";
 function abrirPagina(pagina) {
   if (pagina === "consulta") { subabaLancamentos = "consultar"; pagina = "lancamentos"; }
@@ -1420,6 +1462,8 @@ function abrirPagina(pagina) {
   mostrar("pagina-inicio", pagina === "inicio");
   mostrar("pagina-dashboard", pagina === "dashboard");
   mostrar("pagina-config", pagina === "config");
+  mostrar("pagina-gestao", pagina === "gestao");
+  if (pagina === "gestao") renderGestao();
   $("pagina-config").style.display = pagina === "config" ? "block" : "none";
   mostrar("subabas-lancamentos", pagina === "lancamentos");
   $("subabas-lancamentos").style.display = pagina === "lancamentos" ? "flex" : "none";
@@ -1609,6 +1653,8 @@ async function carregar() {
   }
   perfil = p;
   $("quem").textContent = p ? "Olá, " + p.nome : session.user.email;
+  mostrar("menu-gestao", !!p && p.papel === "administrador");
+  db.rpc("registrar_acesso").then(() => {}, () => {});
   let paginaSalva = "inicio";
   try { paginaSalva = localStorage.getItem("ctrlfin-pagina") || "inicio"; } catch (e) {}
   abrirPagina(paginaSalva);
@@ -2454,6 +2500,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     if (mudancas.cartao_id) resumo.push(`Cartão → ${nomeDe(cartoesCache, mudancas.cartao_id)}`);
     if (mudancas.observacoes) resumo.push(`Observações → ${mudancas.observacoes}`);
     if (!(await confirmar(`Alterar ${ids.length} lançamento(s)?\n${resumo.join("\n")}`, "Alterar"))) return;
+    mudancas.atualizado_em = new Date().toISOString();
     const { error } = await db.from("lancamentos").update(mudancas).in("id", ids);
     if (error) { no.querySelector("#massa-msg").textContent = "Erro: " + error.message; return; }
     fecharTodosModais(); consultar(); carregarLancamentos();
@@ -2504,6 +2551,12 @@ async function consultar() {
     if ($("f-cartao").value) q = q.eq("cartao_id", $("f-cartao").value);
     if ($("f-pago").value) q = q.eq("pago", $("f-pago").value === "true");
     if ($("f-tag").value) q = q.contains("tags", [$("f-tag").value]);
+    if ($("f-lancado-em").value) {
+      const iniDia = new Date($("f-lancado-em").value + "T00:00:00");
+      const fimDia = new Date(iniDia); fimDia.setDate(fimDia.getDate() + 1);
+      const iniIso = iniDia.toISOString(), fimIso = fimDia.toISOString();
+      q = q.or(`and(criado_em.gte.${iniIso},criado_em.lt.${fimIso}),and(atualizado_em.gte.${iniIso},atualizado_em.lt.${fimIso})`);
+    }
     return q;
   };
   // busca em páginas de 1000, sem corte: o resumo soma tudo que o filtro pegou
@@ -2520,6 +2573,17 @@ async function consultar() {
     data = data.filter(l => semAcento(l.descricao).includes(termo));
   }
   consultaCache = data;
+  try {
+    const { data: ultimo } = await db.from("lancamentos").select("criado_em")
+      .eq("dono_id", perfil.id).order("criado_em", { ascending: false }).limit(1);
+    const el = $("dias-sem-lancar");
+    if (ultimo && ultimo.length && ultimo[0].criado_em) {
+      const dias = Math.floor((Date.now() - new Date(ultimo[0].criado_em)) / 86400000);
+      el.textContent = dias <= 0 ? "Você lançou hoje. 👏"
+        : dias === 1 ? "Seu último lançamento foi ontem."
+        : `Faz ${dias} dias que você não lança nada.`;
+    } else el.textContent = "Você ainda não fez nenhum lançamento.";
+  } catch (e) {}
   const rec = data.filter(l => !l.interna && l.tipo === "receita").reduce((a,l) => a + Number(l.valor), 0);
   const des = data.filter(l => !l.interna && l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
   const saldoConsulta = rec - des;
@@ -3220,6 +3284,7 @@ carregar();
     const el = $(id); if (el) el.addEventListener("change", () => consultar());
   });
   let buscaTimer = null;
+  $("f-lancado-em").addEventListener("change", consultar);
   $("f-busca").addEventListener("input", () => {
     clearTimeout(buscaTimer);
     buscaTimer = setTimeout(() => consultar(), 500);
