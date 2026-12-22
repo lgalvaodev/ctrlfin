@@ -1513,9 +1513,26 @@ async function renderGestao() {
     return `<div class="item"><strong>${esc(u.nome)}</strong> <span class="muted">${esc(u.email)}</span><br>
       <span class="muted">Cadastro: ${esc(String(u.criado_em || "").slice(0,10).split("-").reverse().join("/"))} ·
       Último acesso: ${dAcesso === null ? "nunca" : dAcesso === 0 ? "hoje" : "há " + dAcesso + " dia(s)"} ·
-      Lançamentos: ${u.total_lancamentos || 0}${u.total_lancamentos ? " (último " + (dLanc === 0 ? "hoje" : "há " + dLanc + " dia(s)") + ")" : ""}</span></div>`;
+      Lançamentos: ${u.total_lancamentos || 0}${u.total_lancamentos ? " (último " + (dLanc === 0 ? "hoje" : "há " + dLanc + " dia(s)") + ")" : ""}</span>
+      ${u.papel !== "administrador" && u.id ? `<br><button type="button" class="secundario" data-excluir-usuario="${esc(u.id)}" data-nome="${esc(u.nome)}" data-email="${esc(u.email)}" data-total="${u.total_lancamentos || 0}" style="color:#be123c;border-color:#fecdd3;background:#fff1f2;margin-top:8px">Excluir usuário</button>` : ""}</div>`;
     }).join("") : '<p class="muted">Nenhum usuário nesse filtro.</p>';
     $("gestao-qtd").textContent = lista.length + " de " + usuarios.length + " usuário(s)";
+    document.querySelectorAll("[data-excluir-usuario]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const nome = btn.dataset.nome, email = btn.dataset.email, total = btn.dataset.total;
+        if (!confirm("⚠️ EXCLUIR USUÁRIO PARA SEMPRE?\n\n" + nome + " · " + email + "\nApaga a conta e todos os dados dessa pessoa, incluindo " + total + " lançamento(s), contas e cartões.\n\nNão tem desfazer.")) return;
+        if (!confirm("🚨 ÚLTIMA CONFIRMAÇÃO\n\nExcluir " + email + " e todos os dados dela agora?")) return;
+        btn.disabled = true; btn.textContent = "Excluindo...";
+        const { data, error } = await db.functions.invoke("excluir-usuario", { body: { usuario_id: btn.dataset.excluirUsuario } });
+        if (error || (data && data.erro)) {
+          alert("Não foi possível excluir agora. Confira se a função excluir-usuario está publicada no Supabase e tente de novo.");
+          btn.disabled = false; btn.textContent = "Excluir usuário";
+          return;
+        }
+        alert("Usuário excluído com todos os dados.");
+        renderGestao();
+      });
+    });
   };
   caixa.innerHTML = `
     <div class="grade2">
