@@ -1432,7 +1432,7 @@ function abrirPagina(pagina) {
   if (breve) $("em-breve-titulo").textContent = btn.textContent;
   try { localStorage.setItem("ctrlfin-pagina", pagina); } catch (e) {}
 }
-document.querySelectorAll("#menu button").forEach(btn =>
+document.querySelectorAll("#menu button[data-pagina]").forEach(btn =>
   btn.addEventListener("click", () => abrirPagina(btn.dataset.pagina)));
 document.querySelectorAll("#subabas-lancamentos button").forEach(btn =>
   btn.addEventListener("click", () => {
