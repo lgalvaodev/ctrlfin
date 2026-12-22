@@ -698,6 +698,7 @@
 
   /* Landing page antes do login (opção B ajustada, claro/escuro, aprovada em 22/12/2026) */
   #landing.oculto,#login-wrap.oculto{display:none !important}
+  #login-wrap main>.card{max-width:520px;margin:36px auto}
   body.landing-ativa header{display:none}
   #landing{min-height:100dvh;background:#f7f5ff;color:#2a1d4d}
   body.escuro #landing{background:#0e0918;color:#fff}
@@ -777,7 +778,9 @@
   .lp-dia i+i{margin-left:16px}
   .lp-dia i:first-of-type{margin-left:-8px}
   .lp-dia.hoje::before{content:"";position:absolute;top:0;width:32px;height:32px;border:3px solid #f59e0b;border-radius:50%;box-sizing:border-box}
-  .lp-rodape{margin-top:34px;color:#6b5b95;font-size:16px}
+  .lp-rodape{margin-top:34px;color:#6b5b95;font-size:16px;text-align:center}
+  .lp-copyright{margin-top:18px;padding-top:18px;border-top:1px solid #ddd6fe;color:#6b5b95;font-size:14px;text-align:center}
+  body.escuro .lp-copyright{border-top-color:#4c1d95;color:#cdc0ec}
   body.escuro .lp-rodape{color:#cdc0ec}
   @media(max-width:820px){
     .lp-wrap{padding:20px 18px 34px}
@@ -951,6 +954,7 @@
     </div>
 
     <p class="lp-rodape">Crie sua conta para começar. Sem cartão.</p>
+    <p class="lp-copyright">Copyright © <span id="lp-ano">2026</span> CTRL+FIN - Todos os direitos reservados.</p>
   </div>
 </section>
 
@@ -3290,6 +3294,9 @@ if ("serviceWorker" in navigator) {
     location.reload();
   });
 }
+
+/* Ano automático do rodapé da landing page. */
+document.getElementById("lp-ano").textContent = new Date().getFullYear();
 
 /* Botão único “Instalar app”: identifica aparelho/navegador e abre a janelinha certa. */
 (function () {
