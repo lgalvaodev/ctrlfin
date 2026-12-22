@@ -698,7 +698,12 @@
 
   /* Landing page antes do login (opção B ajustada, claro/escuro, aprovada em 22/12/2026) */
   #landing.oculto,#login-wrap.oculto{display:none !important}
-  #login-wrap main>.card{max-width:520px;margin:36px auto}
+  #login-wrap{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(30,15,60,.55)}
+  #login-wrap main{width:100%;max-width:520px;margin:0;padding:0}
+  #login-wrap main>.card{position:relative;width:100%;max-width:520px;max-height:calc(100dvh - 36px);overflow-y:auto;margin:0;padding-top:58px}
+  #auth-fechar{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:50%;background:#7c3aed;color:#fff;font-size:26px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(124,58,237,.45)}
+  #auth-fechar:hover{background:#6d28d9}
+  body.escuro #login-wrap{background:rgba(5,2,15,.72)}
   body.landing-ativa header{display:none}
   #landing{min-height:100dvh;background:#f7f5ff;color:#2a1d4d}
   body.escuro #landing{background:#0e0918;color:#fff}
@@ -738,7 +743,7 @@
   .lp-importe span{display:block;margin-top:7px;font-size:16px;color:#554477}
   body.escuro .lp-importe span{color:#cdc0ec}
   .lp-telas{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
-  .lp-tela{height:300px;box-sizing:border-box;background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:20px;min-width:0;
+  .lp-tela{height:410px;box-sizing:border-box;background:#fff;border:2px solid #ddd6fe;border-radius:18px;padding:20px;min-width:0;
     box-shadow:0 10px 28px rgba(76,29,149,.08)}
   body.escuro .lp-tela{background:#1d1433;border-color:#4c1d95;box-shadow:none}
   .lp-tela h3{margin:0;font-size:20px}
@@ -778,6 +783,27 @@
   .lp-dia i+i{margin-left:16px}
   .lp-dia i:first-of-type{margin-left:-8px}
   .lp-dia.hoje::before{content:"";position:absolute;top:0;width:32px;height:32px;border:3px solid #f59e0b;border-radius:50%;box-sizing:border-box}
+  .lp-bloco-titulo{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 7px;font-size:15px;font-weight:800}
+  .lp-bloco-titulo:first-of-type{margin-top:2px}
+  .lp-linha{display:flex;justify-content:space-between;gap:10px;padding:6px 9px;border-radius:9px;font-size:13.5px}
+  .lp-linha.alt{background:#f5f3ff}
+  body.escuro .lp-linha.alt{background:#2e1b4d}
+  .lp-cartao-nome{font-size:13px;font-weight:700;margin:7px 0 2px}
+  .lp-cal-topo{display:flex;justify-content:space-between;align-items:center;margin:2px 0 7px}
+  .lp-cal-seta{width:30px;height:30px;border-radius:10px;background:#f5f3ff;color:#7c3aed;font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  body.escuro .lp-cal-seta{background:#2e1b4d}
+  .lp-cal2{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+  .lp-cal2 .dow{font-size:11px;font-weight:800;color:#6b5b95;padding-bottom:2px}
+  body.escuro .lp-cal2 .dow{color:#cdc0ec}
+  .lp-cel{position:relative;height:40px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#64748b;font-size:12.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  body.escuro .lp-cel{background:#241536;border-color:#4c1d95;color:#cbd5e1}
+  .lp-cel.tem{background:#ede9fe;border-color:#c4b5fd;color:#6d28d9;font-weight:700}
+  body.escuro .lp-cel.tem{background:#3b2566;color:#ddd6fe}
+  .lp-cel .pontos{display:flex;gap:3px}
+  .lp-cel .pontos i{width:5px;height:5px;border-radius:50%;background:#7c3aed}
+  .lp-cel.hoje{border:3px solid #f59e0b;color:#b45309;font-weight:800}
+  .lp-cel.hoje::after{content:"HOJE";position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:#f59e0b;color:#fff;font-size:8px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:1px 6px;line-height:1.5}
+  .bloco-total{float:right;margin-right:44px;font-size:15px;font-weight:800;white-space:nowrap}
   .lp-rodape{margin-top:34px;color:#6b5b95;font-size:16px;text-align:center}
   .lp-copyright{margin-top:18px;padding-top:18px;border-top:1px solid #ddd6fe;color:#6b5b95;font-size:14px;text-align:center}
   body.escuro .lp-copyright{border-top-color:#4c1d95;color:#cdc0ec}
@@ -902,53 +928,57 @@
       </div>
 
       <div class="lp-tela">
-        <h3>Saldos e faturas</h3>
-        <p class="lp-sub">Contas e cartões juntos</p>
-        <p class="lp-secao">CONTAS</p>
-        <div class="lp-saldos">
-          <div><strong>Conta principal</strong><strong class="lp-verde">R$ 9.390,00</strong></div>
-          <div><strong>Conta digital</strong><strong class="lp-verde">R$ 1.240,00</strong></div>
-        </div>
-        <p class="lp-secao">FATURAS DO CARTÃO</p>
-        <div class="lp-saldos">
-          <div><strong>Cartão principal</strong><strong class="lp-vermelho">R$ 1.850,00</strong></div>
-          <div><strong>Cartão reserva</strong><strong class="lp-vermelho">R$ 920,00</strong></div>
-        </div>
+        <h3>Saldos e Faturas</h3>
+        <p class="lp-sub">Como no Início do sistema</p>
+        <div class="lp-bloco-titulo"><span>🏦 Saldo por Conta</span><strong class="lp-verde">R$ 10.630,00</strong></div>
+        <div class="lp-linha alt"><span>Conta Banco A</span><strong class="lp-verde">R$ 9.390,00</strong></div>
+        <div class="lp-linha"><span>Conta Banco B</span><strong class="lp-verde">R$ 1.240,00</strong></div>
+        <div class="lp-bloco-titulo"><span>💳 Fatura por Cartão</span><strong class="lp-vermelho">R$ 2.770,00</strong></div>
+        <p class="lp-cartao-nome">💳 Cartão Banco A · vence dia 10</p>
+        <div class="lp-linha alt"><span>Fatura Dezembro/2026</span><strong class="lp-vermelho">R$ 1.850,00</strong></div>
+        <p class="lp-cartao-nome">💳 Cartão Banco B · vence dia 15</p>
+        <div class="lp-linha"><span>Fatura Dezembro/2026</span><strong class="lp-vermelho">R$ 920,00</strong></div>
       </div>
 
       <div class="lp-tela">
         <h3>Calendário</h3>
-        <p class="lp-sub">Movimentações do mês</p>
-        <div class="lp-cal" aria-hidden="true">
+        <p class="lp-sub">📅 Movimentações do mês</p>
+        <div class="lp-cal-topo" aria-hidden="true"><span class="lp-cal-seta">‹</span><strong>Dezembro de 2026</strong><span class="lp-cal-seta">›</span></div>
+        <div class="lp-cal2" aria-hidden="true">
           <span class="dow">D</span><span class="dow">S</span><span class="dow">T</span><span class="dow">Q</span><span class="dow">Q</span><span class="dow">S</span><span class="dow">S</span>
-            <span class="lp-dia">1</span>
-            <span class="lp-dia">2<i></i></span>
-            <span class="lp-dia">3</span>
-            <span class="lp-dia">4</span>
-            <span class="lp-dia">5<i></i><i></i></span>
-            <span class="lp-dia">6</span>
-            <span class="lp-dia">7</span>
-            <span class="lp-dia">8</span>
-            <span class="lp-dia">9<i></i></span>
-            <span class="lp-dia">10</span>
-            <span class="lp-dia">11</span>
-            <span class="lp-dia">12<i></i><i></i><i></i></span>
-            <span class="lp-dia">13</span>
-            <span class="lp-dia">14</span>
-            <span class="lp-dia">15</span>
-            <span class="lp-dia hoje">16<i></i></span>
-            <span class="lp-dia">17</span>
-            <span class="lp-dia">18</span>
-            <span class="lp-dia">19<i></i><i></i></span>
-            <span class="lp-dia">20</span>
-            <span class="lp-dia">21</span>
-            <span class="lp-dia">22</span>
-            <span class="lp-dia">23<i></i></span>
-            <span class="lp-dia">24</span>
-            <span class="lp-dia">25</span>
-            <span class="lp-dia">26</span>
-            <span class="lp-dia">27<i></i><i></i></span>
-            <span class="lp-dia">28</span>
+          <span></span>
+          <span></span>
+          <span class="lp-cel">1</span>
+          <span class="lp-cel tem">2<span class="pontos"><i></i></span></span>
+          <span class="lp-cel">3</span>
+          <span class="lp-cel">4</span>
+          <span class="lp-cel tem">5<span class="pontos"><i></i><i></i></span></span>
+          <span class="lp-cel">6</span>
+          <span class="lp-cel">7</span>
+          <span class="lp-cel">8</span>
+          <span class="lp-cel tem">9<span class="pontos"><i></i></span></span>
+          <span class="lp-cel">10</span>
+          <span class="lp-cel">11</span>
+          <span class="lp-cel tem">12<span class="pontos"><i></i><i></i><i></i></span></span>
+          <span class="lp-cel">13</span>
+          <span class="lp-cel">14</span>
+          <span class="lp-cel">15</span>
+          <span class="lp-cel tem">16<span class="pontos"><i></i></span></span>
+          <span class="lp-cel">17</span>
+          <span class="lp-cel">18</span>
+          <span class="lp-cel tem">19<span class="pontos"><i></i><i></i></span></span>
+          <span class="lp-cel">20</span>
+          <span class="lp-cel">21</span>
+          <span class="lp-cel hoje">22</span>
+          <span class="lp-cel tem">23<span class="pontos"><i></i></span></span>
+          <span class="lp-cel">24</span>
+          <span class="lp-cel">25</span>
+          <span class="lp-cel">26</span>
+          <span class="lp-cel tem">27<span class="pontos"><i></i><i></i></span></span>
+          <span class="lp-cel">28</span>
+          <span class="lp-cel">29</span>
+          <span class="lp-cel">30</span>
+          <span class="lp-cel">31</span>
         </div>
       </div>
     </div>
@@ -960,6 +990,7 @@
 
 <section id="login-wrap" class="oculto"><main>
   <div class="card">
+    <button type="button" id="auth-fechar" title="Fechar" aria-label="Fechar">×</button>
     <div style="display:flex;gap:6px">
       <button type="button" id="aba-entrar" style="flex:1;margin:0">Entrar</button>
       <button type="button" id="aba-cadastrar" class="secundario" style="flex:1;margin:0">Criar conta</button>
@@ -985,6 +1016,7 @@
     </form>
 
     <form id="form-recuperar" class="oculto">
+      <h2 style="margin-top:0">Esqueci minha senha</h2>
       <p class="muted">Informe seu e-mail e enviaremos um link para você criar uma nova senha.</p>
       <label for="rec-email">E-mail</label><input id="rec-email" type="email" autocomplete="email" required>
       <button type="submit" style="width:100%">Enviar link de recuperação</button>
@@ -992,6 +1024,7 @@
     </form>
 
     <form id="form-nova-senha" class="oculto">
+      <h2 style="margin-top:0">Nova senha</h2>
       <p class="muted">Crie sua nova senha:</p>
       <label for="nova-senha">Nova senha (mínimo 8 caracteres)</label>
       <input id="nova-senha" type="password" autocomplete="new-password" minlength="8" required>
@@ -1031,11 +1064,11 @@
           <div class="kpis" id="inicio-kpis"></div>
         </div>
         <div class="card bloco-inicio" data-bloco="contas">
-          <h2><span class="alca" title="Arraste para mover">⠿</span> 🏦 Saldo por conta</h2>
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 🏦 Saldo por Conta <span class="bloco-total" id="inicio-contas-total"></span></h2>
           <div id="inicio-contas"></div>
         </div>
         <div class="card bloco-inicio" data-bloco="cartoes">
-          <h2><span class="alca" title="Arraste para mover">⠿</span> 💳 Fatura por cartão</h2>
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 💳 Fatura por Cartão <span class="bloco-total" id="inicio-cartoes-total"></span></h2>
           <div id="inicio-cartoes"></div>
         </div>
         <div class="card bloco-inicio" data-bloco="posso-gastar">
@@ -1349,10 +1382,19 @@ function mostrarLanding(sim) {
 }
 function abrirAuth(qual) {
   authAberto = true;
-  mostrarLanding(false);
+  mostrarLanding(true);
   mostrar("login-wrap", true);
   mostrar("app", false);
   mostrarAuth(qual);
+}
+function fecharAuth() {
+  authAberto = false;
+  if (recuperandoSenha) {
+    recuperandoSenha = false;
+    history.replaceState(null, "", location.pathname);
+  }
+  mostrar("login-wrap", false);
+  mostrarLanding(true);
 }
 
 function abrirPagina(pagina) {
@@ -1518,7 +1560,7 @@ async function carregarConfig() {
 async function carregar() {
   if (recuperandoSenha) {
     authAberto = true;
-    mostrarLanding(false);
+    mostrarLanding(true);
     mostrar("login-wrap", true); mostrar("app", false);
     mostrarAuth("form-nova-senha");
     return;
@@ -1526,7 +1568,7 @@ async function carregar() {
   const { data: { session } } = await db.auth.getSession();
   if (!session) {
     mostrar("app", false);
-    if (authAberto) { mostrarLanding(false); mostrar("login-wrap", true); }
+    if (authAberto) { mostrarLanding(true); mostrar("login-wrap", true); }
     else { mostrar("login-wrap", false); mostrarLanding(true); }
     return;
   }
@@ -1561,6 +1603,11 @@ $("lp-criar").addEventListener("click", () => abrirAuth("form-cadastro"));
 $("aba-entrar").addEventListener("click", () => mostrarAuth("form-login"));
 $("aba-cadastrar").addEventListener("click", () => mostrarAuth("form-cadastro"));
 $("link-esqueci").addEventListener("click", ev => { ev.preventDefault(); mostrarAuth("form-recuperar"); });
+$("auth-fechar").addEventListener("click", fecharAuth);
+$("login-wrap").addEventListener("click", ev => { if (ev.target === $("login-wrap")) fecharAuth(); });
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && !$("login-wrap").classList.contains("oculto")) fecharAuth();
+});
 
 $("form-cadastro").addEventListener("submit", async ev => {
   ev.preventDefault();
@@ -2638,6 +2685,14 @@ function renderInicio() {
     .sort((a,b) => (a.data || "").localeCompare(b.data || ""));
   const pendenteDes = soma(pendentes, l => !l.interna && l.tipo === "despesa");
   $("inicio-kpis").innerHTML = kpisHtml(rec, des, pendenteDes);
+  const totalContas = contasCache.reduce((total, c) => total + Number(c.saldo_inicial || 0)
+    + soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "receita")
+    - soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "despesa"), 0);
+  const totalFaturas = soma(resumoCache, l => l.cartao_id && !l.pago && l.tipo === "despesa");
+  $("inicio-contas-total").textContent = brl(totalContas);
+  $("inicio-contas-total").style.color = totalContas >= 0 ? "#2e7d4f" : "#b3261e";
+  $("inicio-cartoes-total").textContent = brl(totalFaturas);
+  $("inicio-cartoes-total").style.color = "#b3261e";
   $("inicio-contas").innerHTML = contasCache.length
     ? contasCache.map(c => {
         const saldo = Number(c.saldo_inicial || 0)
