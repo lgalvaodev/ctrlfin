@@ -296,11 +296,10 @@
   .bloco-inicio.arrastando{opacity:.45;outline:2px dashed var(--roxo-600)}
   @media(max-width:899px){.inicio-grade{grid-template-columns:minmax(0,1fr)}.bloco-largo{grid-column:span 1}.inicio-grade .card{min-width:0}}
   .kpis{gap:14px}
-  .kpi{position:relative;background:#fff;border:1px solid #ede9fe;border-radius:18px;padding:20px;box-shadow:0 10px 26px rgba(76,29,149,.10)}
-  .kpi::before{content:"";position:absolute;top:0;left:22px;right:22px;height:5px;border-radius:0 0 5px 5px;background:#ddd6fe}
-  .kpi-receita::before,.kpi-saldo-positivo::before{background:#047857}
-  .kpi-despesa::before,.kpi-saldo-negativo::before{background:#be123c}
-  .kpi-saldo-zero::before{background:#7c3aed}
+  .kpi{background:#f5f3ff;border:1.5px solid #cdc5e2;border-radius:20px;padding:20px}
+  .kpi-saldo-positivo .kpi-icone,.kpi-saldo-negativo .kpi-icone,.kpi-saldo-zero .kpi-icone{background:transparent;border:1.5px solid currentColor}
+  .kpi-icone svg{width:20px;height:20px;fill:currentColor}
+  .kpi-icone .joinha-baixo{transform:rotate(180deg)}
   .kpi-topo{display:flex;align-items:center;gap:12px}
   .kpi .rotulo{font-size:12.5px;letter-spacing:.08em;color:#64748b}
   .kpi-icone{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;flex:0 0 auto}
@@ -308,7 +307,7 @@
   .kpi-despesa .kpi-icone,.kpi-saldo-negativo .kpi-icone{background:#ffe4e6;color:#be123c}
   .kpi-saldo-zero .kpi-icone{background:#ede9fe;color:#7c3aed}
   .kpi .numero{font-size:26px;margin-top:14px}
-  body.escuro .kpi{background:#241536}
+  body.escuro .kpi{background:#2e1b4d;border-color:#4c1d95}
   .modal-caixa>div:first-child{gap:12px}
   #modal-titulo{flex:1;min-width:0}
   @media(max-width:899px){
@@ -526,7 +525,7 @@
 
   /* Setinha sem empurrar os valores */
   .bloco-inicio h2{position:relative;padding-right:44px}
-  .btn-encolher{float:none;position:absolute;right:0;top:50%;transform:translateY(-50%)}
+  .btn-encolher{float:none;position:absolute;right:0;top:0;transform:translateY(-4px)}
 
   /* Linhas alternadas lilás/branco */
   #inicio-saldos .linha-fina:nth-child(odd),
@@ -649,7 +648,6 @@
   body.escuro .cx-lista,body.escuro .menu-acoes{background:#241840;border-color:#7a5cc0}
   body.escuro .cx-item,body.escuro .menu-acoes button{color:#ffffff}
   body.escuro .cx-item:hover,body.escuro .menu-acoes button:hover{background:#34245e}
-  body.escuro .kpi{border-color:#4c1d95;box-shadow:0 10px 26px rgba(0,0,0,.35)}
   body.escuro .kpi .rotulo{color:#cdc0ec}
   body.escuro #inicio-contas .linha-fina:nth-child(even),
   body.escuro #inicio-cartoes .linha-fina:nth-child(even),
@@ -2656,7 +2654,8 @@ function kpisHtml(rec, des, pendente, periodo) {
   const sufixo = periodo || "do mês";
   const saldo = rec - des;
   const classeSaldo = saldo > 0 ? "kpi-saldo-positivo" : saldo < 0 ? "kpi-saldo-negativo" : "kpi-saldo-zero";
-  const iconeSaldo = saldo > 0 ? "↑" : saldo < 0 ? "↓" : "=";
+  const joinha = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>';
+  const iconeSaldo = saldo > 0 ? joinha : saldo < 0 ? joinha.replace("<svg", '<svg class="joinha-baixo"') : "=";
   const corSaldo = saldo > 0 ? "#047857" : saldo < 0 ? "#be123c" : "#7c3aed";
   return `
     <div class="kpi kpi-receita"><div class="kpi-topo"><span class="kpi-icone">↑</span><div class="rotulo">Receitas ${sufixo}</div></div><div class="numero" style="color:#047857">${brl(rec)}</div></div>
