@@ -1445,15 +1445,16 @@ async function renderGestao() {
         baldes.push({ rotulo: String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"),
           chave: d.toDateString(), qtd: 0, mostrarRotulo: i % 5 === 0 || i === 0 }); }
       eventos.forEach(e => { const b = baldes.find(x => x.chave === e.data.toDateString()); if (b) b.qtd += e.qtd; });
-    } else if (modoGrafico === "ano") {
+    } else if (modoGrafico === "semana") {
+      const inicioAno = new Date(hoje.getFullYear(), 0, 1);
+      for (let s = 0; s < 52; s++)
+        baldes.push({ rotulo: "S" + (s + 1), semana: s, qtd: 0, mostrarRotulo: s % 4 === 0 });
+      eventos.forEach(e => { if (e.data.getFullYear() !== hoje.getFullYear()) return;
+        const s = Math.min(51, Math.floor((e.data - inicioAno) / 604800000)); baldes[s].qtd += e.qtd; });
+    } else {
       const nomes = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
       for (let m = 0; m < 12; m++)
         baldes.push({ rotulo: nomes[m], ano: hoje.getFullYear(), mes: m, qtd: 0, mostrarRotulo: true });
-      eventos.forEach(e => { const b = baldes.find(x => x.ano === e.data.getFullYear() && x.mes === e.data.getMonth()); if (b) b.qtd += e.qtd; });
-    } else {
-      const nomes = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
-      for (let i = 11; i >= 0; i--) { const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
-        baldes.push({ rotulo: nomes[d.getMonth()], ano: d.getFullYear(), mes: d.getMonth(), qtd: 0, mostrarRotulo: true }); }
       eventos.forEach(e => { const b = baldes.find(x => x.ano === e.data.getFullYear() && x.mes === e.data.getMonth()); if (b) b.qtd += e.qtd; });
     }
     const max = Math.max(1, ...baldes.map(b => b.qtd));
@@ -1465,9 +1466,9 @@ async function renderGestao() {
         <small class="muted" style="margin-top:6px;font-size:11px;white-space:nowrap">${b.mostrarRotulo ? b.rotulo : ""}</small>
       </div>`).join("");
     const nomeMetrica = metricaGrafico === "cadastros" ? "cadastro(s)" : "acesso(s) de usuários";
-    const nomeModo = modoGrafico === "dia" ? "dia" : "mês";
+    const nomeModo = modoGrafico === "dia" ? "dia" : modoGrafico === "semana" ? "semana" : "mês";
     $("gestao-grafico-resumo").textContent = total
-      ? "Total " + (modoGrafico === "ano" ? "em " + hoje.getFullYear() : "no período") + ": " + total + " " + nomeMetrica + " · média de " +
+      ? "Total no período: " + total + " " + nomeMetrica + " · média de " +
         (total / baldes.length).toFixed(1).replace(".", ",") + " por " + nomeModo
       : "Nenhum " + nomeMetrica + " nesse período ainda.";
     document.querySelectorAll("[data-metrica]").forEach(b => b.classList.toggle("ativo", b.dataset.metrica === metricaGrafico));
@@ -1514,8 +1515,8 @@ async function renderGestao() {
       </div>
       <div class="subabas">
         <button type="button" data-modo-grafico="dia">Por dia</button>
+        <button type="button" data-modo-grafico="semana">Por semana</button>
         <button type="button" data-modo-grafico="mes" class="ativo">Por mês</button>
-        <button type="button" data-modo-grafico="ano">Por ano</button>
       </div>
     </div>
     <div style="border:1px solid var(--borda);border-radius:14px;padding:16px 12px 8px;margin-top:12px">
