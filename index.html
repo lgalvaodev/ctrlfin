@@ -23,6 +23,7 @@
   header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--roxo-900),var(--roxo-600));color:#fff;padding:12px 18px}
   header h1{margin:0;font-size:22px;letter-spacing:1px} header p{margin:2px 0 0;color:var(--roxo-200);font-size:13px}
   nav{position:sticky;top:64px;z-index:19;display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;justify-content:center;padding:7px 10px;background:var(--roxo-100)}
+  #subabas-lancamentos button{flex:1}
   nav button{margin:0;background:#fff;color:var(--roxo-700);border:1px solid var(--roxo-200);padding:6px 9px;font-size:12.5px;white-space:nowrap;flex:0 0 auto}
   nav button.ativo{background:var(--roxo-600);color:#fff}
   main{max-width:1280px;margin:0 auto;padding:12px 16px 40px;font-size:14px}
@@ -1046,8 +1047,7 @@
 <section id="app" class="oculto">
   <nav id="menu">
     <button data-pagina="inicio" class="ativo">Início</button>
-    <button data-pagina="lancamentos">Registros</button>
-    <button data-pagina="consulta">Consulta</button>
+    <button data-pagina="lancamentos">Lançamentos</button>
     <button data-pagina="dashboard">Painel</button>
     <button data-pagina="config" title="Configurações" aria-label="Configurações">⚙️</button>
     <button id="btn-olho" title="Mostrar/ocultar valores" aria-label="Mostrar ou ocultar valores"></button>
@@ -1240,6 +1240,10 @@
         <div id="excluir-todos-msg" style="margin-top:8px"></div>
       </div>
     </div>
+    <nav id="subabas-lancamentos" class="oculto" style="position:static;border-radius:12px;margin-top:10px">
+      <button type="button" data-subaba-lanc="registrar" class="ativo">Registrar</button>
+      <button type="button" data-subaba-lanc="consultar">Consultar</button>
+    </nav>
     <div id="pagina-lancamentos" class="oculto">
       <div class="card">
         <h2>⚡ Lançamento em uma linha</h2>
@@ -1406,7 +1410,9 @@ function fecharAuth() {
   mostrarLanding(true);
 }
 
+let subabaLancamentos = "registrar";
 function abrirPagina(pagina) {
+  if (pagina === "consulta") { subabaLancamentos = "consultar"; pagina = "lancamentos"; }
   let btn = document.querySelector(`#menu button[data-pagina="${pagina}"]`);
   if (!btn) { pagina = "inicio"; btn = document.querySelector('#menu button[data-pagina="inicio"]'); }
   if (!btn) return;
@@ -1415,8 +1421,12 @@ function abrirPagina(pagina) {
   mostrar("pagina-dashboard", pagina === "dashboard");
   mostrar("pagina-config", pagina === "config");
   $("pagina-config").style.display = pagina === "config" ? "block" : "none";
-  mostrar("pagina-lancamentos", pagina === "lancamentos");
-  mostrar("pagina-consulta", pagina === "consulta");
+  mostrar("subabas-lancamentos", pagina === "lancamentos");
+  $("subabas-lancamentos").style.display = pagina === "lancamentos" ? "flex" : "none";
+  document.querySelectorAll("#subabas-lancamentos button").forEach(b =>
+    b.classList.toggle("ativo", b.dataset.subabaLanc === subabaLancamentos));
+  mostrar("pagina-lancamentos", pagina === "lancamentos" && subabaLancamentos === "registrar");
+  mostrar("pagina-consulta", pagina === "lancamentos" && subabaLancamentos === "consultar");
   const breve = false;
   mostrar("pagina-em-breve", breve);
   if (breve) $("em-breve-titulo").textContent = btn.textContent;
@@ -1424,6 +1434,11 @@ function abrirPagina(pagina) {
 }
 document.querySelectorAll("#menu button").forEach(btn =>
   btn.addEventListener("click", () => abrirPagina(btn.dataset.pagina)));
+document.querySelectorAll("#subabas-lancamentos button").forEach(btn =>
+  btn.addEventListener("click", () => {
+    subabaLancamentos = btn.dataset.subabaLanc;
+    abrirPagina("lancamentos");
+  }));
 document.querySelectorAll("#subabas-dashboard button").forEach(btn =>
   btn.addEventListener("click", () => {
     document.querySelectorAll("#subabas-dashboard button").forEach(b =>
