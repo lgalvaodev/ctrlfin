@@ -607,6 +607,77 @@
   #matriz-busca-wrap{width:260px}
   #subaba-matriz .grade2>div:last-child{width:300px}
   @media(max-width:899px){#subaba-matriz .grade2>div{width:calc(50% - 6px) !important}}
+
+  /* Contraste reforçado do modo escuro (aprovado em prévia em 21/12/2026) */
+  body.escuro{
+    --roxo-800:#f3efff; --roxo-700:#e9e2ff; --roxo-600:#7c3aed;
+    --roxo-200:#5f439e; --roxo-100:#2a1d4d; --roxo-50:#1d1433;
+    --ink:#ffffff; --muted:#cdc0ec;
+    background:#0e0918; color:#ffffff;
+  }
+  body.escuro header{background:linear-gradient(135deg,#1e063d,#5b21b6)}
+  body.escuro nav{background:#17102a}
+  body.escuro nav button{background:#2a1d4d;color:#e9e2ff;border-color:#5f439e}
+  body.escuro nav button.ativo{background:#7c3aed;color:#ffffff}
+  body.escuro .card,body.escuro .modal-caixa,body.escuro .kpi,
+  body.escuro .config-bloco,body.escuro .mes-popup{background:#1d1433;border-color:#5f439e}
+  body.escuro .config-bloco:hover{background:#2e1f52}
+  body.escuro label{color:#cdc0ec}
+  body.escuro input,body.escuro textarea,body.escuro select,
+  body.escuro .cx-botao{background:#130c24;border-color:#7a5cc0;color:#ffffff}
+  body.escuro input:focus,body.escuro textarea:focus,body.escuro select:focus,
+  body.escuro .cx-botao:focus{border-color:#fbbf24;background:#1d1433}
+  body.escuro input::placeholder,body.escuro textarea::placeholder{color:#b3a4da}
+  body.escuro .cx-lista,body.escuro .menu-acoes{background:#241840;border-color:#7a5cc0}
+  body.escuro .cx-item,body.escuro .menu-acoes button{color:#ffffff}
+  body.escuro .cx-item:hover,body.escuro .menu-acoes button:hover{background:#34245e}
+  body.escuro .kpi-receita{border-color:#2f9e6e}
+  body.escuro .kpi-despesa{border-color:#e0526e}
+  body.escuro .kpi-saldo{border-color:#7a5cc0}
+  body.escuro .kpi-receita .rotulo{color:#6ee7b7}
+  body.escuro .kpi-despesa .rotulo{color:#fda4af}
+  body.escuro .kpi-saldo .rotulo{color:#c4b5fd}
+  body.escuro #inicio-contas .linha-fina:nth-child(even),
+  body.escuro #inicio-cartoes .linha-fina:nth-child(even),
+  body.escuro #inicio-vencimentos .linha-fina:nth-child(even),
+  body.escuro .consulta-linha:nth-child(even) .linha-fina{background:#281b47}
+  body.escuro #inicio-saldos .linha-fina:nth-child(odd),
+  body.escuro #inicio-faturas .linha-fina:nth-child(odd){background:#34245e}
+  body.escuro .consulta-linha .linha-fina:hover,
+  body.escuro .consulta-linha:nth-child(even) .linha-fina:hover,
+  body.escuro .tabela-consulta tbody tr:hover td{background:#3a2766}
+  body.escuro .tabela-consulta tbody tr:nth-child(even) td,
+  body.escuro .matriz tbody tr:nth-child(even) td,
+  body.escuro .matriz tbody tr:nth-child(even) td:first-child,
+  body.escuro .dia-tabela tbody tr:nth-child(odd){background:#281b47}
+  body.escuro .matriz th:first-child,body.escuro .matriz td:first-child{background:#1d1433}
+  body.escuro .dia-tabela th{background:#5b21b6}
+  body.escuro .pill-tag,body.escuro .pill-aberto,body.escuro .pill-tag-consulta,
+  body.escuro .pill-pendente{background:#4a3205;color:#fde68a;border-color:#92600a}
+  body.escuro .pill-pago{background:#052e16;color:#86efac;border-color:#166534}
+  body.escuro .saldo-mes{background:#14301f;border-color:#2f9e6e}
+  body.escuro .saldo-mes .valor{color:#4ade80}
+  body.escuro .saldo-mes.negativo{background:#38141d;border-color:#e0526e}
+  body.escuro .saldo-mes.negativo .valor{color:#fb7185}
+  body.escuro .barra-selecao{background:#2e1f52;border-color:#7c3aed}
+  body.escuro .mes-popup .ano-linha{background:#281b47}
+  body.escuro .mes-rodape button{color:#c4b5fd}
+  body.escuro .cal-seta{background:#2a1d4d;color:#e9e2ff}
+  body.escuro .cal-dia{background:#1d1433;border-color:#5f439e;color:#e9e2ff}
+  body.escuro .cal-dia.cal-tem{background:#34245e;border-color:#7a5cc0;color:#ffffff}
+  body.escuro .cal-dia.cal-hoje{color:#fde68a}
+  body.escuro #lanc-tags label{background:#1d1433;color:#e9e2ff;border-color:#7a5cc0}
+  body.escuro #lanc-tags label:has(input:checked){background:#34245e;color:#ffffff;border-color:#a78bfa}
+  body.escuro #lanc-tags-lista{background:#1d1433;border-color:#7a5cc0}
+  body.escuro .tag-opcao{color:#ffffff}
+  body.escuro .tag-opcao:hover{background:#281b47}
+  body.escuro .btn-encolher{background:#2a1d4d;color:#e9e2ff}
+  body.escuro .item{border-color:#5f439e}
+  body.escuro [style*="#047857"]:not(#repetir-sugestao),
+  body.escuro [style*="#2e7d4f"],body.escuro [style*="#16a34a"],
+  body.escuro [style*="#1d7a4c"],body.escuro [style*="#2e9e6b"]{color:#4ade80 !important}
+  body.escuro [style*="#be123c"],body.escuro [style*="#b3261e"]{color:#fb7185 !important}
+  body.escuro [style*="#6d28d9"]{color:#c4b5fd !important}
 </style>
 </head>
 <body>
