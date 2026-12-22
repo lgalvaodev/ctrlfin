@@ -866,6 +866,9 @@
     .instalar-icone{display:none}
     #instalar-banner .instalar-acao{padding:11px 16px}
   }
+  .subabas { display: inline-flex; gap: 6px; background: var(--roxo-100, #ede9fe); padding: 4px; border-radius: 14px; }
+  .subabas button { background: transparent; color: var(--roxo-700, #6d28d9); border: none; box-shadow: none; margin: 0; padding: 8px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+  .subabas button.ativo { background: var(--roxo-600, #7c3aed); color: #fff; }
 </style>
 </head>
 <body>
@@ -1429,33 +1432,46 @@ async function renderGestao() {
   const diasDesde = t => t ? Math.floor((agora - new Date(t)) / 86400000) : null;
   const semAcesso = dias => usuarios.filter(u => { const d = diasDesde(u.ultimo_acesso); return d === null || d > dias; }).length;
   const nuncaLancaram = usuarios.filter(u => !u.total_lancamentos).length;
-  const maxAcessos = Math.max(1, ...(data.acessos_por_dia || []).map(a => a.usuarios));
-  const barras = (data.acessos_por_dia || []).map(a =>
-    `<div style="flex:1;text-align:center"><div title="${esc(String(a.dia).slice(0,10))}: ${a.usuarios} usuário(s)" style="height:${Math.round(a.usuarios / maxAcessos * 90)}px;background:var(--roxo-600);border-radius:6px 6px 0 0;margin:0 2px"></div><small class="muted">${esc(String(a.dia).slice(8,10))}</small></div>`).join("");
-  const desenharCadastros = modo => {
+  let metricaGrafico = "cadastros", modoGrafico = "mes";
+  const desenharGrafico = () => {
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const eventos = metricaGrafico === "cadastros"
+      ? usuarios.map(u => ({ data: new Date(u.criado_em), qtd: 1 }))
+      : (data.acessos_por_dia || []).filter(a => a.usuarios > 0)
+          .map(a => ({ data: new Date(String(a.dia).slice(0, 10) + "T12:00:00"), qtd: a.usuarios }));
     const baldes = [];
-    if (modo === "dia") {
+    if (modoGrafico === "dia") {
       for (let i = 29; i >= 0; i--) { const d = new Date(hoje); d.setDate(d.getDate() - i);
-        baldes.push({ rotulo: String(d.getDate()).padStart(2, "0"), chave: d.toDateString(), qtd: 0 }); }
-      usuarios.forEach(u => { const b = baldes.find(x => x.chave === new Date(u.criado_em).toDateString()); if (b) b.qtd++; });
-    } else if (modo === "ano") {
-      const anos = [...new Set(usuarios.map(u => new Date(u.criado_em).getFullYear()))].sort();
-      anos.forEach(a => baldes.push({ rotulo: String(a), qtd: usuarios.filter(u => new Date(u.criado_em).getFullYear() === a).length }));
+        baldes.push({ rotulo: String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0"),
+          chave: d.toDateString(), qtd: 0, mostrarRotulo: i % 5 === 0 || i === 0 }); }
+      eventos.forEach(e => { const b = baldes.find(x => x.chave === e.data.toDateString()); if (b) b.qtd += e.qtd; });
+    } else if (modoGrafico === "ano") {
+      const nomes = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+      for (let m = 0; m < 12; m++)
+        baldes.push({ rotulo: nomes[m], ano: hoje.getFullYear(), mes: m, qtd: 0, mostrarRotulo: true });
+      eventos.forEach(e => { const b = baldes.find(x => x.ano === e.data.getFullYear() && x.mes === e.data.getMonth()); if (b) b.qtd += e.qtd; });
     } else {
       const nomes = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
       for (let i = 11; i >= 0; i--) { const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
-        baldes.push({ rotulo: nomes[d.getMonth()], ano: d.getFullYear(), mes: d.getMonth(), qtd: 0 }); }
-      usuarios.forEach(u => { const c = new Date(u.criado_em);
-        const b = baldes.find(x => x.ano === c.getFullYear() && x.mes === c.getMonth()); if (b) b.qtd++; });
+        baldes.push({ rotulo: nomes[d.getMonth()], ano: d.getFullYear(), mes: d.getMonth(), qtd: 0, mostrarRotulo: true }); }
+      eventos.forEach(e => { const b = baldes.find(x => x.ano === e.data.getFullYear() && x.mes === e.data.getMonth()); if (b) b.qtd += e.qtd; });
     }
     const max = Math.max(1, ...baldes.map(b => b.qtd));
     const total = baldes.reduce((s, b) => s + b.qtd, 0);
-    $("gestao-cadastros").innerHTML = baldes.map(b =>
-      `<div style="flex:1;text-align:center;min-width:0"><strong>${b.qtd}</strong><div style="height:${Math.round(b.qtd / max * 110)}px;background:var(--roxo-600);border-radius:6px 6px 0 0;margin:2px"></div><small class="muted">${b.rotulo}</small></div>`).join("");
-    $("gestao-cadastros-resumo").textContent = "Total no período: " + total + " cadastro(s)" +
-      (baldes.length ? " · média de " + (total / baldes.length).toFixed(1).replace(".", ",") + " por " + (modo === "dia" ? "dia" : modo === "ano" ? "ano" : "mês") : "");
-    document.querySelectorAll("[data-cadastros]").forEach(b => b.classList.toggle("ativo", b.dataset.cadastros === modo));
+    $("gestao-grafico").innerHTML = baldes.map(b => `
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:170px">
+        <strong style="font-size:13px;min-height:18px">${b.qtd ? b.qtd : ""}</strong>
+        <div title="${b.rotulo}: ${b.qtd}" style="width:min(46px,80%);height:${b.qtd ? Math.max(6, Math.round(b.qtd / max * 120)) : 0}px;background:var(--roxo-600);border-radius:6px 6px 0 0"></div>
+        <small class="muted" style="margin-top:6px;font-size:11px;white-space:nowrap">${b.mostrarRotulo ? b.rotulo : ""}</small>
+      </div>`).join("");
+    const nomeMetrica = metricaGrafico === "cadastros" ? "cadastro(s)" : "acesso(s) de usuários";
+    const nomeModo = modoGrafico === "dia" ? "dia" : "mês";
+    $("gestao-grafico-resumo").textContent = total
+      ? "Total " + (modoGrafico === "ano" ? "em " + hoje.getFullYear() : "no período") + ": " + total + " " + nomeMetrica + " · média de " +
+        (total / baldes.length).toFixed(1).replace(".", ",") + " por " + nomeModo
+      : "Nenhum " + nomeMetrica + " nesse período ainda.";
+    document.querySelectorAll("[data-metrica]").forEach(b => b.classList.toggle("ativo", b.dataset.metrica === metricaGrafico));
+    document.querySelectorAll("[data-modo-grafico]").forEach(b => b.classList.toggle("ativo", b.dataset.modoGrafico === modoGrafico));
   };
   const desenharUsuarios = () => {
     const busca = ($("gestao-busca")?.value || "").toLowerCase();
@@ -1490,16 +1506,22 @@ async function renderGestao() {
       <div class="item"><strong>😴 Sem usar</strong><br><span class="muted">Mais de 1 semana: ${semAcesso(7)} usuário(s)<br>Mais de 1 mês: ${semAcesso(30)} usuário(s)<br>Nunca lançaram nada: ${nuncaLancaram} usuário(s)</span></div>
       <div class="item"><strong>🎯 Campanhas</strong><br><span class="muted">Reativar quem sumiu há mais de 1 mês (${semAcesso(30)}), ajudar quem nunca lançou (${nuncaLancaram}) e desafio do mês para os ativos (${data.ativos_30d}).</span></div>
     </div>
-    <h3>Usuários cadastrados</h3>
-    <div class="subabas">
-      <button type="button" data-cadastros="dia">Por dia</button>
-      <button type="button" data-cadastros="mes" class="ativo">Por mês</button>
-      <button type="button" data-cadastros="ano">Por ano</button>
+    <h3>Evolução</h3>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+      <div class="subabas">
+        <button type="button" data-metrica="cadastros" class="ativo">Cadastros</button>
+        <button type="button" data-metrica="acessos">Acessos</button>
+      </div>
+      <div class="subabas">
+        <button type="button" data-modo-grafico="dia">Por dia</button>
+        <button type="button" data-modo-grafico="mes" class="ativo">Por mês</button>
+        <button type="button" data-modo-grafico="ano">Por ano</button>
+      </div>
     </div>
-    <div id="gestao-cadastros" style="display:flex;align-items:flex-end;min-height:150px;margin-top:10px"></div>
-    <p class="muted" id="gestao-cadastros-resumo"></p>
-    <h3>Acessos por dia (últimos 14 dias)</h3>
-    <div style="display:flex;align-items:flex-end;min-height:110px">${barras}</div>
+    <div style="border:1px solid var(--borda);border-radius:14px;padding:16px 12px 8px;margin-top:12px">
+      <div id="gestao-grafico" style="display:flex;align-items:flex-end;border-bottom:2px solid var(--borda)"></div>
+      <p class="muted" id="gestao-grafico-resumo" style="margin:10px 4px 4px"></p>
+    </div>
     <h3>Usuários</h3>
     <div class="grade2">
       <div><label>Buscar nome ou e-mail</label><input id="gestao-busca" placeholder="Ex.: Ana, gmail"></div>
@@ -1518,9 +1540,11 @@ async function renderGestao() {
     <p class="muted" id="gestao-qtd"></p>
     <div id="gestao-lista"></div>`;
   desenharUsuarios();
-  desenharCadastros("mes");
-  document.querySelectorAll("[data-cadastros]").forEach(b =>
-    b.addEventListener("click", () => desenharCadastros(b.dataset.cadastros)));
+  desenharGrafico();
+  document.querySelectorAll("[data-metrica]").forEach(b =>
+    b.addEventListener("click", () => { metricaGrafico = b.dataset.metrica; desenharGrafico(); }));
+  document.querySelectorAll("[data-modo-grafico]").forEach(b =>
+    b.addEventListener("click", () => { modoGrafico = b.dataset.modoGrafico; desenharGrafico(); }));
   $("gestao-busca").addEventListener("input", desenharUsuarios);
   $("gestao-situacao").addEventListener("change", desenharUsuarios);
   $("gestao-ordem").addEventListener("change", desenharUsuarios);
