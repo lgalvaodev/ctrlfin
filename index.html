@@ -528,6 +528,8 @@
   /* Setinha sem empurrar os valores */
   .bloco-inicio h2{display:flex;align-items:center;gap:8px}
   .btn-encolher{float:none;order:1;flex:0 0 auto;display:grid;place-items:center;line-height:1;padding:0}
+  .btn-encolher svg{width:12px;height:12px;fill:currentColor;transition:transform .15s ease}
+  .bloco-inicio.encolhido .btn-encolher svg{transform:rotate(-90deg)}
 
   /* Linhas alternadas lilás/branco */
   #inicio-saldos .linha-fina:nth-child(odd),
@@ -3319,13 +3321,13 @@ carregar();
     const titulo = bloco.querySelector("h2");
     if (!titulo) return;
     const btn = document.createElement("button");
-    btn.type = "button"; btn.className = "btn-encolher"; btn.textContent = "▾";
+    btn.type = "button"; btn.className = "btn-encolher";
+    btn.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4z"/></svg>';
     btn.title = "Encolher/expandir bloco";
     titulo.appendChild(btn);
     btn.onclick = e => {
       e.stopPropagation();
-      const encolhido = bloco.classList.toggle("encolhido");
-      btn.textContent = encolhido ? "▸" : "▾";
+      bloco.classList.toggle("encolhido");
     };
   });
 </script>
