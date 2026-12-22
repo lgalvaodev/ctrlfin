@@ -678,6 +678,16 @@
   body.escuro [style*="#1d7a4c"],body.escuro [style*="#2e9e6b"]{color:#4ade80 !important}
   body.escuro [style*="#be123c"],body.escuro [style*="#b3261e"]{color:#fb7185 !important}
   body.escuro [style*="#6d28d9"]{color:#c4b5fd !important}
+  /* Ajuste 2026-12-21: campos de data/mes/arquivo no modo escuro (fundo claro com texto branco) */
+  body.escuro{color-scheme:dark}
+  body.escuro .mes-botao{background:#130c24;border-color:#7a5cc0;color:#fff}
+  body.escuro .mes-botao:focus{border-color:#fbbf24;background:#1d1433;outline:none}
+  body.escuro input[type="date"]{color-scheme:dark;background:#130c24;color:#fff;-webkit-text-fill-color:#fff}
+  body.escuro input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.85}
+  body.escuro input:-webkit-autofill,body.escuro input:-webkit-autofill:focus{
+    -webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 1000px #130c24 inset;caret-color:#fff}
+  body.escuro input[type="file"]::file-selector-button{background:#2a1d4d;color:#e9e2ff;
+    border:1px solid #5f439e;border-radius:8px;padding:6px 10px;margin-right:10px;cursor:pointer}
 </style>
 </head>
 <body>
