@@ -521,6 +521,7 @@
   .dia-tabela tbody tr:nth-child(odd){background:#f5f3ff}
   body.escuro .dia-tabela tbody tr:nth-child(odd){background:#2e1b4d}
   .dia-tabela .dia-valor{text-align:right;white-space:nowrap}
+  .dia-tabela th.dia-situacao,.dia-tabela td.dia-situacao{text-align:center}
   .dia-tabela .pill-pago,.dia-tabela .pill-pendente,.dia-tabela .pill-na-fatura{white-space:nowrap}
   @media(max-width:899px){
     .dia-tabela thead{display:none}
@@ -3293,11 +3294,11 @@ function renderCalendarioVencimentos() {
       const no = document.createElement("div");
       const totR = lista.filter(l => l.tipo === "receita").reduce((a,l) => a + Number(l.valor), 0);
       const totD = lista.filter(l => l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
-      no.innerHTML = `<table class="dia-tabela"><thead><tr><th>Descrição</th><th>Categoria</th><th>Pago</th><th class="dia-valor">Valor</th></tr></thead><tbody>` +
+      no.innerHTML = `<table class="dia-tabela"><thead><tr><th>Descrição</th><th>Categoria</th><th class="dia-situacao">Pago</th><th class="dia-valor">Valor</th></tr></thead><tbody>` +
         lista.map(l => `<tr>
           <td>${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</td>
           <td class="muted">${esc(nomeDe(categoriasCache, l.categoria_id))}</td>
-          <td style="text-align:center">${seloSituacao(l)}</td>
+          <td class="dia-situacao">${seloSituacao(l)}</td>
           <td class="dia-valor" style="color:${l.tipo === "receita" ? "#16a34a" : "#b3261e"};font-weight:700">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</td>
         </tr>`).join("") +
         `</tbody></table>
