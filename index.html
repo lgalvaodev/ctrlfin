@@ -47,6 +47,8 @@
   .consulta-linha:nth-child(even) .linha-fina{background:#f1f1f4}
   body.escuro .consulta-linha:nth-child(even) .linha-fina{background:#2e1b4d}
   .linha-fina .valor{font-weight:700;min-width:92px;text-align:right;white-space:nowrap}
+  .fatura-link{transition:opacity .15s}
+  .fatura-link:hover{color:#6d28d9 !important}
   .linha-fina .desc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .linha-fina .data{color:var(--muted);white-space:nowrap}
   .linha-fina .cat{color:var(--muted);white-space:nowrap}
@@ -1340,6 +1342,7 @@
           <div><label>Lançado/editado em</label><input id="f-lancado-em" type="date"></div>
           <div><label>Situação</label><select id="f-pago">
             <option value="">Todas</option><option value="true">Só pagos</option><option value="false">Só pendentes</option></select></div>
+          <div><label>&nbsp;</label><button type="button" class="secundario" id="btn-limpar-filtros" style="width:100%">🧹 Limpar filtros</button></div>
         </div>
         <p class="muted" id="dias-sem-lancar"></p>
         <div id="barra-selecao" class="barra-selecao oculto">
@@ -2673,7 +2676,8 @@ async function consultar() {
   const tagSelecionada = $("f-tag").value;
   $("f-tag").innerHTML = `<option value="">Todas</option>` + TAGS.map(t => `<option>${esc(t)}</option>`).join("");
   $("f-tag").value = tagSelecionada;
-  if (!$("f-mes-ano").options.length) {
+  const faturaSelecionada = $("f-fatura").value;
+  if ($("f-mes-ano").options.length <= 1) {
     const mesesNomes = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
     const hoje = new Date();
     let opcoesMes = `<option value="">Todos os meses</option>`, opcoesFatura = `<option value="">Todas</option>`;
@@ -2686,6 +2690,15 @@ async function consultar() {
     }
     $("f-mes-ano").innerHTML = opcoesMes;
     $("f-fatura").innerHTML = opcoesFatura;
+    if (faturaSelecionada) {
+      if (![...$("f-fatura").options].some(o => o.value === faturaSelecionada)) {
+        const op = document.createElement("option");
+        op.value = faturaSelecionada; op.textContent = faturaSelecionada;
+        $("f-fatura").appendChild(op);
+      }
+      $("f-fatura").value = faturaSelecionada;
+      $("f-mes-ano").value = "";
+    }
   }
   const busca = $("f-busca").value.trim();
   const montarConsulta = () => {
@@ -2971,8 +2984,10 @@ function renderInicio() {
           ? refs.map(ref => {
               const partes = ref.split("-");
               const rotulo = partes.length === 2 ? `${MESES[parseInt(partes[1]) - 1][0].toUpperCase() + MESES[parseInt(partes[1]) - 1].slice(1)}/${partes[0]}` : ref;
-              return `<div class="linha-fina"><span class="desc">Fatura ${esc(rotulo)}</span>
-                <button type="button" class="valor fatura-link" data-cartao="${esc(c.id)}" data-fatura="${esc(ref)}" title="Ver lançamentos desta fatura" style="color:#b3261e;background:none;border:none;cursor:pointer;font:inherit;font-weight:700;text-decoration:underline;padding:0">${brl(porFatura[ref])}</button></div>`;
+              const valorHtml = ref === "sem referência"
+                ? `<span class="valor" style="color:#b3261e;font-weight:700">${brl(porFatura[ref])}</span>`
+                : `<button type="button" class="valor fatura-link" data-cartao="${esc(c.id)}" data-fatura="${esc(ref)}" title="Clique para exibir o detalhamento da fatura" style="color:#b3261e;background:none;border:none;cursor:pointer;font:inherit;font-weight:700;padding:0">${brl(porFatura[ref])}</button>`;
+              return `<div class="linha-fina"><span class="desc">Fatura ${esc(rotulo)}</span>${valorHtml}</div>`;
             }).join("")
           : `<div class="linha-fina"><span class="desc">Sem fatura em aberto</span>
               <span class="valor" style="color:#2e7d4f">${brl(0)}</span></div>`;
@@ -2989,7 +3004,7 @@ function renderInicio() {
   const nomeProx = MESES[prox.getMonth()];
   const tituloProj = $("inicio-projetado-titulo");
   if (tituloProj) tituloProj.textContent = `Saldo projetado para ${nomeProx}`;
-  const receitasPrevistas = soma(resumoCache, l => !l.interna && l.tipo === "receita" && (l.data || "").startsWith(proxRef));
+  const receitasPrevistas = soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "receita" && (l.data || "").startsWith(proxRef));
   const vencimentosPrevistos = soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "despesa" &&
     ((l.cartao_id && l.fatura === proxRef) || (l.conta_id && (l.data || "").startsWith(proxRef))));
   const projetado = saldoContas + receitasPrevistas - vencimentosPrevistos;
@@ -2997,8 +3012,20 @@ function renderInicio() {
     `<div style="font-size:34px;font-weight:800;color:${projetado >= 0 ? "#6d28d9" : "#b3261e"}">${brl(projetado)}</div>
      <p class="muted" style="margin:4px 0 0">Saldo atual ${brl(saldoContas)} + receitas previstas de ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos ${brl(vencimentosPrevistos)}</p>`;
   document.querySelectorAll(".fatura-link").forEach(btn => btn.addEventListener("click", () => {
+    // limpa todos os outros filtros: a lista tem que fechar com o valor clicado
+    $("f-busca").value = "";
+    $("f-categoria").value = "";
+    $("f-conta").value = "";
+    $("f-tag").value = "";
+    $("f-lancado-em").value = "";
     $("f-cartao").value = btn.dataset.cartao;
-    $("f-fatura").value = btn.dataset.fatura;
+    const selFatura = $("f-fatura");
+    if (![...selFatura.options].some(o => o.value === btn.dataset.fatura)) {
+      const op = document.createElement("option");
+      op.value = btn.dataset.fatura; op.textContent = btn.dataset.fatura;
+      selFatura.appendChild(op);
+    }
+    selFatura.value = btn.dataset.fatura;
     $("f-mes-ano").value = "";
     $("f-tipo").value = "despesa";
     $("f-pago").value = "false";
@@ -3467,6 +3494,11 @@ carregar();
   });
   let buscaTimer = null;
   $("f-lancado-em").addEventListener("change", consultar);
+  $("btn-limpar-filtros").addEventListener("click", () => {
+    ["f-busca","f-mes-ano","f-fatura","f-tipo","f-categoria","f-conta","f-cartao","f-tag","f-lancado-em","f-pago"]
+      .forEach(id => { const el = $(id); if (el) el.value = ""; });
+    consultar();
+  });
   $("f-busca").addEventListener("input", () => {
     clearTimeout(buscaTimer);
     buscaTimer = setTimeout(() => consultar(), 500);
