@@ -1012,7 +1012,11 @@
     #lanc-tags-escolhidas{flex:0 1 auto;min-width:0}
     .tag-escolhida{height:35px;box-sizing:border-box}
     .lanc-recorrente{grid-column:span 1;align-self:end;padding-top:0}
-    .lanc-recorrente>label{display:flex;align-items:center;gap:8px;height:35px;margin:0;line-height:1.2}
+    /* Caixinha Recorrente no meio da caixa Observações (2026-12-23): o
+       seletor precisa vencer .lanc-grade>div>label{display:block}, que
+       anulava o flex e deixava a caixinha no topo da linha de 35px. */
+    .lanc-grade>div.lanc-recorrente>label{display:flex;align-items:center;gap:8px;height:35px;margin:0;line-height:1.2}
+    .lanc-grade>div.lanc-recorrente>label>input[type="checkbox"]{margin:0;padding:0;flex:0 0 auto}
     .lanc-salvar{grid-column:span 1;align-self:end;text-align:right}
     .lanc-salvar button{height:35px;min-height:35px;padding:0 28px;box-sizing:border-box}
     /* Medição real em todas as combinações (2026-12-23): Fatura herdava a
@@ -1044,6 +1048,8 @@
     .lanc-grade:not(:has(#linha-fatura:not(.oculto)))>div:has(>label+select[name="situacao"]),
     .lanc-grade:not(:has(#linha-fatura:not(.oculto)))>div:has(>label+.cx-select>select[name="situacao"]){grid-column:span 2}
     .lanc-salvar button{height:44px;min-height:44px;box-sizing:border-box}
+    .lanc-grade>div.lanc-recorrente>label{display:flex;align-items:center;gap:8px;height:44px;margin:0;line-height:1.2}
+    .lanc-grade>div.lanc-recorrente>label>input[type="checkbox"]{margin:0;padding:0;flex:0 0 auto}
     #linha-repetir-ate{grid-column:span 2;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
     #linha-repetir-ate.oculto{display:none}
     #linha-repetir-ate label{display:block;margin:0 0 4px;line-height:1.2}
