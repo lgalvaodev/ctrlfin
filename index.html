@@ -1364,7 +1364,7 @@
           <div><label>Conta</label><select name="conta_id" id="lanc-conta"></select></div>
           <div><label>Cartão</label><select name="cartao_id" id="lanc-cartao"></select></div>
           <div><label>Situação</label><select name="situacao">
-            <option value="pago" selected>Pago</option><option value="pendente">Pendente</option><option value="na_fatura">Na fatura</option></select></div>
+            <option value="pago" selected>Pago</option><option value="pendente">Pendente</option><option value="na_fatura" hidden disabled>Na fatura</option></select></div>
           <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
           <div class="lanc-tags-wrap"><label>Tags — toque para marcar</label>
             <div class="tags-busca-web"><input id="lanc-tags-busca" type="text" placeholder="🔍  Buscar tags…" autocomplete="off">
@@ -1489,6 +1489,17 @@ const brl = v => valoresOcultos ? "R$ ••••••" : Number(v || 0).toLoc
 // (a loja já recebeu; em aberto é a fatura). Conta não paga é Pendente.
 const situacaoLancamento = l => l.pago ? "pago" : (l.cartao_id ? "na_fatura" : "pendente");
 const rotuloSituacao = s => s === "pago" ? "Pago" : s === "na_fatura" ? "Na fatura" : "Pendente";
+// "Na fatura" só existe com cartão: sem cartão a opção some do formulário
+// (escondida e desabilitada); se estava escolhida, volta para Pendente
+// (ou para "Manter como está" na alteração em massa).
+function ajustarOpcaoNaFatura(selectSituacao, temCartao, valorAoTirar = "pendente") {
+  if (!selectSituacao) return;
+  const opcao = selectSituacao.querySelector('option[value="na_fatura"]');
+  if (!opcao) return;
+  opcao.hidden = !temCartao;
+  opcao.disabled = !temCartao;
+  if (!temCartao && selectSituacao.value === "na_fatura") selectSituacao.value = valorAoTirar;
+}
 const iconeSituacao = s => s === "pago" ? "✓" : s === "na_fatura" ? "💳" : "!";
 const seloSituacao = l => { const s = situacaoLancamento(l); const rotulo = rotuloSituacao(s);
   return `<span class="pill-status pill-${s === "na_fatura" ? "na-fatura" : s}" title="${rotulo}" data-status="${rotulo}" role="img" aria-label="${rotulo}" tabindex="0"><span class="status-texto">${rotulo}</span><span class="status-icone ${s === "pago" ? "icone-pago" : s === "pendente" ? "icone-pendente" : ""}" aria-hidden="true">${iconeSituacao(s)}</span></span>`; };
@@ -2256,14 +2267,20 @@ const formatarValor = v => {
     f.elements.valor.value = r.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
     f.elements.conta_id.value = r.cartao_id ? "" : r.conta_id;
     f.elements.cartao_id.value = r.cartao_id;
-    f.elements.situacao.value = r.situacao;
+    // Frase citou cartão/fatura sem identificar qual: situação fica Pendente
+    // até selecionar o cartão; ao selecionar, volta para Na fatura sozinha.
+    const aguardandoCartao = r.situacao === "na_fatura" && !r.cartao_id;
+    f.dataset.naFaturaAoEscolherCartao = aguardandoCartao ? "1" : "";
+    ajustarOpcaoNaFatura(f.elements.situacao, !!r.cartao_id);
+    f.elements.situacao.value = aguardandoCartao ? "pendente" : r.situacao;
     $("linha-fatura").classList.toggle("oculto", !r.cartao_id);
     document.querySelectorAll("#lanc-tags input[type=checkbox]").forEach(cb => cb.checked = r.tags.includes(cb.value));
     f.elements.recorrente.checked = !!r.recorrente;
     if (r.parcelas > 1) f.elements.observacoes.value = "Parcelado em " + r.parcelas + "x";
     msg.innerHTML = "✅ Preenchi o formulário abaixo: <strong>" + esc(r.descricao || frase) + "</strong> · " +
       brl(r.valor) + " · " + (r.tipo === "receita" ? "Receita" : "Despesa") + " · " +
-      rotuloSituacao(r.situacao) +
+      rotuloSituacao(f.elements.situacao.value) +
+      (aguardandoCartao ? " · selecione o cartão para ficar Na fatura" : "") +
       (r.cartao_id ? " · Cartão " + esc(nomeDe(cartoesCache, r.cartao_id)) : "") +
       (r.conta_id ? " · Conta " + esc(nomeDe(contasCache, r.conta_id)) : "") +
       (r.parcelas > 1 ? " · " + r.parcelas + "x de " + brl(r.valor / r.parcelas) : "") +
@@ -2275,11 +2292,25 @@ const formatarValor = v => {
     if (e.key === "Enter") { e.preventDefault(); $("btn-interpretar").click(); }
   });
   $("lanc-cartao").addEventListener("change", e => {
+    const f = $("form-lancamento");
     if (e.target.value) $("lanc-conta").value = "";
     $("linha-fatura").classList.toggle("oculto", !e.target.value);
+    ajustarOpcaoNaFatura(f.elements.situacao, !!e.target.value);
+    if (e.target.value && f.dataset.naFaturaAoEscolherCartao === "1") {
+      f.elements.situacao.value = "na_fatura";
+      f.dataset.naFaturaAoEscolherCartao = "";
+    }
   });
   $("lanc-conta").addEventListener("change", e => {
-    if (e.target.value) { $("lanc-cartao").value = ""; $("linha-fatura").classList.add("oculto"); }
+    if (e.target.value) {
+      $("lanc-cartao").value = ""; $("linha-fatura").classList.add("oculto");
+      const f = $("form-lancamento");
+      f.dataset.naFaturaAoEscolherCartao = "";
+      ajustarOpcaoNaFatura(f.elements.situacao, false);
+    }
+  });
+  $("form-lancamento").elements.situacao.addEventListener("change", () => {
+    $("form-lancamento").dataset.naFaturaAoEscolherCartao = "";
   });
 })();
 
@@ -2362,7 +2393,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message
     : lote.length > 1 ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
     : "Lançamento salvo ✓";
-  if (!error) { ev.target.reset(); $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
+  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; ajustarOpcaoNaFatura(ev.target.elements.situacao, false); $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
 
 
@@ -2749,7 +2780,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     </div>
     <div style="margin-top:10px"><label>Situação</label><select id="massa-situacao">
       <option value="">Manter como está</option>
-      <option value="pago">Pago</option><option value="pendente">Pendente</option><option value="na_fatura">Na fatura</option>
+      <option value="pago">Pago</option><option value="pendente">Pendente</option><option value="na_fatura" ${consultaCache.filter(l => ids.includes(l.id)).every(l => l.cartao_id) ? "" : "hidden disabled"}>Na fatura</option>
     </select></div>
     <div style="margin-top:10px"><label>Conta</label><select id="massa-conta">
       <option value="">Manter como está</option>
@@ -2764,6 +2795,15 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     <button type="button" id="btn-aplicar-massa" style="margin-top:16px">Aplicar alteração</button>
     <span class="muted" id="massa-msg"></span>`;
   abrirModal(`✏️ Alterar ${ids.length} lançamento(s)`, no);
+  const ajustarMassaNaFatura = () => {
+    const cartaoMassa = no.querySelector("#massa-cartao").value;
+    const contaMassa = no.querySelector("#massa-conta").value;
+    const todosCartao = consultaCache.filter(l => ids.includes(l.id)).every(l => l.cartao_id);
+    ajustarOpcaoNaFatura(no.querySelector("#massa-situacao"),
+      !!cartaoMassa || (!contaMassa && todosCartao), "");
+  };
+  no.querySelector("#massa-cartao").addEventListener("change", ajustarMassaNaFatura);
+  no.querySelector("#massa-conta").addEventListener("change", ajustarMassaNaFatura);
   no.querySelectorAll('input[name="massa-tags-modo"]').forEach(radio =>
     radio.addEventListener("change", () => {
       const substituir = no.querySelector('input[name="massa-tags-modo"]:checked').value === "substituir";
@@ -2953,7 +2993,7 @@ async function consultar() {
             value="${Math.abs(Number(l.valor)).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2})}"></div>
         </div>
         <div class="grade2">
-          <div><label>Conta</label><select name="conta_id">
+          <div><label>Conta</label><select name="conta_id" class="conta-edit">
             <option value="">Sem conta</option>
             ${contasCache.map(c => `<option value="${esc(c.id)}" ${c.id === l.conta_id ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}
           </select></div>
@@ -2966,7 +3006,7 @@ async function consultar() {
           <div><label>Situação</label><select name="situacao">
             <option value="pago" ${situacaoLancamento(l) === "pago" ? "selected" : ""}>Pago</option>
             <option value="pendente" ${situacaoLancamento(l) === "pendente" ? "selected" : ""}>Pendente</option>
-            <option value="na_fatura" ${situacaoLancamento(l) === "na_fatura" ? "selected" : ""}>Na fatura</option></select></div>
+            <option value="na_fatura" ${situacaoLancamento(l) === "na_fatura" ? "selected" : ""} ${l.cartao_id ? "" : "hidden disabled"}>Na fatura</option></select></div>
           <div class="fatura-edit ${l.cartao_id ? "" : "oculto"}"><label>Fatura</label>
             <select name="fatura">${opcoesFatura(l.fatura)}</select></div>
         </div>
@@ -2995,8 +3035,18 @@ async function consultar() {
 
   document.querySelectorAll("form.consulta-item").forEach(form => {
     const id = form.dataset.id;
-    form.querySelector(".cartao-edit").addEventListener("change", e =>
-      form.querySelector(".fatura-edit").classList.toggle("oculto", !e.target.value));
+    form.querySelector(".cartao-edit").addEventListener("change", e => {
+      if (e.target.value) form.elements.conta_id.value = "";
+      form.querySelector(".fatura-edit").classList.toggle("oculto", !e.target.value);
+      ajustarOpcaoNaFatura(form.elements.situacao, !!e.target.value);
+    });
+    form.querySelector(".conta-edit").addEventListener("change", e => {
+      if (e.target.value) {
+        form.elements.cartao_id.value = "";
+        form.querySelector(".fatura-edit").classList.add("oculto");
+        ajustarOpcaoNaFatura(form.elements.situacao, false);
+      }
+    });
     form.elements.tipo.addEventListener("change", () => {
       const atual = form.elements.categoria_id.value;
       const tipoCat = form.elements.tipo.value === "estorno" ? "despesa" : form.elements.tipo.value;
