@@ -1101,7 +1101,7 @@
           <div id="inicio-cartoes"></div>
         </div>
         <div class="card bloco-inicio" data-bloco="posso-gastar">
-          <h2><span class="alca" title="Arraste para mover">⠿</span> 💰 Quanto posso gastar até o fim do mês</h2>
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 💰 <span id="inicio-projetado-titulo">Saldo projetado para o próximo mês</span></h2>
           <div id="inicio-posso-gastar"></div>
         </div>
         <div class="card bloco-inicio" data-bloco="vencimentos">
@@ -2972,7 +2972,7 @@ function renderInicio() {
               const partes = ref.split("-");
               const rotulo = partes.length === 2 ? `${MESES[parseInt(partes[1]) - 1][0].toUpperCase() + MESES[parseInt(partes[1]) - 1].slice(1)}/${partes[0]}` : ref;
               return `<div class="linha-fina"><span class="desc">Fatura ${esc(rotulo)}</span>
-                <span class="valor" style="color:#b3261e">${brl(porFatura[ref])}</span></div>`;
+                <button type="button" class="valor fatura-link" data-cartao="${esc(c.id)}" data-fatura="${esc(ref)}" title="Ver lançamentos desta fatura" style="color:#b3261e;background:none;border:none;cursor:pointer;font:inherit;font-weight:700;text-decoration:underline;padding:0">${brl(porFatura[ref])}</button></div>`;
             }).join("")
           : `<div class="linha-fina"><span class="desc">Sem fatura em aberto</span>
               <span class="valor" style="color:#2e7d4f">${brl(0)}</span></div>`;
@@ -2984,12 +2984,27 @@ function renderInicio() {
   const saldoContas = contasCache.reduce((total, c) => total + Number(c.saldo_inicial || 0)
     + soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "receita")
     - soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "despesa"), 0);
-  const fimDoMes = `${ano}-${String(mes).padStart(2,"0")}-${String(new Date(ano, mes, 0).getDate()).padStart(2,"0")}`;
-  const aVencer = soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "despesa" && (l.data || "") <= fimDoMes);
-  const possoGastar = saldoContas - aVencer;
+  const prox = new Date(ano, mes, 1);
+  const proxRef = `${prox.getFullYear()}-${String(prox.getMonth() + 1).padStart(2,"0")}`;
+  const nomeProx = MESES[prox.getMonth()];
+  const tituloProj = $("inicio-projetado-titulo");
+  if (tituloProj) tituloProj.textContent = `Saldo projetado para ${nomeProx}`;
+  const receitasPrevistas = soma(resumoCache, l => !l.interna && l.tipo === "receita" && (l.data || "").startsWith(proxRef));
+  const vencimentosPrevistos = soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "despesa" &&
+    ((l.cartao_id && l.fatura === proxRef) || (l.conta_id && (l.data || "").startsWith(proxRef))));
+  const projetado = saldoContas + receitasPrevistas - vencimentosPrevistos;
   $("inicio-posso-gastar").innerHTML =
-    `<div style="font-size:34px;font-weight:800;color:${possoGastar >= 0 ? "#6d28d9" : "#b3261e"}">${brl(possoGastar)}</div>
-     <p class="muted" style="margin:4px 0 0">Saldo das contas ${brl(saldoContas)} − vencimentos até o fim do mês ${brl(aVencer)}</p>`;
+    `<div style="font-size:34px;font-weight:800;color:${projetado >= 0 ? "#6d28d9" : "#b3261e"}">${brl(projetado)}</div>
+     <p class="muted" style="margin:4px 0 0">Saldo atual ${brl(saldoContas)} + receitas previstas de ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos ${brl(vencimentosPrevistos)}</p>`;
+  document.querySelectorAll(".fatura-link").forEach(btn => btn.addEventListener("click", () => {
+    $("f-cartao").value = btn.dataset.cartao;
+    $("f-fatura").value = btn.dataset.fatura;
+    $("f-mes-ano").value = "";
+    $("f-tipo").value = "despesa";
+    $("f-pago").value = "false";
+    abrirPagina("consulta");
+    consultar();
+  }));
   renderCalendarioVencimentos();
 
 }
