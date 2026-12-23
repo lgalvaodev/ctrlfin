@@ -173,9 +173,11 @@
   .pill-tag{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
   .pill-conta{background:var(--roxo-50);color:var(--roxo-700);border:1px solid var(--roxo-200)}
   .pill-pago{background:#dcfce7;color:#166534}
-  .pill-aberto{background:#fef3c7;color:#92400e}
-  body.escuro .pill-tag,body.escuro .pill-aberto{background:#453208;color:#fcd34d;border-color:#713f12}
+  .pill-aberto,.pill-pendente{background:#fef3c7;color:#92400e}
+  .pill-na-fatura{background:#ede9fe;color:#6d28d9;border:1px solid #ddd6fe}
+  body.escuro .pill-tag,body.escuro .pill-aberto,body.escuro .pill-pendente{background:#453208;color:#fcd34d;border-color:#713f12}
   body.escuro .pill-pago{background:#052e16;color:#86efac}
+  body.escuro .pill-na-fatura{background:#3b2566;color:#ddd6fe;border-color:#7c3aed}
   .acao-icone{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 4px;margin:0}
   @media(max-width:900px){.filtros-consulta{grid-template-columns:1fr 1fr}.f-busca-wrap{grid-column:span 2}#consulta-resumo{grid-column:span 2}}
   #pagina-config .card{margin:0;padding:12px 14px}
@@ -223,12 +225,25 @@
   body.escuro .barra-selecao{background:#3b2566;border-color:#7c3aed}
   .barra-selecao button{margin:0;width:auto}
   .consulta-sel{width:20px;height:20px;cursor:pointer;accent-color:#7c3aed}
-  .pill-status{display:none}
+  .pill-status{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:600;white-space:nowrap;position:relative}
+  .pill-status .status-icone{display:none}
+  @media(max-width:899px){
+    .pill-status{padding:2px 7px;font-size:13px;line-height:1.15;cursor:pointer}
+    .pill-status .status-texto{display:none}
+    .pill-status .status-icone{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px}
+    .pill-status.pill-pago,.pill-status.pill-pendente{background:transparent;border:0;padding:0}
+    body.escuro .pill-status.pill-pago,body.escuro .pill-status.pill-pendente{background:transparent;border:0}
+    .pill-status:focus,.pill-status:active{outline:2px solid #7c3aed;outline-offset:1px}
+    .pill-status:focus::after,.pill-status:active::after{content:attr(data-status);position:absolute;bottom:calc(100% + 6px);left:50%;
+      transform:translateX(-50%);background:#2e1065;color:#fff;font-size:11px;font-weight:700;
+      padding:4px 9px;border-radius:8px;white-space:nowrap;z-index:20;pointer-events:none}
+    body.escuro .pill-status:focus::after,body.escuro .pill-status:active::after{background:#ede9fe;color:#2e1065}
+  }
   @media(min-width:900px){
-    .consulta-cabecalho{display:grid;grid-template-columns:34px 104px 1fr 150px 110px 230px 72px 132px;gap:7px;
+    .consulta-cabecalho{display:grid;grid-template-columns:34px 104px 1fr 150px 110px 206px 96px 132px;gap:7px;
       padding:6px 8px;border-bottom:2px solid var(--roxo-200);margin-top:12px;
       font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-    #lista-consulta .linha-fina{display:grid;grid-template-columns:34px 104px 1fr 150px 110px 230px 72px 132px;
+    #lista-consulta .linha-fina{display:grid;grid-template-columns:34px 104px 1fr 150px 110px 206px 96px 132px;
       gap:7px;padding:4px 8px;font-size:13px;align-items:center}
     #lista-consulta .linha-fina .desc{font-weight:600}
     #lista-consulta .linha-fina .cat{color:var(--ink)}
@@ -239,8 +254,10 @@
     .consulta-cabecalho span:nth-child(7),#lista-consulta .status-celula{text-align:center}
     .pill-pago{background:#dcfce7;color:#166534}
     .pill-pendente{background:#fef3c7;color:#92400e}
+    .pill-na-fatura{background:#ede9fe;color:#6d28d9;border:1px solid #ddd6fe}
     body.escuro .pill-pago{background:#052e16;color:#86efac}
     body.escuro .pill-pendente{background:#453208;color:#fcd34d}
+    body.escuro .pill-na-fatura{background:#3b2566;color:#ddd6fe;border-color:#7c3aed}
     .status-icone{display:none}
   }
   @media(min-width:900px){
@@ -320,12 +337,12 @@
   #modal-titulo{flex:1;min-width:0}
   @media(max-width:899px){
     #lista-consulta{overflow-x:auto;-webkit-overflow-scrolling:touch}
-    #lista-consulta .linha-fina{display:grid;min-width:800px;
-      grid-template-columns:34px 84px 240px 110px 90px 120px 40px 100px;gap:7px;align-items:center}
+    #lista-consulta .linha-fina{display:grid;min-width:856px;
+      grid-template-columns:34px 84px 240px 110px 90px 120px 96px 100px;gap:7px;align-items:center}
     #lista-consulta .linha-fina .cat{display:block}
   }
   @media(max-width:899px){
-    .consulta-cabecalho{display:grid;min-width:800px;grid-template-columns:34px 84px 240px 110px 90px 120px 40px 100px;
+    .consulta-cabecalho{display:grid;min-width:856px;grid-template-columns:34px 84px 240px 110px 90px 120px 96px 100px;
       gap:7px;padding:6px 8px;border-bottom:2px solid var(--roxo-200);margin-top:12px;
       font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   }
@@ -504,7 +521,7 @@
   .dia-tabela tbody tr:nth-child(odd){background:#f5f3ff}
   body.escuro .dia-tabela tbody tr:nth-child(odd){background:#2e1b4d}
   .dia-tabela .dia-valor{text-align:right;white-space:nowrap}
-  .dia-tabela .pill-pago,.dia-tabela .pill-pendente{white-space:nowrap}
+  .dia-tabela .pill-pago,.dia-tabela .pill-pendente,.dia-tabela .pill-na-fatura{white-space:nowrap}
   @media(max-width:899px){
     .dia-tabela thead{display:none}
     .dia-tabela tr{display:grid;grid-template-columns:1fr auto;padding:6px 0}
@@ -677,6 +694,7 @@
   body.escuro .pill-tag,body.escuro .pill-aberto,body.escuro .pill-tag-consulta,
   body.escuro .pill-pendente{background:#4a3205;color:#fde68a;border-color:#92600a}
   body.escuro .pill-pago{background:#052e16;color:#86efac;border-color:#166534}
+  body.escuro .pill-na-fatura{background:#3b2566;color:#ddd6fe;border-color:#7c3aed}
   body.escuro .saldo-mes{background:#14301f;border-color:#2f9e6e}
   body.escuro .saldo-mes .valor{color:#4ade80}
   body.escuro .saldo-mes.negativo{background:#38141d;border-color:#e0526e}
@@ -745,6 +763,11 @@
   .lp-criar{margin:0;width:auto;padding:17px 34px;border-radius:14px;font-size:19px;background:#7c3aed}
   .lp-ja{margin:0;padding:0;background:none;color:#5b21b6;font-size:17px;width:auto}
   body.escuro .lp-ja{color:#c4b5fd}
+  .lp-demo{margin:0;width:auto;padding:17px 30px;border-radius:14px;font-size:19px;background:#047857;color:#fff}
+  .lp-demo:hover{background:#065f46}
+  .faixa-demo{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:14px;padding:12px 16px;margin:12px 0;font-weight:700}
+  body.escuro .faixa-demo{background:#453208;border-color:#713f12;color:#fcd34d}
+  .faixa-demo button{margin:0;width:auto;padding:10px 18px;border-radius:10px}
   .lp-duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:30px}
   .lp-duo>div{height:92px;border-radius:16px;padding:18px 22px;box-sizing:border-box;min-width:0}
   .lp-quanto{background:#7c3aed;color:#fff}
@@ -889,6 +912,26 @@
   body.escuro .kpi-saldo-zero{background:#2e1b4d;border-color:#4c1d95}
   body.escuro .kpi-receita .rotulo,body.escuro .kpi-receita .numero,body.escuro .kpi-saldo-positivo .rotulo,body.escuro .kpi-saldo-positivo .numero{color:#6ee7b7}
   body.escuro .kpi-despesa .rotulo,body.escuro .kpi-despesa .numero,body.escuro .kpi-saldo-negativo .rotulo,body.escuro .kpi-saldo-negativo .numero{color:#fda4af}
+  /* Só os 3 blocos de cima do Início (aprovado 2026-12-23): caixa branca, borda lateral
+     colorida acompanhando os cantos, texto na cor da borda, tons atuais do sistema */
+  #inicio-kpis .kpi{background:#fff;border:1.5px solid #e2e8f0;border-radius:20px;padding-left:18px}
+  #inicio-kpis .kpi-receita,#inicio-kpis .kpi-saldo-positivo{border-left:14px solid #047857}
+  #inicio-kpis .kpi-despesa,#inicio-kpis .kpi-saldo-negativo{border-left:14px solid #be123c}
+  #inicio-kpis .kpi-saldo-zero{border-left:14px solid #7c3aed}
+  #inicio-kpis .kpi-receita .rotulo,#inicio-kpis .kpi-receita .numero,
+  #inicio-kpis .kpi-saldo-positivo .rotulo,#inicio-kpis .kpi-saldo-positivo .numero{color:#047857 !important}
+  #inicio-kpis .kpi-despesa .rotulo,#inicio-kpis .kpi-despesa .numero,
+  #inicio-kpis .kpi-saldo-negativo .rotulo,#inicio-kpis .kpi-saldo-negativo .numero{color:#be123c !important}
+  #inicio-kpis .kpi-saldo-zero .rotulo,#inicio-kpis .kpi-saldo-zero .numero{color:#7c3aed !important}
+  body.escuro #inicio-kpis .kpi{background:#1d1433;border-color:#5f439e}
+  body.escuro #inicio-kpis .kpi-receita,body.escuro #inicio-kpis .kpi-saldo-positivo{border-left-color:#047857}
+  body.escuro #inicio-kpis .kpi-despesa,body.escuro #inicio-kpis .kpi-saldo-negativo{border-left-color:#be123c}
+  body.escuro #inicio-kpis .kpi-saldo-zero{border-left-color:#7c3aed}
+  body.escuro #inicio-kpis .kpi-receita .rotulo,body.escuro #inicio-kpis .kpi-receita .numero,
+  body.escuro #inicio-kpis .kpi-saldo-positivo .rotulo,body.escuro #inicio-kpis .kpi-saldo-positivo .numero{color:#6ee7b7 !important}
+  body.escuro #inicio-kpis .kpi-despesa .rotulo,body.escuro #inicio-kpis .kpi-despesa .numero,
+  body.escuro #inicio-kpis .kpi-saldo-negativo .rotulo,body.escuro #inicio-kpis .kpi-saldo-negativo .numero{color:#fda4af !important}
+  body.escuro #inicio-kpis .kpi-saldo-zero .rotulo,body.escuro #inicio-kpis .kpi-saldo-zero .numero{color:#c4b5fd !important}
 </style>
 </head>
 <body>
@@ -914,8 +957,10 @@
       <div class="lp-cta">
         <button type="button" id="lp-criar" class="lp-criar">Criar conta grátis</button>
         <button type="button" id="lp-ja-tenho" class="lp-ja">Já tenho conta</button>
+        <button type="button" id="lp-demo" class="lp-demo">▶ Ver demonstração</button>
         <button type="button" id="lp-instalar-cta" class="lp-instalar-cta js-instalar">Instalar app</button>
       </div>
+      <p class="muted" style="margin:14px 0 0">Sem cadastro para conhecer. Dados fictícios, só para você explorar.</p>
     </div>
 
     <div class="lp-duo">
@@ -1080,6 +1125,10 @@
     <button id="btn-tema" title="Modo escuro/claro" aria-label="Alternar modo escuro e claro">🌙</button>
   </nav>
   <main>
+    <div id="faixa-demo" class="faixa-demo oculto">
+      <span>👀 Você está na demonstração — dados fictícios</span>
+      <button type="button" id="btn-demo-criar">Criar minha conta</button>
+    </div>
     <div class="card topo">
       <div><strong id="quem"></strong></div>
       <button id="btn-sair" class="secundario" type="button">Sair</button>
@@ -1292,7 +1341,7 @@
           <div><label>Conta</label><select name="conta_id" id="lanc-conta"></select></div>
           <div><label>Cartão</label><select name="cartao_id" id="lanc-cartao"></select></div>
           <div><label>Situação</label><select name="situacao">
-            <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
+            <option value="pago" selected>Pago</option><option value="pendente">Pendente</option><option value="na_fatura">Na fatura</option></select></div>
           <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
           <div class="lanc-tags-wrap"><label>Tags — toque para marcar</label>
             <div class="tags-busca-web"><input id="lanc-tags-busca" type="text" placeholder="🔍  Buscar tags…" autocomplete="off">
@@ -1345,7 +1394,7 @@
           <div><label>Tag</label><select id="f-tag"></select></div>
           <div><label>Lançado/editado em</label><input id="f-lancado-em" type="date"></div>
           <div><label>Situação</label><select id="f-pago">
-            <option value="">Todas</option><option value="true">Só pagos</option><option value="false">Só pendentes</option></select></div>
+            <option value="">Todas</option><option value="true">Só pagos</option><option value="false">Só pendentes</option><option value="na_fatura">Na fatura</option></select></div>
           <div><label>&nbsp;</label><button type="button" class="secundario" id="btn-limpar-filtros" style="width:100%">🧹 Limpar filtros</button></div>
         </div>
         <p class="muted" id="dias-sem-lancar"></p>
@@ -1413,6 +1462,13 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 let valoresOcultos = false;
 try { valoresOcultos = localStorage.getItem("ctrlfin-valores-ocultos") === "1"; } catch (e) {}
 const brl = v => valoresOcultos ? "R$ ••••••" : Number(v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
+// Situação derivada do campo pago: compra no cartão não paga está Na fatura
+// (a loja já recebeu; em aberto é a fatura). Conta não paga é Pendente.
+const situacaoLancamento = l => l.pago ? "pago" : (l.cartao_id ? "na_fatura" : "pendente");
+const rotuloSituacao = s => s === "pago" ? "Pago" : s === "na_fatura" ? "Na fatura" : "Pendente";
+const iconeSituacao = s => s === "pago" ? "✓" : s === "na_fatura" ? "💳" : "!";
+const seloSituacao = l => { const s = situacaoLancamento(l); const rotulo = rotuloSituacao(s);
+  return `<span class="pill-status pill-${s === "na_fatura" ? "na-fatura" : s}" title="${rotulo}" data-status="${rotulo}" role="img" aria-label="${rotulo}" tabindex="0"><span class="status-texto">${rotulo}</span><span class="status-icone ${s === "pago" ? "icone-pago" : s === "pendente" ? "icone-pendente" : ""}" aria-hidden="true">${iconeSituacao(s)}</span></span>`; };
 const OLHO_ABERTO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
 const OLHO_RISCADO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>';
 function atualizarBotaoOlho() { $("btn-olho").innerHTML = valoresOcultos ? OLHO_RISCADO : OLHO_ABERTO; }
@@ -1784,13 +1840,18 @@ async function carregar() {
   mostrar("login-wrap", false); mostrar("app", true);
   let { data: p } = await db.from("perfis").select("*").eq("id", session.user.id).maybeSingle();
   if (!p) {
-    const meta = session.user.user_metadata || {}; const nome = meta.nome || meta.full_name || meta.name || session.user.email.split("@")[0];
+    const meta = session.user.user_metadata || {};
+    const nome = session.user.is_anonymous ? "Visitante" : (meta.nome || meta.full_name || meta.name || (session.user.email || "usuário").split("@")[0]);
+    const emailPerfil = session.user.email || `demo+${session.user.id}@ctrlfin.local`;
     const { data: novo } = await db.from("perfis")
-      .insert([{ id: session.user.id, nome, email: session.user.email, papel: "usuario" }])
+      .insert([{ id: session.user.id, nome, email: emailPerfil, papel: "usuario" }])
       .select().single();
     p = novo;
   }
   perfil = p;
+  const ehDemo = !!session.user.is_anonymous;
+  mostrar("faixa-demo", ehDemo);
+  if (ehDemo) await semearDemonstracao();
   $("quem").textContent = p ? "Olá, " + p.nome : session.user.email;
   mostrar("menu-gestao", !!p && p.papel === "administrador");
   db.rpc("registrar_acesso").then(() => {}, () => {});
@@ -1798,6 +1859,49 @@ async function carregar() {
   try { paginaSalva = localStorage.getItem("ctrlfin-pagina") || "inicio"; } catch (e) {}
   abrirPagina(paginaSalva);
   carregarConfig();
+}
+
+async function semearDemonstracao() {
+  try {
+    const { count } = await db.from("lancamentos").select("id", { count: "exact", head: true }).eq("dono_id", perfil.id);
+    if (count) return;
+    const base = { dono_id: perfil.id, criado_por: perfil.id };
+    const { data: contas } = await db.from("contas").insert([
+      { ...base, nome: "Banco Exemplo", tipo: "corrente", saldo_inicial: 2500 },
+      { ...base, nome: "Carteira", tipo: "carteira", saldo_inicial: 180 },
+    ]).select();
+    const { data: cartoes } = await db.from("cartoes").insert([
+      { ...base, nome: "Cartão Exemplo", bandeira: "Visa", limite: 8000, dia_fechamento: 28, dia_vencimento: 8 },
+    ]).select();
+    const { data: cats } = await db.from("categorias").select("*").eq("dono_id", perfil.id);
+    const cat = nome => (cats || []).find(c => c.nome === nome)?.id || null;
+    const conta = contas?.[0]?.id || null, carteira = contas?.[1]?.id || null, cartao = cartoes?.[0]?.id || null;
+    const hoje = new Date();
+    const dia = (offsetMes, d) => { const x = new Date(hoje.getFullYear(), hoje.getMonth() + offsetMes, Math.min(d, 28)); return x.toISOString().slice(0, 10); };
+    const fatura = offsetMes => { const x = new Date(hoje.getFullYear(), hoje.getMonth() + offsetMes + 1, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; };
+    const lote = [];
+    const add = (offsetMes, d, descricao, tipo, valor, categoria, destino, pago = true, tags = []) => {
+      const item = { ...base, data: dia(offsetMes, d), descricao, tipo, valor, categoria_id: cat(categoria), pago, tags, interna: false, recorrente: false };
+      if (destino === "cartao") { item.cartao_id = cartao; item.fatura = fatura(offsetMes); }
+      else item.conta_id = destino === "carteira" ? carteira : conta;
+      lote.push(item);
+    };
+    [-2, -1, 0].forEach(m => {
+      add(m, 5, "Salário", "receita", 8500, "Salário", "conta", m < 0 || hoje.getDate() >= 5, ["Fixa"]);
+      add(m, 10, "Aluguel", "despesa", 2200, "Moradia", "conta", m < 0, ["Fixa"]);
+      add(m, 12, "Conta de luz", "despesa", 186.4, "Contas e Serviços", "conta", m < 0, ["Fixa"]);
+      add(m, 15, "Internet", "despesa", 119.9, "Contas e Serviços", "cartao", m < 0, ["Fixa"]);
+      add(m, 8, "Mercado", "despesa", 742.35, "Alimentação", "cartao", m < 0, ["Variável"]);
+      add(m, 18, "Combustível", "despesa", 280, "Transporte", "cartao", m < 0, ["Variável"]);
+      add(m, 20, "Restaurante", "despesa", 164.8, "Restaurantes", "cartao", m < 0, ["Variável"]);
+      add(m, 22, "Streaming", "despesa", 39.9, "Lazer", "cartao", m < 0, ["Fixa"]);
+      add(m, 25, "Farmácia", "despesa", 96.5, "Saúde", "carteira", m < 0, ["Variável"]);
+    });
+    add(0, 6, "Freelance", "receita", 1200, "Outros", "conta", true, ["Extra"]);
+    add(1, 5, "Salário", "receita", 8500, "Salário", "conta", false, ["Fixa"]);
+    add(1, 10, "Aluguel", "despesa", 2200, "Moradia", "conta", false, ["Fixa"]);
+    await db.from("lancamentos").insert(lote);
+  } catch (e) { /* demonstração segue mesmo se a semeadura falhar */ }
 }
 
 const mostrarAuth = qual => {
@@ -1809,6 +1913,14 @@ const mostrarAuth = qual => {
 $("lp-entrar").addEventListener("click", () => abrirAuth("form-login"));
 $("lp-ja-tenho").addEventListener("click", () => abrirAuth("form-login"));
 $("lp-criar").addEventListener("click", () => abrirAuth("form-cadastro"));
+$("lp-demo").addEventListener("click", async () => {
+  const btn = $("lp-demo"); btn.disabled = true; btn.textContent = "Abrindo demonstração...";
+  const { error } = await db.auth.signInAnonymously();
+  btn.disabled = false; btn.textContent = "▶ Ver demonstração";
+  if (error) { alert("A demonstração ainda não está liberada. Tente de novo em instantes."); return; }
+  carregar();
+});
+$("btn-demo-criar").addEventListener("click", async () => { await db.auth.signOut(); abrirAuth("form-cadastro"); });
 $("aba-entrar").addEventListener("click", () => mostrarAuth("form-login"));
 $("btn-google").addEventListener("click", async () => {
   const { error } = await db.auth.signInWithOAuth({
@@ -2041,7 +2153,8 @@ const formatarValor = v => {
     // tipo
     if (/\b(recebi|recebido|salario|receita|entrou|ganhei|vendi|venda|reembolso|deposito|pix recebido|rendimento|dividendo|bonus|ferias|decimo)\b/.test(texto)) r.tipo = "receita";
     // situação
-    if (/\b(em aberto|pendente|a pagar|nao paguei|vencendo|vence|vai vencer|agendado|programado)\b/.test(texto)) { r.situacao = "pendente"; texto = texto.replace(/\b(em aberto|pendente|a pagar|nao paguei|agendado|programado)\b/g, " "); }
+    if (/\bna fatura\b/.test(texto)) { r.situacao = "na_fatura"; texto = texto.replace(/\bna fatura\b/g, " "); }
+    else if (/\b(em aberto|pendente|a pagar|nao paguei|vencendo|vence|vai vencer|agendado|programado)\b/.test(texto)) { r.situacao = "pendente"; texto = texto.replace(/\b(em aberto|pendente|a pagar|nao paguei|agendado|programado)\b/g, " "); }
     else if (/\b(pago|paguei|quitado|debitado|ja paguei|quitei)\b/.test(texto)) { r.situacao = "pago"; texto = texto.replace(/\b(pago|paguei|quitado|debitado|ja paguei|quitei)\b/g, " "); }
     // data
     if (/\bontem\b/.test(texto)) { const d = new Date(hoje); d.setDate(d.getDate() - 1); r.data = iso(d); tirar("ontem"); }
@@ -2054,6 +2167,7 @@ const formatarValor = v => {
     });
     const cartao = achar(cartoesCache); if (cartao) { r.cartao_id = cartao.id; texto = texto.replace(semAcento(cartao.nome), " "); }
     const conta = achar(contasCache); if (conta) { r.conta_id = conta.id; texto = texto.replace(semAcento(conta.nome), " "); }
+    r.mencionouCartao = /\b(cartao|credito)\b/.test(texto);
     if (/\bcartao\b/.test(texto) && !r.cartao_id && cartoesCache.length === 1) r.cartao_id = cartoesCache[0].id;
     texto = texto.replace(/\b(no|na|pelo|pela|via)\s+(cartao|conta|pix|dinheiro|debito|credito)\b/g, " ");
     texto = texto.replace(/\b(cartao|pix|dinheiro|debito|credito)\b/g, " ");
@@ -2093,7 +2207,8 @@ const formatarValor = v => {
     r.descricao = texto.replace(/\b(recebi|paguei|gastei|comprei|no|na|pelo|pela|via|com)\b/g, " ")
       .replace(/\s+/g, " ").trim();
     if (r.descricao) r.descricao = r.descricao[0].toUpperCase() + r.descricao.slice(1);
-    if (!r.situacao) r.situacao = r.cartao_id ? "pendente" : "pago";
+    if (r.situacao === "pendente" && (r.cartao_id || r.mencionouCartao)) r.situacao = "na_fatura";
+    if (!r.situacao) r.situacao = (r.cartao_id || r.mencionouCartao) ? "na_fatura" : "pago";
     if (!r.data) r.data = iso(hoje);
     return r;
   }
@@ -2119,7 +2234,7 @@ const formatarValor = v => {
     if (r.parcelas > 1) f.elements.observacoes.value = "Parcelado em " + r.parcelas + "x";
     msg.innerHTML = "✅ Preenchi o formulário abaixo: <strong>" + esc(r.descricao || frase) + "</strong> · " +
       brl(r.valor) + " · " + (r.tipo === "receita" ? "Receita" : "Despesa") + " · " +
-      (r.situacao === "pago" ? "Pago" : "Em aberto") +
+      rotuloSituacao(r.situacao) +
       (r.cartao_id ? " · Cartão " + esc(nomeDe(cartoesCache, r.cartao_id)) : "") +
       (r.conta_id ? " · Conta " + esc(nomeDe(contasCache, r.conta_id)) : "") +
       (r.parcelas > 1 ? " · " + r.parcelas + "x de " + brl(r.valor / r.parcelas) : "") +
@@ -2173,6 +2288,10 @@ $("lanc-repetir-ate").addEventListener("change", atualizarRepetirAte);
 $("form-lancamento").addEventListener("submit", async ev => {
   ev.preventDefault();
   const dados = Object.fromEntries(new FormData(ev.target).entries());
+  if (dados.situacao === "na_fatura" && !dados.cartao_id) {
+    ev.target.querySelector(".msg").textContent = "Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.";
+    return;
+  }
   dados.pago = dados.situacao === "pago";
   delete dados.situacao;
   if (!dados.cartao_id || !dados.fatura) dados.fatura = null;
@@ -2212,7 +2331,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   }
   const { error } = await db.from("lancamentos").insert(lote);
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message
-    : lote.length > 1 ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), como pendente`
+    : lote.length > 1 ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
     : "Lançamento salvo ✓";
   if (!error) { ev.target.reset(); $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
@@ -2378,7 +2497,7 @@ $("btn-previa").addEventListener("click", async () => {
         <label style="margin:0;font-weight:400">
         <input type="checkbox" class="imp-selecionado" data-indice="${i}" checked style="width:auto">
         <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
-        ${esc(l.descricao)} <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span>
+        ${esc(l.descricao)} <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span> ${seloSituacao(l)}
         ${l._parcela ? `<span class="muted">· parcela ${l._parcela.atual} de ${l._parcela.total}</span>` : ""}
         ${l._sugestao && l._sugestao.categoria_id ? `<span class="muted">· categoria sugerida ${l._sugestao.conhecida ? "por loja conhecida" : "pelo seu histórico"} (${l._sugestao.confianca}%)</span>` : ""}
         ${l._sugestao && l._sugestao.foraPadrao ? `<strong style="color:#b3261e">⚠️ valor acima do padrão — confira</strong>` : ""}
@@ -2601,7 +2720,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     </div>
     <div style="margin-top:10px"><label>Situação</label><select id="massa-situacao">
       <option value="">Manter como está</option>
-      <option value="pago">Pago</option><option value="pendente">Pendente</option>
+      <option value="pago">Pago</option><option value="pendente">Pendente</option><option value="na_fatura">Na fatura</option>
     </select></div>
     <div style="margin-top:10px"><label>Conta</label><select id="massa-conta">
       <option value="">Manter como está</option>
@@ -2639,9 +2758,14 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     if (no.querySelector('input[name="massa-tags-modo"]:checked').value === "substituir")
       mudancas.tags = [...no.querySelectorAll(".massa-tag")].filter(t => t.checked).map(t => t.value);
     const sit = no.querySelector("#massa-situacao").value;
-    if (sit) mudancas.pago = sit === "pago";
     const conta = no.querySelector("#massa-conta").value;
     const cartao = no.querySelector("#massa-cartao").value;
+    if (sit === "na_fatura" && !cartao &&
+        consultaCache.some(l => ids.includes(l.id) && !l.cartao_id)) {
+      no.querySelector("#massa-msg").textContent = "Situação Na fatura é só para lançamentos no cartão. Selecione só itens de cartão ou escolha um cartão acima.";
+      return;
+    }
+    if (sit) mudancas.pago = sit === "pago";
     if (conta && cartao) { no.querySelector("#massa-msg").textContent = "Escolha conta OU cartão, não os dois."; return; }
     if (conta) { mudancas.conta_id = conta; mudancas.cartao_id = null; mudancas.fatura = null; }
     if (cartao) { mudancas.cartao_id = cartao; mudancas.conta_id = null; }
@@ -2654,7 +2778,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     if (mudancas.valor) resumo.push(`Valor → ${brl(mudancas.valor)}`);
     if (mudancas.categoria_id) resumo.push(`Categoria → ${nomeDe(categoriasCache, mudancas.categoria_id)}`);
     if (mudancas.tags) resumo.push(`Tags → ${mudancas.tags.length ? mudancas.tags.join(", ") : "nenhuma"}`);
-    if ("pago" in mudancas) resumo.push(`Situação → ${mudancas.pago ? "Pago" : "Pendente"}`);
+    if ("pago" in mudancas) resumo.push(`Situação → ${mudancas.pago ? "Pago" : (sit === "na_fatura" || cartao || consultaCache.filter(l => ids.includes(l.id)).every(l => l.cartao_id) ? "Na fatura" : "Pendente")}`);
     if (mudancas.conta_id) resumo.push(`Conta → ${nomeDe(contasCache, mudancas.conta_id)}`);
     if (mudancas.cartao_id) resumo.push(`Cartão → ${nomeDe(cartoesCache, mudancas.cartao_id)}`);
     if (mudancas.observacoes) resumo.push(`Observações → ${mudancas.observacoes}`);
@@ -2718,7 +2842,9 @@ async function consultar() {
     if ($("f-categoria").value) q = q.eq("categoria_id", $("f-categoria").value);
     if ($("f-conta").value) q = q.eq("conta_id", $("f-conta").value);
     if ($("f-cartao").value) q = q.eq("cartao_id", $("f-cartao").value);
-    if ($("f-pago").value) q = q.eq("pago", $("f-pago").value === "true");
+    if ($("f-pago").value === "true") q = q.eq("pago", true);
+    else if ($("f-pago").value === "na_fatura") q = q.eq("pago", false).not("cartao_id", "is", null);
+    else if ($("f-pago").value === "false") q = q.eq("pago", false).is("cartao_id", null);
     if ($("f-tag").value) q = q.contains("tags", [$("f-tag").value]);
     if ($("f-lancado-em").value) {
       const iniDia = new Date($("f-lancado-em").value + "T00:00:00");
@@ -2776,7 +2902,7 @@ async function consultar() {
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat tag-celula">${(l.tags && l.tags.length) ? l.tags.map(t => `<span class="pill-tag-consulta">${esc(t)}</span>`).join(" ") : ""}</span>
         <span class="cat">${l.cartao_id ? "💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) + (l.fatura ? ` <small style="font-size:10.5px;color:var(--muted)">${["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"][parseInt(l.fatura.split("-")[1]) - 1]}/${l.fatura.slice(2, 4)}</small>` : "") : (l.conta_id ? "🏦 " + esc(nomeDe(contasCache, l.conta_id)) : "")}</span>
-        <span class="status-celula">${l.pago ? '<span class="icone-pago" title="Pago">✓</span>' : '<span class="icone-pendente" title="Pendente">!</span>'}</span>
+        <span class="status-celula">${seloSituacao(l)}</span>
         <span class="valor" style="color:${l.tipo === "receita" || Number(l.valor) < 0 ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" || Number(l.valor) < 0 ? "+" : "−"} ${brl(Math.abs(l.valor))}</span>
       </div>
       <form class="consulta-item oculto" data-id="${esc(l.id)}">
@@ -2809,8 +2935,9 @@ async function consultar() {
         </div>
         <div class="grade2">
           <div><label>Situação</label><select name="situacao">
-            <option value="pago" ${l.pago ? "selected" : ""}>Pago</option>
-            <option value="pendente" ${!l.pago ? "selected" : ""}>Pendente</option></select></div>
+            <option value="pago" ${situacaoLancamento(l) === "pago" ? "selected" : ""}>Pago</option>
+            <option value="pendente" ${situacaoLancamento(l) === "pendente" ? "selected" : ""}>Pendente</option>
+            <option value="na_fatura" ${situacaoLancamento(l) === "na_fatura" ? "selected" : ""}>Na fatura</option></select></div>
           <div class="fatura-edit ${l.cartao_id ? "" : "oculto"}"><label>Fatura</label>
             <select name="fatura">${opcoesFatura(l.fatura)}</select></div>
         </div>
@@ -2864,6 +2991,10 @@ async function consultar() {
         form.querySelector(".msg").textContent = "Crédito/estorno na fatura precisa de um cartão selecionado.";
         return;
       }
+      if (form.elements.situacao.value === "na_fatura" && !form.elements.cartao_id.value) {
+        form.querySelector(".msg").textContent = "Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.";
+        return;
+      }
       const { error } = await db.from("lancamentos").update({
         tipo: tipoEdit === "estorno" ? "despesa" : tipoEdit,
         descricao: form.elements.descricao.value.trim(),
@@ -2890,6 +3021,10 @@ async function consultar() {
       else { fecharTodosModais(); consultar(); carregarLancamentos(); }
     });
     form.querySelector(".btn-duplicar").addEventListener("click", async () => {
+      if (form.elements.situacao.value === "na_fatura" && !form.elements.cartao_id.value) {
+        form.querySelector(".msg").textContent = "Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.";
+        return;
+      }
       const orig = consultaCache.find(x => x.id === id);
       const copia = { ...orig };
       delete copia.id; delete copia.criado_em; delete copia.atualizado_em;
@@ -3037,7 +3172,7 @@ function renderInicio() {
     selFatura.value = btn.dataset.fatura;
     $("f-mes-ano").value = "";
     $("f-tipo").value = "despesa";
-    $("f-pago").value = "false";
+    $("f-pago").value = "na_fatura";
     abrirPagina("consulta");
     consultar();
   }));
@@ -3083,7 +3218,7 @@ function renderCalendarioVencimentos() {
         lista.map(l => `<tr>
           <td>${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</td>
           <td class="muted">${esc(nomeDe(categoriasCache, l.categoria_id))}</td>
-          <td style="text-align:center">${l.pago ? '<span class="icone-pago" title="Pago">✓</span>' : '<span class="icone-pendente" title="Pendente">!</span>'}</td>
+          <td style="text-align:center">${seloSituacao(l)}</td>
           <td class="dia-valor" style="color:${l.tipo === "receita" ? "#16a34a" : "#b3261e"};font-weight:700">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</td>
         </tr>`).join("") +
         `</tbody></table>
@@ -3108,7 +3243,7 @@ function detalharMes(ano, mes, tipo) {
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
-        ${l.pago ? '<span class="icone-pago" title="Pago">✓</span>' : '<span class="icone-pendente" title="Pendente">!</span>'}
+        ${seloSituacao(l)}
         <span class="valor" style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(l.valor)}</span>
       </div>`).join("")
     : `<p class="muted">Nenhum lançamento nesse mês.</p>`);
@@ -3138,7 +3273,7 @@ function detalharLista(titulo, lista, tipo) {
         <span class="desc">${esc(l.descricao)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat">${(l.tags && l.tags.length) ? "🏷️ " + l.tags.map(esc).join(", ") : ""}</span>
-        ${l.pago ? '<span class="icone-pago" title="Pago">✓</span>' : '<span class="icone-pendente" title="Pendente">!</span>'}
+        ${seloSituacao(l)}
         <span class="valor" style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(l.valor)}</span>
       </div>`).join("")
     : `<p class="muted">Nenhum lançamento.</p>`);
