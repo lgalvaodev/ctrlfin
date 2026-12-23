@@ -1520,16 +1520,16 @@ async function renderGestao() {
     document.querySelectorAll("[data-excluir-usuario]").forEach(btn => {
       btn.addEventListener("click", async () => {
         const nome = btn.dataset.nome, email = btn.dataset.email, total = btn.dataset.total;
-        if (!confirm("⚠️ EXCLUIR USUÁRIO PARA SEMPRE?\n\n" + nome + " · " + email + "\nApaga a conta e todos os dados dessa pessoa, incluindo " + total + " lançamento(s), contas e cartões.\n\nNão tem desfazer.")) return;
-        if (!confirm("🚨 ÚLTIMA CONFIRMAÇÃO\n\nExcluir " + email + " e todos os dados dela agora?")) return;
+        if (!(await confirmar("⚠️ EXCLUIR USUÁRIO PARA SEMPRE?\n\n" + nome + " · " + email + "\nApaga a conta e todos os dados dessa pessoa, incluindo " + total + " lançamento(s), contas e cartões.\n\nNão tem desfazer.", "Excluir para sempre", true))) return;
+        if (!(await confirmar("🚨 ÚLTIMA CONFIRMAÇÃO\n\nExcluir " + email + " e todos os dados dela agora?", "Excluir agora", true))) return;
         btn.disabled = true; btn.textContent = "Excluindo...";
         const { data, error } = await db.functions.invoke("excluir-usuario", { body: { usuario_id: btn.dataset.excluirUsuario } });
         if (error || (data && data.erro)) {
-          alert("Não foi possível excluir agora. Confira se a função excluir-usuario está publicada no Supabase e tente de novo.");
+          await avisar("Não foi possível excluir agora. Confira se a função excluir-usuario está publicada no Supabase e tente de novo.");
           btn.disabled = false; btn.textContent = "Excluir usuário";
           return;
         }
-        alert("Usuário excluído com todos os dados.");
+        await avisar("Usuário excluído com todos os dados.");
         renderGestao();
       });
     });
