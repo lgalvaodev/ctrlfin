@@ -1956,7 +1956,7 @@ async function carregarLancamentos() {
 
 
 function filtrarCategoriasLancamento() {
-  const tipo = $("lanc-tipo").value;
+  const tipo = $("lanc-tipo").value === "estorno" ? "despesa" : $("lanc-tipo").value;
   const atual = $("lanc-categoria").value;
   const lista = categoriasCache.filter(c => c.tipo === tipo);
   $("lanc-categoria").innerHTML = `<option value="">Sem categoria</option>` +
@@ -2821,7 +2821,8 @@ async function consultar() {
       form.querySelector(".fatura-edit").classList.toggle("oculto", !e.target.value));
     form.elements.tipo.addEventListener("change", () => {
       const atual = form.elements.categoria_id.value;
-      const lista = categoriasCache.filter(c => c.tipo === form.elements.tipo.value);
+      const tipoCat = form.elements.tipo.value === "estorno" ? "despesa" : form.elements.tipo.value;
+      const lista = categoriasCache.filter(c => c.tipo === tipoCat);
       form.elements.categoria_id.innerHTML = `<option value="">Sem categoria</option>` +
         lista.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
       if (lista.some(c => c.id === atual)) form.elements.categoria_id.value = atual;
