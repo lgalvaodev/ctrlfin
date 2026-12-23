@@ -1278,7 +1278,7 @@
         <h2>✏️ Novo lançamento</h2>
         <form id="form-lancamento" class="lanc-grade">
           <div><label>Tipo *</label><select name="tipo" id="lanc-tipo">
-            <option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+            <option value="despesa">Despesa</option><option value="receita">Receita</option><option value="estorno">Crédito/estorno na fatura</option></select></div>
           <div><label>Data *</label><input name="data" type="date" required value=""></div>
           <div><label>Categoria</label><select name="categoria_id" id="lanc-categoria"></select></div>
           <div><label>Valor (R$) *</label><input name="valor" id="lanc-valor" inputmode="decimal" placeholder="0,00" required></div>
@@ -2172,8 +2172,19 @@ $("form-lancamento").addEventListener("submit", async ev => {
   dados.recorrente = ev.target.elements.recorrente.checked;
   dados.valor = parseValorBR(dados.valor);
   if (!isFinite(dados.valor) || dados.valor <= 0) {
-    ev.target.querySelector(".msg").textContent = "Valor inválido: informe um valor maior que zero.";
+    ev.target.querySelector(".msg").textContent = "Valor inválido: informe um valor maior que zero. Para crédito na fatura, escolha o tipo Crédito/estorno.";
     return;
+  }
+  if (dados.tipo === "estorno") {
+    if (!dados.cartao_id) {
+      ev.target.querySelector(".msg").textContent = "Crédito/estorno na fatura precisa de um cartão selecionado.";
+      return;
+    }
+    dados.tipo = "despesa";
+    dados.valor = -Math.abs(dados.valor);
+    dados.recorrente = false;
+  } else {
+    dados.valor = Math.abs(dados.valor);
   }
   ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
   dados.tags = [...document.querySelectorAll(".lanc-tag")].filter(c => c.checked).map(c => c.value);
@@ -2334,8 +2345,10 @@ $("btn-previa").addEventListener("click", async () => {
     const baseId = x.fitid ? `ofx:${destinoTipo}:${destinoId}:${x.fitid}` : `csv:${destinoTipo}:${destinoId}:${x.data}:${x.valor}:${x.descricao}`;
     vistosImp[baseId] = (vistosImp[baseId] || 0) + 1;
     return {
-      tipo: x.valor >= 0 ? "receita" : "despesa",
-      descricao: limparDescricaoImp(x.descricao), valor: Math.abs(x.valor), data: x.data,
+      tipo: destinoTipo === "cartao" ? "despesa" : (x.valor >= 0 ? "receita" : "despesa"),
+      descricao: limparDescricaoImp(x.descricao),
+      valor: destinoTipo === "cartao" ? (x.valor >= 0 ? -Math.abs(x.valor) : Math.abs(x.valor)) : Math.abs(x.valor),
+      data: x.data,
       conta_id: destinoTipo === "conta" ? destinoId : null,
       cartao_id: destinoTipo === "cartao" ? destinoId : null,
       fatura: faturaDe(x.data),
@@ -2742,13 +2755,14 @@ async function consultar() {
         <span class="cat tag-celula">${(l.tags && l.tags.length) ? l.tags.map(t => `<span class="pill-tag-consulta">${esc(t)}</span>`).join(" ") : ""}</span>
         <span class="cat">${l.cartao_id ? "💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) + (l.fatura ? ` <small style="font-size:10.5px;color:var(--muted)">${["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"][parseInt(l.fatura.split("-")[1]) - 1]}/${l.fatura.slice(2, 4)}</small>` : "") : (l.conta_id ? "🏦 " + esc(nomeDe(contasCache, l.conta_id)) : "")}</span>
         <span class="status-celula">${l.pago ? '<span class="icone-pago" title="Pago">✓</span>' : '<span class="icone-pendente" title="Pendente">!</span>'}</span>
-        <span class="valor" style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</span>
+        <span class="valor" style="color:${l.tipo === "receita" || Number(l.valor) < 0 ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" || Number(l.valor) < 0 ? "+" : "−"} ${brl(Math.abs(l.valor))}</span>
       </div>
       <form class="consulta-item oculto" data-id="${esc(l.id)}">
         <div class="grade2">
           <div><label>Tipo *</label><select name="tipo">
-            <option value="despesa" ${l.tipo === "despesa" ? "selected" : ""}>Despesa</option>
-            <option value="receita" ${l.tipo === "receita" ? "selected" : ""}>Receita</option></select></div>
+            <option value="despesa" ${l.tipo === "despesa" && Number(l.valor) >= 0 ? "selected" : ""}>Despesa</option>
+            <option value="receita" ${l.tipo === "receita" ? "selected" : ""}>Receita</option>
+            <option value="estorno" ${l.tipo === "despesa" && Number(l.valor) < 0 ? "selected" : ""}>Crédito/estorno na fatura</option></select></div>
           <div><label>Data *</label><input name="data" type="date" value="${esc(l.data)}"></div>
         </div>
         <label>Descrição *</label><input name="descricao" value="${esc(l.descricao)}">
@@ -2759,7 +2773,7 @@ async function consultar() {
               `<option value="${esc(c.id)}" ${c.id === l.categoria_id ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}
           </select></div>
           <div><label>Valor (R$) *</label><input name="valor" class="valor-edit" inputmode="decimal"
-            value="${Number(l.valor).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2})}"></div>
+            value="${Math.abs(Number(l.valor)).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2})}"></div>
         </div>
         <div class="grade2">
           <div><label>Conta</label><select name="conta_id">
@@ -2817,10 +2831,20 @@ async function consultar() {
     });
     form.addEventListener("submit", async ev => {
       ev.preventDefault();
+      const tipoEdit = form.elements.tipo.value;
+      const valorEdit = parseValorBR(form.elements.valor.value);
+      if (!isFinite(valorEdit) || valorEdit === 0) {
+        form.querySelector(".msg").textContent = "Valor inválido: informe um valor diferente de zero.";
+        return;
+      }
+      if (tipoEdit === "estorno" && !form.elements.cartao_id.value) {
+        form.querySelector(".msg").textContent = "Crédito/estorno na fatura precisa de um cartão selecionado.";
+        return;
+      }
       const { error } = await db.from("lancamentos").update({
-        tipo: form.elements.tipo.value,
+        tipo: tipoEdit === "estorno" ? "despesa" : tipoEdit,
         descricao: form.elements.descricao.value.trim(),
-        valor: parseValorBR(form.elements.valor.value),
+        valor: tipoEdit === "estorno" ? -Math.abs(valorEdit) : Math.abs(valorEdit),
         data: form.elements.data.value,
         categoria_id: form.elements.categoria_id.value || null,
         conta_id: form.elements.conta_id.value || null,
@@ -2847,8 +2871,11 @@ async function consultar() {
       const copia = { ...orig };
       delete copia.id; delete copia.criado_em; delete copia.atualizado_em;
       copia.descricao = form.elements.descricao.value.trim() || orig.descricao;
-      copia.tipo = form.elements.tipo.value;
-      copia.valor = parseValorBR(form.elements.valor.value) > 0 ? parseValorBR(form.elements.valor.value) : orig.valor;
+      const tipoDup = form.elements.tipo.value;
+      const valorDup = parseValorBR(form.elements.valor.value);
+      copia.tipo = tipoDup === "estorno" ? "despesa" : tipoDup;
+      copia.valor = valorDup !== 0 && isFinite(valorDup)
+        ? (tipoDup === "estorno" ? -Math.abs(valorDup) : Math.abs(valorDup)) : orig.valor;
       copia.data = form.elements.data.value || orig.data;
       copia.categoria_id = form.elements.categoria_id.value || null;
       copia.conta_id = form.elements.conta_id.value || null;
