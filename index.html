@@ -913,12 +913,12 @@
   body.escuro .kpi-saldo-zero{background:#2e1b4d;border-color:#4c1d95}
   body.escuro .kpi-receita .rotulo,body.escuro .kpi-receita .numero,body.escuro .kpi-saldo-positivo .rotulo,body.escuro .kpi-saldo-positivo .numero{color:#6ee7b7}
   body.escuro .kpi-despesa .rotulo,body.escuro .kpi-despesa .numero,body.escuro .kpi-saldo-negativo .rotulo,body.escuro .kpi-saldo-negativo .numero{color:#fda4af}
-  /* Só os 3 blocos de cima do Início (aprovado 2026-12-23): caixa branca, borda lateral
-     colorida acompanhando os cantos, texto na cor da borda, tons atuais do sistema */
-  #inicio-kpis .kpi{background:#fff;border:1.5px solid #e2e8f0;border-radius:20px;padding-left:18px}
-  #inicio-kpis .kpi-receita,#inicio-kpis .kpi-saldo-positivo{border-left:6px solid #047857}
-  #inicio-kpis .kpi-despesa,#inicio-kpis .kpi-saldo-negativo{border-left:6px solid #be123c}
-  #inicio-kpis .kpi-saldo-zero{border-left:6px solid #7c3aed}
+  /* Só os 3 blocos de cima do Início: geometria copiada do .project-block do GPD
+     (background #fff, border 1px solid #e4e7ec, border-left 5px, radius 14px, padding 14px) */
+  #inicio-kpis .kpi{background:#fff;border:1px solid #e4e7ec;border-left:5px solid #7c3aed;border-radius:14px;padding:14px}
+  #inicio-kpis .kpi-receita,#inicio-kpis .kpi-saldo-positivo{border-left-color:#047857}
+  #inicio-kpis .kpi-despesa,#inicio-kpis .kpi-saldo-negativo{border-left-color:#be123c}
+  #inicio-kpis .kpi-saldo-zero{border-left-color:#7c3aed}
   #inicio-kpis .kpi-receita .rotulo,#inicio-kpis .kpi-receita .numero,
   #inicio-kpis .kpi-saldo-positivo .rotulo,#inicio-kpis .kpi-saldo-positivo .numero{color:#047857 !important}
   #inicio-kpis .kpi-despesa .rotulo,#inicio-kpis .kpi-despesa .numero,
@@ -928,6 +928,7 @@
   body.escuro #inicio-kpis .kpi-receita,body.escuro #inicio-kpis .kpi-saldo-positivo{border-left-color:#047857}
   body.escuro #inicio-kpis .kpi-despesa,body.escuro #inicio-kpis .kpi-saldo-negativo{border-left-color:#be123c}
   body.escuro #inicio-kpis .kpi-saldo-zero{border-left-color:#7c3aed}
+
   body.escuro #inicio-kpis .kpi-receita .rotulo,body.escuro #inicio-kpis .kpi-receita .numero,
   body.escuro #inicio-kpis .kpi-saldo-positivo .rotulo,body.escuro #inicio-kpis .kpi-saldo-positivo .numero{color:#6ee7b7 !important}
   body.escuro #inicio-kpis .kpi-despesa .rotulo,body.escuro #inicio-kpis .kpi-despesa .numero,
