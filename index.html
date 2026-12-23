@@ -2728,14 +2728,19 @@ async function consultar() {
     }
     return q;
   };
-  // busca em páginas de 1000, sem corte: o resumo soma tudo que o filtro pegou
+  // sem mês nem fatura, limita aos 100 mais recentes para não trazer a base toda
+  const semPeriodo = !$("f-mes-ano").value && !$("f-fatura").value && !$("f-lancado-em").value;
+  const LIMITE_CONSULTA = 100;
   let data = [];
   for (let de = 0; ; de += 1000) {
-    const { data: pagina, error } = await montarConsulta().range(de, de + 999);
+    const ate = semPeriodo ? Math.min(de + 999, LIMITE_CONSULTA - 1) : de + 999;
+    const { data: pagina, error } = await montarConsulta().range(de, ate);
     if (error) { $("lista-consulta").innerHTML = `<p class="muted">Erro: ${esc(error.message)}</p>`; return; }
     data.push(...(pagina || []));
-    if (!pagina || pagina.length < 1000) break;
+    if (!pagina || pagina.length < (ate - de + 1)) break;
+    if (semPeriodo && data.length >= LIMITE_CONSULTA) break;
   }
+  const consultaLimitada = semPeriodo && data.length >= LIMITE_CONSULTA;
   if (busca) {
     const semAcento = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const termo = semAcento(busca);
@@ -2757,7 +2762,7 @@ async function consultar() {
   const des = data.filter(l => !l.interna && l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
   const saldoConsulta = rec - des;
   const tipoFiltro = $("f-tipo").value;
-  let resumoHtml = `<strong>${data.length} lanç.</strong>`;
+  let resumoHtml = `<strong>${data.length} lanç.</strong>` + (consultaLimitada ? ` <span class="muted">(100 mais recentes — filtre por mês para ver tudo)</span>` : "");
   if (tipoFiltro !== "despesa") resumoHtml += ` · <strong style="color:#2e7d4f">+ ${brl(rec)}</strong>`;
   if (tipoFiltro !== "receita") resumoHtml += ` · <strong style="color:#b3261e">− ${brl(des)}</strong>`;
   if (!tipoFiltro) resumoHtml += ` · Saldo <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong>`;
@@ -3501,6 +3506,8 @@ carregar();
   $("btn-limpar-filtros").addEventListener("click", () => {
     ["f-busca","f-mes-ano","f-fatura","f-tipo","f-categoria","f-conta","f-cartao","f-tag","f-lancado-em","f-pago"]
       .forEach(id => { const el = $(id); if (el) el.value = ""; });
+    const hojeLimpar = new Date();
+    $("f-mes-ano").value = hojeLimpar.getFullYear() + "-" + String(hojeLimpar.getMonth() + 1).padStart(2, "0");
     ["f-mes-ano","f-fatura"].forEach(id => { const el = $(id); if (el) el.dispatchEvent(new Event("change", { bubbles: true })); });
     consultar();
   });
