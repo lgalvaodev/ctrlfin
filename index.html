@@ -986,6 +986,26 @@
   .cx-botao:disabled .cx-seta{display:none}
   body.escuro .cx-botao:disabled{background:#2e1b4d !important;border-color:#7c3aed !important;color:#c4b5fd !important}
   select:disabled{background:#ede9fe;border-color:#a78bfa;color:#4c1d95;font-weight:700}
+  /* Novo lançamento reorganizado (2026-12-23): grade web sem buracos.
+     Linha Situação/Fatura/Tags e linha Observações/Recorrente/Salvar,
+     colunas e alturas alinhadas pela menor caixa (35px). */
+  @media(min-width:900px){
+    .lanc-grade{row-gap:12px;align-items:start}
+    .lanc-grade>div>label{display:block;margin:0 0 4px;line-height:1.2}
+    .lanc-tags-wrap{grid-column:span 3}
+    .lanc-grade:has(#linha-fatura:not(.oculto)) .lanc-tags-wrap{grid-column:span 2}
+    .lanc-obs{grid-column:span 2}
+    .lanc-grade:has(#linha-fatura:not(.oculto)) .lanc-obs{grid-column:span 2}
+    .lanc-obs textarea{height:35px !important;min-height:35px !important;resize:none}
+    .tags-busca-web{min-height:35px}
+    #lanc-tags-busca{height:35px !important;min-height:35px !important}
+    .tag-escolhida{height:35px;box-sizing:border-box}
+    .lanc-recorrente{grid-column:span 1;align-self:end;padding-top:0}
+    .lanc-recorrente>label{display:flex;align-items:center;gap:8px;height:35px;margin:0;line-height:1.2}
+    .lanc-recorrente #linha-repetir-ate{grid-template-columns:1fr;gap:8px;margin-top:8px}
+    .lanc-salvar{grid-column:span 1;align-self:end;text-align:right}
+    .lanc-salvar button{height:35px;min-height:35px;padding:0 28px;box-sizing:border-box}
+  }
 </style>
 </head>
 <body>
@@ -2423,11 +2443,11 @@ $("form-lancamento").addEventListener("submit", async ev => {
   if (dados.tipo === "estorno" || (dados.tipo === "despesa" && dados.cartao_id))
     dados.situacao = "na_fatura";
   if (dados.tipo === "estorno" && !dados.cartao_id) {
-    ev.target.querySelector(".msg").textContent = "Crédito/estorno na fatura precisa de um cartão selecionado.";
+    await avisar("Crédito/estorno na fatura precisa de um cartão selecionado.");
     return;
   }
   if (dados.situacao === "na_fatura" && !dados.cartao_id) {
-    ev.target.querySelector(".msg").textContent = "Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.";
+    await avisar("Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.");
     return;
   }
   dados.pago = dados.situacao === "pago";
@@ -2436,12 +2456,12 @@ $("form-lancamento").addEventListener("submit", async ev => {
   dados.recorrente = ev.target.elements.recorrente.checked;
   dados.valor = parseValorBR(dados.valor);
   if (!isFinite(dados.valor) || dados.valor <= 0) {
-    ev.target.querySelector(".msg").textContent = "Valor inválido: informe um valor maior que zero. Para crédito na fatura, escolha o tipo Crédito/estorno.";
+    await avisar("Valor inválido: informe um valor maior que zero. Para crédito na fatura, escolha o tipo Crédito/estorno.");
     return;
   }
   if (dados.tipo === "estorno") {
     if (!dados.cartao_id) {
-      ev.target.querySelector(".msg").textContent = "Crédito/estorno na fatura precisa de um cartão selecionado.";
+      await avisar("Crédito/estorno na fatura precisa de um cartão selecionado.");
       return;
     }
     dados.tipo = "despesa";
@@ -2897,7 +2917,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     const valorMassa = no.querySelector("#massa-valor").value.trim();
     if (valorMassa) {
       const v = parseValorBR(valorMassa);
-      if (!v || v <= 0) { no.querySelector("#massa-msg").textContent = "Valor inválido. Confira o valor ou deixe vazio para manter como está."; return; }
+      if (!v || v <= 0) { await avisar("Valor inválido. Confira o valor ou deixe vazio para manter como está."); return; }
       mudancas.valor = v;
     }
     const cat = no.querySelector("#massa-categoria").value;
@@ -2909,16 +2929,16 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     const cartao = no.querySelector("#massa-cartao").value;
     if (sit === "na_fatura" && !cartao &&
         consultaCache.some(l => ids.includes(l.id) && !l.cartao_id)) {
-      no.querySelector("#massa-msg").textContent = "Situação Na fatura é só para lançamentos no cartão. Selecione só itens de cartão ou escolha um cartão acima.";
+      await avisar("Situação Na fatura é só para lançamentos no cartão. Selecione só itens de cartão ou escolha um cartão acima.");
       return;
     }
     if (sit) mudancas.pago = sit === "pago";
-    if (conta && cartao) { no.querySelector("#massa-msg").textContent = "Escolha conta OU cartão, não os dois."; return; }
+    if (conta && cartao) { await avisar("Escolha conta OU cartão, não os dois."); return; }
     if (conta) { mudancas.conta_id = conta; mudancas.cartao_id = null; mudancas.fatura = null; }
     if (cartao) { mudancas.cartao_id = cartao; mudancas.conta_id = null; }
     const obs = no.querySelector("#massa-observacoes").value.trim();
     if (obs) mudancas.observacoes = obs;
-    if (!Object.keys(mudancas).length) { no.querySelector("#massa-msg").textContent = "Preencha pelo menos um campo para alterar."; return; }
+    if (!Object.keys(mudancas).length) { await avisar("Preencha pelo menos um campo para alterar."); return; }
     const resumo = [];
     if (mudancas.descricao) resumo.push(`Descrição → ${mudancas.descricao}`);
     if (mudancas.data) resumo.push(`Data → ${mudancas.data.split("-").reverse().join("/")}`);
@@ -3140,15 +3160,15 @@ async function consultar() {
       const tipoEdit = form.elements.tipo.value;
       const valorEdit = parseValorBR(form.elements.valor.value);
       if (!isFinite(valorEdit) || valorEdit === 0) {
-        form.querySelector(".msg").textContent = "Valor inválido: informe um valor diferente de zero.";
+        await avisar("Valor inválido: informe um valor diferente de zero.");
         return;
       }
       if (tipoEdit === "estorno" && !form.elements.cartao_id.value) {
-        form.querySelector(".msg").textContent = "Crédito/estorno na fatura precisa de um cartão selecionado.";
+        await avisar("Crédito/estorno na fatura precisa de um cartão selecionado.");
         return;
       }
       if (form.elements.situacao.value === "na_fatura" && !form.elements.cartao_id.value) {
-        form.querySelector(".msg").textContent = "Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.";
+        await avisar("Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.");
         return;
       }
       const { error } = await db.from("lancamentos").update({
@@ -3178,7 +3198,7 @@ async function consultar() {
     });
     form.querySelector(".btn-duplicar").addEventListener("click", async () => {
       if (form.elements.situacao.value === "na_fatura" && !form.elements.cartao_id.value) {
-        form.querySelector(".msg").textContent = "Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.";
+        await avisar("Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.");
         return;
       }
       const orig = consultaCache.find(x => x.id === id);
