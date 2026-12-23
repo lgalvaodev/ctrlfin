@@ -68,7 +68,10 @@
   .barra{height:100%;border-radius:999px;background:var(--roxo-500)}
   .barra-linha .valor{min-width:104px;text-align:right;font-weight:700;white-space:nowrap}
   @media(max-width:640px){.barra-linha .nome{flex-basis:28%}.barra-linha .valor{min-width:88px}}
-  .grade2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+  .grade2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:start}
+  .grade2>div{align-self:start;margin-top:0}
+  .grade2>div>label{line-height:1.2}
+  .grade2 select,.grade2 .cx-botao{height:47px;min-height:47px}
   @media(max-width:480px){.grade2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
   *{box-sizing:border-box}
   .grade2>div{min-width:0}
@@ -272,7 +275,10 @@
     .imp-grade label{margin-top:8px}
   }
   @media(max-width:899px){
-    .lanc-grade{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:end}
+    .lanc-grade{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:start}
+    .lanc-grade>div{align-self:start;margin-top:0}
+    .lanc-grade>div>label{line-height:1.2}
+    .lanc-grade select,.lanc-grade .cx-botao{height:47px;min-height:47px}
     .lanc-descricao,.lanc-tags-wrap,.lanc-obs,.lanc-recorrente,.lanc-salvar{grid-column:span 2}
   }
   .uma-linha-grade{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
@@ -488,7 +494,9 @@
   /* Registros web reorganizado — só web, mobile intocado */
   @media(min-width:900px){
     .lanc-grade{align-items:start;row-gap:14px}
-    .lanc-grade>div{min-width:0}
+    .lanc-grade>div{min-width:0;align-self:start;margin-top:0}
+    .lanc-grade>div>label{margin-top:8px;line-height:1.2}
+    .lanc-grade select,.lanc-grade .cx-botao{height:47px;min-height:47px}
     .lanc-tags-wrap{grid-column:span 1}
     .lanc-obs{grid-column:span 2}
     .lanc-grade:has(#linha-fatura:not(.oculto)) .lanc-obs{grid-column:span 1}
@@ -537,9 +545,9 @@
   @media(min-width:900px){
     .lanc-tags-wrap{grid-column:span 3}
     .tags-busca-web{display:flex;align-items:center;gap:10px;max-width:none}
-    #lanc-tags-busca{width:170px;flex:0 0 auto}
-    #lanc-tags-escolhidas{margin-top:0;flex-wrap:nowrap;overflow-x:auto}
-    .tag-escolhida{white-space:nowrap;flex:0 0 auto}
+    #lanc-tags-busca{width:170px;flex:0 0 auto;margin:0}
+    #lanc-tags-escolhidas{display:flex;align-items:center;margin-top:0;flex-wrap:nowrap;overflow-x:auto}
+    .tag-escolhida{white-space:nowrap;flex:0 0 auto;margin:0;display:inline-flex;align-items:center;line-height:1.2}
     #lanc-tags-lista{left:0;right:auto;width:300px;top:calc(100% + 6px)}
     .dia-tabela td{font-size:13px;padding:7px 12px}
     .dia-tabela th{font-size:12.5px;padding:8px 12px}
@@ -1490,22 +1498,29 @@ const brl = v => valoresOcultos ? "R$ ••••••" : Number(v || 0).toLoc
 // (a loja já recebeu; em aberto é a fatura). Conta não paga é Pendente.
 const situacaoLancamento = l => l.pago ? "pago" : (l.cartao_id ? "na_fatura" : "pendente");
 const rotuloSituacao = s => s === "pago" ? "Pago" : s === "na_fatura" ? "Na fatura" : "Pendente";
-// "Na fatura" só existe com cartão: sem cartão a opção some do formulário
-// (escondida e desabilitada); se estava escolhida, volta para Pendente
-// (ou para "Manter como está" na alteração em massa).
+// Situação sem confusão: com cartão só Pago e Na fatura (Pendente some do
+// formulário; se estava Pendente, vira Na fatura). Sem cartão só Pago e
+// Pendente (Na fatura some; se estava escolhida, volta para Pendente, ou
+// para "Manter como está" na alteração em massa).
 function ajustarOpcaoNaFatura(selectSituacao, temCartao, valorAoTirar = "pendente") {
   if (!selectSituacao) return;
-  let opcao = selectSituacao.querySelector('option[value="na_fatura"]');
-  if (temCartao) {
-    if (!opcao) {
-      opcao = document.createElement("option");
-      opcao.value = "na_fatura";
-      opcao.textContent = "Na fatura";
+  const garantir = (valor, rotulo) => {
+    if (!selectSituacao.querySelector(`option[value="${valor}"]`)) {
+      const opcao = document.createElement("option");
+      opcao.value = valor;
+      opcao.textContent = rotulo;
       selectSituacao.appendChild(opcao);
     }
+  };
+  const remover = valor => selectSituacao.querySelector(`option[value="${valor}"]`)?.remove();
+  if (temCartao) {
+    garantir("na_fatura", "Na fatura");
+    if (selectSituacao.value === "pendente") selectSituacao.value = "na_fatura";
+    remover("pendente");
   } else {
+    garantir("pendente", "Pendente");
     if (selectSituacao.value === "na_fatura") selectSituacao.value = valorAoTirar;
-    if (opcao) opcao.remove();
+    remover("na_fatura");
   }
 }
 const iconeSituacao = s => s === "pago" ? "✓" : s === "na_fatura" ? "💳" : "!";
@@ -2788,7 +2803,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     </div>
     <div style="margin-top:10px"><label>Situação</label><select id="massa-situacao">
       <option value="">Manter como está</option>
-      <option value="pago">Pago</option><option value="pendente">Pendente</option>${consultaCache.filter(l => ids.includes(l.id)).every(l => l.cartao_id) ? '<option value="na_fatura">Na fatura</option>' : ""}
+      <option value="pago">Pago</option>${consultaCache.filter(l => ids.includes(l.id)).every(l => l.cartao_id) ? '<option value="na_fatura">Na fatura</option>' : '<option value="pendente">Pendente</option>'}
     </select></div>
     <div style="margin-top:10px"><label>Conta</label><select id="massa-conta">
       <option value="">Manter como está</option>
@@ -3013,8 +3028,7 @@ async function consultar() {
         <div class="grade2">
           <div><label>Situação</label><select name="situacao">
             <option value="pago" ${situacaoLancamento(l) === "pago" ? "selected" : ""}>Pago</option>
-            <option value="pendente" ${situacaoLancamento(l) === "pendente" ? "selected" : ""}>Pendente</option>
-            ${l.cartao_id ? `<option value="na_fatura" ${situacaoLancamento(l) === "na_fatura" ? "selected" : ""}>Na fatura</option>` : ""}</select></div>
+            ${l.cartao_id ? `<option value="na_fatura" ${situacaoLancamento(l) === "na_fatura" ? "selected" : ""}>Na fatura</option>` : `<option value="pendente" ${situacaoLancamento(l) === "pendente" ? "selected" : ""}>Pendente</option>`}</select></div>
           <div class="fatura-edit ${l.cartao_id ? "" : "oculto"}"><label>Fatura</label>
             <select name="fatura">${opcoesFatura(l.fatura)}</select></div>
         </div>
