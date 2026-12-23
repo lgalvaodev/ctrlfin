@@ -1013,7 +1013,6 @@
     .tag-escolhida{height:35px;box-sizing:border-box}
     .lanc-recorrente{grid-column:span 1;align-self:end;padding-top:0}
     .lanc-recorrente>label{display:flex;align-items:center;gap:8px;height:35px;margin:0;line-height:1.2}
-    .lanc-recorrente #linha-repetir-ate{grid-template-columns:1fr;gap:8px;margin-top:8px}
     .lanc-salvar{grid-column:span 1;align-self:end;text-align:right}
     .lanc-salvar button{height:35px;min-height:35px;padding:0 28px;box-sizing:border-box}
     /* Medição real em todas as combinações (2026-12-23): Fatura herdava a
@@ -1023,12 +1022,15 @@
     .lanc-grade .mes-botao{margin:0}
     .lanc-obs textarea{display:block}
     .lanc-grade>div.lanc-recorrente,.lanc-grade>div.lanc-salvar{align-self:end}
-    /* Recorrente ligado: Observações fecha a linha e Repetir até + sugestão
-       ganham linha larga (3 colunas) ao lado do Salvar, sem empilhar estreito. */
-    .lanc-grade:has(#linha-repetir-ate:not(.oculto)) .lanc-obs{grid-column:span 4}
-    .lanc-grade:has(#linha-repetir-ate:not(.oculto)) .lanc-recorrente{grid-column:span 3}
-    .lanc-recorrente #linha-repetir-ate{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:end}
-    .lanc-recorrente #repetir-sugestao{display:flex;align-items:center;min-height:35px;box-sizing:border-box}
+    /* Recorrente ligado (2026-12-23): Observações/Recorrente/Salvar ficam
+       exatamente onde estavam; Repetir até + sugestão abrem em linha nova
+       abaixo, fechando a grade, sem empurrar nem esticar o resto. */
+    #linha-repetir-ate{grid-column:span 4;display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:4px 12px;align-items:end}
+    #linha-repetir-ate.oculto{display:none}
+    #linha-repetir-ate>div{min-width:0}
+    #linha-repetir-ate label{display:block;margin:0 0 4px;line-height:1.2}
+    #repetir-sugestao{display:flex;align-items:center;min-height:35px;box-sizing:border-box}
   }
   @media(max-width:899px){
     /* Mobile medido (390px): colunas 150/155 estourando 4px, Situação sozinha
@@ -1042,6 +1044,10 @@
     .lanc-grade:not(:has(#linha-fatura:not(.oculto)))>div:has(>label+select[name="situacao"]),
     .lanc-grade:not(:has(#linha-fatura:not(.oculto)))>div:has(>label+.cx-select>select[name="situacao"]){grid-column:span 2}
     .lanc-salvar button{height:44px;min-height:44px;box-sizing:border-box}
+    #linha-repetir-ate{grid-column:span 2;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+    #linha-repetir-ate.oculto{display:none}
+    #linha-repetir-ate label{display:block;margin:0 0 4px;line-height:1.2}
+    #repetir-sugestao{display:flex;align-items:center;min-height:44px;box-sizing:border-box}
   }
 </style>
 </head>
@@ -1459,14 +1465,14 @@
             <div id="lanc-tags-escolhidas"></div><div id="lanc-tags-lista" class="oculto"></div></div>
             <div id="lanc-tags"></div></div>
           <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
-          <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" id="lanc-recorrente" style="width:auto"> Recorrente (repete todo mês)</label>
-            <div id="linha-repetir-ate" class="oculto" style="margin-top:8px">
-              <div><label>Repetir até</label>
-              <select id="lanc-repetir-ate"></select></div>
-              <div><label>&nbsp;</label>
-              <div id="repetir-sugestao" style="background:#d1fae5;border:2px solid #047857;border-radius:12px;padding:10px 14px;color:#065f46;font-weight:600"></div></div>
-            </div></div>
+          <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" id="lanc-recorrente" style="width:auto"> Recorrente (repete todo mês)</label></div>
           <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
+          <div id="linha-repetir-ate" class="oculto">
+            <div><label>Repetir até</label>
+            <select id="lanc-repetir-ate"></select></div>
+            <div><label>&nbsp;</label>
+            <div id="repetir-sugestao" style="background:#d1fae5;border:2px solid #047857;border-radius:12px;padding:10px 14px;color:#065f46;font-weight:600"></div></div>
+          </div>
         </form>
       </div>
       <div class="card">
@@ -2445,7 +2451,9 @@ const formatarValor = v => {
 $("lanc-valor").addEventListener("blur", e => { e.target.value = formatarValor(e.target.value); });
 
 // Recorrente inteligente: sugere repetir até dezembro do ano seguinte
+let atualizandoRepetirAte = false;
 function atualizarRepetirAte() {
+  if (atualizandoRepetirAte) return;
   const marcado = $("lanc-recorrente").checked;
   $("linha-repetir-ate").classList.toggle("oculto", !marcado);
   if (!marcado) return;
@@ -2455,7 +2463,9 @@ function atualizarRepetirAte() {
   const sel = $("lanc-repetir-ate");
   const anterior = sel.value;
   let html = "";
-  for (let i = 1; i <= 24; i++) {
+  const [anoAnt, mesAnt] = (anterior || "").split("-").map(Number);
+  const diffAnt = anoAnt ? (anoAnt - base.getFullYear()) * 12 + (mesAnt - (base.getMonth() + 1)) : 0;
+  for (let i = 1; i <= Math.max(24, diffAnt); i++) {
     const d = new Date(base.getFullYear(), base.getMonth() + i, 1);
     const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     html += `<option value="${v}">${meses[d.getMonth()]} de ${d.getFullYear()}</option>`;
@@ -2469,6 +2479,10 @@ function atualizarRepetirAte() {
   $("repetir-sugestao").textContent = qtd > 0
     ? `💡 Sugestão: ${qtd} repetição(ões), ${meses[primeiro.getMonth()].slice(0,3)}/${primeiro.getFullYear()} a ${meses[mesF-1].slice(0,3)}/${anoF}, pendentes`
     : "💡 Sem repetições neste período";
+  // avisa o seletor de mês (mesmo da Consulta) para atualizar o rótulo 📅
+  atualizandoRepetirAte = true;
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+  atualizandoRepetirAte = false;
 }
 $("lanc-recorrente").addEventListener("change", atualizarRepetirAte);
 $("lanc-repetir-ate").addEventListener("change", atualizarRepetirAte);
@@ -3874,7 +3888,7 @@ carregar();
     const [a,m] = valor.split("-").map(Number);
     return MESES_NOMES[m-1] + " de " + a;
   }
-  function montarSeletorMes(id, vazio) {
+  function montarSeletorMes(id, vazio, semRodape) {
     const sel = $(id); if (!sel || sel.dataset.mesPicker) return;
     sel.dataset.mesPicker = "1";
     const caixa = sel.closest(".cx-select") || sel.parentElement;
@@ -3900,17 +3914,17 @@ carregar();
         const selMes = sel.value && Number(sel.value.split("-")[0]) === ano ? Number(sel.value.split("-")[1]) : 0;
         pop.innerHTML = `<div class="ano-linha"><button type="button" data-a="-1">‹</button><strong>${ano}</strong><button type="button" data-a="1">›</button></div>
           <div class="mes-grade">${MESES_ABREV.map((m,i) => `<button type="button" data-m="${i+1}" class="${selMes===i+1?"sel":""}">${m}</button>`).join("")}</div>
-          <div class="mes-rodape"><button type="button" data-limpar="1">Limpar</button><button type="button" data-hoje="1">Este mês</button></div>`;
+          ${semRodape ? "" : `<div class="mes-rodape"><button type="button" data-limpar="1">Limpar</button><button type="button" data-hoje="1">Este mês</button></div>`}`;
         pop.querySelectorAll("[data-a]").forEach(b => b.onclick = e => { e.stopPropagation(); ano += Number(b.dataset.a); desenhar(); });
         pop.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
           sel.value = ano + "-" + String(b.dataset.m).padStart(2,"0");
           sel.dispatchEvent(new Event("change", { bubbles: true }));
           pop.remove();
         });
-        pop.querySelector("[data-limpar]").onclick = () => {
+        if (!semRodape) pop.querySelector("[data-limpar]").onclick = () => {
           sel.value = ""; sel.dispatchEvent(new Event("change", { bubbles: true })); pop.remove();
         };
-        pop.querySelector("[data-hoje]").onclick = () => {
+        if (!semRodape) pop.querySelector("[data-hoje]").onclick = () => {
           sel.value = hoje.getFullYear() + "-" + String(hoje.getMonth()+1).padStart(2,"0");
           sel.dispatchEvent(new Event("change", { bubbles: true })); pop.remove();
         };
@@ -3927,7 +3941,9 @@ carregar();
     if ($("f-mes-ano") && $("f-mes-ano").options.length) montarSeletorMes("f-mes-ano", "Todos os meses");
     if ($("f-fatura") && $("f-fatura").options.length) montarSeletorMes("f-fatura", "Todas");
     if ($("lanc-fatura") && $("lanc-fatura").options.length) montarSeletorMes("lanc-fatura", "Selecionar");
-    if ($("f-mes-ano")?.dataset.mesPicker && $("f-fatura")?.dataset.mesPicker && $("lanc-fatura")?.dataset.mesPicker) clearInterval(timerMes);
+    // Repetir até: mesmo seletor de mês com calendário da Consulta
+    if ($("lanc-repetir-ate")) montarSeletorMes("lanc-repetir-ate", "Selecionar", true);
+    if ($("f-mes-ano")?.dataset.mesPicker && $("f-fatura")?.dataset.mesPicker && $("lanc-fatura")?.dataset.mesPicker && $("lanc-repetir-ate")?.dataset.mesPicker) clearInterval(timerMes);
   }, 400);
 
   // Seletor de tags com busca (web) — sincroniza com os checkboxes
