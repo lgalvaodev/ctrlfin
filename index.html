@@ -997,14 +997,51 @@
     .lanc-obs{grid-column:span 2}
     .lanc-grade:has(#linha-fatura:not(.oculto)) .lanc-obs{grid-column:span 2}
     .lanc-obs textarea{height:35px !important;min-height:35px !important;resize:none}
-    .tags-busca-web{min-height:35px}
-    #lanc-tags-busca{height:35px !important;min-height:35px !important}
+    /* Linha Situação/Fatura/Tags fechando a grade (2026-12-23): colunas
+       proporcionais minmax(0,1fr) iguais às linhas acima e busca de tags
+       flexível ocupando toda a largura das suas colunas, sem caixa curta
+       nem buraco à direita. Com cartão: 1+1+2 colunas; sem cartão: 1+3. */
+    .lanc-grade{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .lanc-grade>div{min-width:0}
+    .lanc-grade input:not([type="checkbox"]),.lanc-grade select,
+    .lanc-grade textarea,.lanc-grade .cx-select,.lanc-grade .cx-botao{
+      width:100%;box-sizing:border-box}
+    .tags-busca-web{width:100%;min-height:35px}
+    #lanc-tags-busca{flex:1 1 auto;width:auto;min-width:0;
+      height:35px !important;min-height:35px !important}
+    #lanc-tags-escolhidas{flex:0 1 auto;min-width:0}
     .tag-escolhida{height:35px;box-sizing:border-box}
     .lanc-recorrente{grid-column:span 1;align-self:end;padding-top:0}
     .lanc-recorrente>label{display:flex;align-items:center;gap:8px;height:35px;margin:0;line-height:1.2}
     .lanc-recorrente #linha-repetir-ate{grid-template-columns:1fr;gap:8px;margin-top:8px}
     .lanc-salvar{grid-column:span 1;align-self:end;text-align:right}
     .lanc-salvar button{height:35px;min-height:35px;padding:0 28px;box-sizing:border-box}
+    /* Medição real em todas as combinações (2026-12-23): Fatura herdava a
+       margem de 11px dos botões e descia 7px; Observações ganhava 4px de
+       respiro do textarea inline; Recorrente/Salvar perdiam o align-self:end
+       para .lanc-grade>div e alinhavam pelo rótulo, não pela caixa. */
+    .lanc-grade .mes-botao{margin:0}
+    .lanc-obs textarea{display:block}
+    .lanc-grade>div.lanc-recorrente,.lanc-grade>div.lanc-salvar{align-self:end}
+    /* Recorrente ligado: Observações fecha a linha e Repetir até + sugestão
+       ganham linha larga (3 colunas) ao lado do Salvar, sem empilhar estreito. */
+    .lanc-grade:has(#linha-repetir-ate:not(.oculto)) .lanc-obs{grid-column:span 4}
+    .lanc-grade:has(#linha-repetir-ate:not(.oculto)) .lanc-recorrente{grid-column:span 3}
+    .lanc-recorrente #linha-repetir-ate{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:end}
+    .lanc-recorrente #repetir-sugestao{display:flex;align-items:center;min-height:35px;box-sizing:border-box}
+  }
+  @media(max-width:899px){
+    /* Mobile medido (390px): colunas 150/155 estourando 4px, Situação sozinha
+       em meia linha sem Fatura e Salvar de 34px contra caixas de 44px. */
+    .lanc-grade{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .lanc-grade>div{min-width:0}
+    .lanc-grade .cx-select{min-width:0}
+    .lanc-grade input,.lanc-grade textarea{box-sizing:border-box;min-width:0}
+    .lanc-grade .mes-botao{margin:0}
+    .lanc-obs textarea{display:block}
+    .lanc-grade:not(:has(#linha-fatura:not(.oculto)))>div:has(>label+select[name="situacao"]),
+    .lanc-grade:not(:has(#linha-fatura:not(.oculto)))>div:has(>label+.cx-select>select[name="situacao"]){grid-column:span 2}
+    .lanc-salvar button{height:44px;min-height:44px;box-sizing:border-box}
   }
 </style>
 </head>
