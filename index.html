@@ -964,6 +964,28 @@
   body.escuro #dash-kpis .kpi-despesa .rotulo,body.escuro #dash-kpis .kpi-despesa .numero,
   body.escuro #dash-kpis .kpi-saldo-negativo .rotulo,body.escuro #dash-kpis .kpi-saldo-negativo .numero{color:#fda4af !important}
   body.escuro #dash-kpis .kpi-saldo-zero .rotulo,body.escuro #dash-kpis .kpi-saldo-zero .numero{color:#c4b5fd !important}
+  /* Altura única das caixas de formulário (pedido 2026-12-23): padroniza pela
+     menor caixa atual, a Data de 35px, em todos os campos de uma linha.
+     No mobile fica 44px para não prejudicar o toque. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,textarea[rows="1"],.cx-botao,.mes-botao{
+    height:35px !important;min-height:35px !important;box-sizing:border-box;
+    padding-top:6px !important;padding-bottom:6px !important;line-height:1.2}
+  input[type="date"]{height:35px !important;min-height:35px !important}
+  .cx-select>select{height:1px !important;min-height:1px !important;padding-top:0 !important;padding-bottom:0 !important}
+  @media(max-width:899px){
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    select,textarea[rows="1"],.cx-botao,.mes-botao{
+      height:44px !important;min-height:44px !important;
+      padding-top:10px !important;padding-bottom:10px !important}
+    input[type="date"]{height:44px !important;min-height:44px !important}
+    .cx-select>select{height:1px !important;min-height:1px !important;padding-top:0 !important;padding-bottom:0 !important}
+  }
+  /* Situação fixa em Na fatura: caixa travada, sem seta, visual de fixa */
+  .cx-botao:disabled{background:#ede9fe !important;border-color:#a78bfa !important;color:#4c1d95 !important;font-weight:700;cursor:not-allowed;opacity:1}
+  .cx-botao:disabled .cx-seta{display:none}
+  body.escuro .cx-botao:disabled{background:#2e1b4d !important;border-color:#7c3aed !important;color:#c4b5fd !important}
+  select:disabled{background:#ede9fe;border-color:#a78bfa;color:#4c1d95;font-weight:700}
 </style>
 </head>
 <body>
@@ -1522,6 +1544,34 @@ function ajustarOpcaoNaFatura(selectSituacao, temCartao, valorAoTirar = "pendent
     if (selectSituacao.value === "na_fatura") selectSituacao.value = valorAoTirar;
     remover("na_fatura");
   }
+}
+// Novo lançamento sem confusão (pedido 2026-12-23): Crédito/estorno e
+// despesa normal com cartão ficam fixos em Na fatura, sem poder trocar.
+// Pago de compra de cartão só na edição de lançamento antigo já pago.
+// Sem cartão: Pago/Pendente normais.
+function atualizarSituacaoNovoLancamento() {
+  const f = $("form-lancamento");
+  if (!f) return;
+  const sel = f.elements.situacao;
+  const tipo = f.elements.tipo.value;
+  const temCartao = !!f.elements.cartao_id.value;
+  const fixaNaFatura = tipo === "estorno" || (tipo === "despesa" && temCartao);
+  if (fixaNaFatura) {
+    sel.innerHTML = '<option value="na_fatura" selected>Na fatura</option>';
+    sel.value = "na_fatura";
+    sel.disabled = true;
+  } else if (temCartao) {
+    const atual = sel.value;
+    sel.disabled = false;
+    sel.innerHTML = '<option value="pago">Pago</option><option value="na_fatura">Na fatura</option>';
+    sel.value = atual === "pago" ? "pago" : "na_fatura";
+  } else {
+    const atual = sel.value;
+    sel.disabled = false;
+    sel.innerHTML = '<option value="pago">Pago</option><option value="pendente">Pendente</option>';
+    sel.value = atual === "pendente" || atual === "na_fatura" ? "pendente" : "pago";
+  }
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
 }
 const iconeSituacao = s => s === "pago" ? "✓" : s === "na_fatura" ? "💳" : "!";
 const seloSituacao = l => { const s = situacaoLancamento(l); const rotulo = rotuloSituacao(s);
@@ -2145,7 +2195,7 @@ function filtrarCategoriasLancamento() {
     lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
   if (lista.some(x => x.id === atual)) $("lanc-categoria").value = atual;
 }
-$("lanc-tipo").addEventListener("change", filtrarCategoriasLancamento);
+$("lanc-tipo").addEventListener("change", () => { filtrarCategoriasLancamento(); atualizarSituacaoNovoLancamento(); });
 
 const parseValorBR = v => {
   const t = String(v ?? "").trim().replace(/R\$/g, "").replace(/\s/g, "");
@@ -2293,9 +2343,10 @@ const formatarValor = v => {
     // Frase citou cartão/fatura sem identificar qual: situação fica Pendente
     // até selecionar o cartão; ao selecionar, volta para Na fatura sozinha.
     const aguardandoCartao = r.situacao === "na_fatura" && !r.cartao_id;
+    atualizarSituacaoNovoLancamento();
+    if (!f.elements.situacao.disabled)
+      f.elements.situacao.value = aguardandoCartao ? "pendente" : r.situacao;
     f.dataset.naFaturaAoEscolherCartao = aguardandoCartao ? "1" : "";
-    ajustarOpcaoNaFatura(f.elements.situacao, !!r.cartao_id);
-    f.elements.situacao.value = aguardandoCartao ? "pendente" : r.situacao;
     $("linha-fatura").classList.toggle("oculto", !r.cartao_id);
     document.querySelectorAll("#lanc-tags input[type=checkbox]").forEach(cb => cb.checked = r.tags.includes(cb.value));
     f.elements.recorrente.checked = !!r.recorrente;
@@ -2318,18 +2369,15 @@ const formatarValor = v => {
     const f = $("form-lancamento");
     if (e.target.value) $("lanc-conta").value = "";
     $("linha-fatura").classList.toggle("oculto", !e.target.value);
-    ajustarOpcaoNaFatura(f.elements.situacao, !!e.target.value);
-    if (e.target.value && f.dataset.naFaturaAoEscolherCartao === "1") {
-      f.elements.situacao.value = "na_fatura";
-      f.dataset.naFaturaAoEscolherCartao = "";
-    }
+    atualizarSituacaoNovoLancamento();
+    if (e.target.value) f.dataset.naFaturaAoEscolherCartao = "";
   });
   $("lanc-conta").addEventListener("change", e => {
     if (e.target.value) {
       $("lanc-cartao").value = ""; $("linha-fatura").classList.add("oculto");
       const f = $("form-lancamento");
       f.dataset.naFaturaAoEscolherCartao = "";
-      ajustarOpcaoNaFatura(f.elements.situacao, false);
+      atualizarSituacaoNovoLancamento();
     }
   });
   $("form-lancamento").elements.situacao.addEventListener("change", () => {
@@ -2371,6 +2419,13 @@ $("lanc-repetir-ate").addEventListener("change", atualizarRepetirAte);
 $("form-lancamento").addEventListener("submit", async ev => {
   ev.preventDefault();
   const dados = Object.fromEntries(new FormData(ev.target).entries());
+  dados.situacao = ev.target.elements.situacao.value;
+  if (dados.tipo === "estorno" || (dados.tipo === "despesa" && dados.cartao_id))
+    dados.situacao = "na_fatura";
+  if (dados.tipo === "estorno" && !dados.cartao_id) {
+    ev.target.querySelector(".msg").textContent = "Crédito/estorno na fatura precisa de um cartão selecionado.";
+    return;
+  }
   if (dados.situacao === "na_fatura" && !dados.cartao_id) {
     ev.target.querySelector(".msg").textContent = "Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.";
     return;
@@ -2416,7 +2471,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message
     : lote.length > 1 ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
     : "Lançamento salvo ✓";
-  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; ajustarOpcaoNaFatura(ev.target.elements.situacao, false); $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
+  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
 
 
@@ -3642,6 +3697,7 @@ carregar();
     const texto = op ? op.textContent : "";
     if (btn && btn.textContent !== texto) btn.textContent = texto;
     const botao = wrap.querySelector(".cx-botao");
+    if (botao) botao.disabled = !!sel.disabled;
     if (botao && (sel.name === "tipo" || sel.id === "lanc-tipo")) {
       botao.classList.toggle("tipo-despesa", sel.value === "despesa");
       botao.classList.toggle("tipo-receita", sel.value === "receita");
@@ -3658,6 +3714,7 @@ carregar();
     sincronizarCaixa(sel);
     sel.addEventListener("change", () => sincronizarCaixa(sel));
     btn.addEventListener("click", ev => {
+      if (sel.disabled) return;
       ev.stopPropagation();
       const aberta = wrap.querySelector(".cx-lista");
       fecharCaixas();
