@@ -1365,7 +1365,7 @@
           <div><label>Conta</label><select name="conta_id" id="lanc-conta"></select></div>
           <div><label>Cartão</label><select name="cartao_id" id="lanc-cartao"></select></div>
           <div><label>Situação</label><select name="situacao">
-            <option value="pago" selected>Pago</option><option value="pendente">Pendente</option><option value="na_fatura" hidden disabled>Na fatura</option></select></div>
+            <option value="pago" selected>Pago</option><option value="pendente">Pendente</option></select></div>
           <div id="linha-fatura" class="oculto"><label>Fatura</label><select name="fatura" id="lanc-fatura"></select></div>
           <div class="lanc-tags-wrap"><label>Tags — toque para marcar</label>
             <div class="tags-busca-web"><input id="lanc-tags-busca" type="text" placeholder="🔍  Buscar tags…" autocomplete="off">
@@ -1495,11 +1495,18 @@ const rotuloSituacao = s => s === "pago" ? "Pago" : s === "na_fatura" ? "Na fatu
 // (ou para "Manter como está" na alteração em massa).
 function ajustarOpcaoNaFatura(selectSituacao, temCartao, valorAoTirar = "pendente") {
   if (!selectSituacao) return;
-  const opcao = selectSituacao.querySelector('option[value="na_fatura"]');
-  if (!opcao) return;
-  opcao.hidden = !temCartao;
-  opcao.disabled = !temCartao;
-  if (!temCartao && selectSituacao.value === "na_fatura") selectSituacao.value = valorAoTirar;
+  let opcao = selectSituacao.querySelector('option[value="na_fatura"]');
+  if (temCartao) {
+    if (!opcao) {
+      opcao = document.createElement("option");
+      opcao.value = "na_fatura";
+      opcao.textContent = "Na fatura";
+      selectSituacao.appendChild(opcao);
+    }
+  } else {
+    if (selectSituacao.value === "na_fatura") selectSituacao.value = valorAoTirar;
+    if (opcao) opcao.remove();
+  }
 }
 const iconeSituacao = s => s === "pago" ? "✓" : s === "na_fatura" ? "💳" : "!";
 const seloSituacao = l => { const s = situacaoLancamento(l); const rotulo = rotuloSituacao(s);
@@ -2781,7 +2788,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     </div>
     <div style="margin-top:10px"><label>Situação</label><select id="massa-situacao">
       <option value="">Manter como está</option>
-      <option value="pago">Pago</option><option value="pendente">Pendente</option><option value="na_fatura" ${consultaCache.filter(l => ids.includes(l.id)).every(l => l.cartao_id) ? "" : "hidden disabled"}>Na fatura</option>
+      <option value="pago">Pago</option><option value="pendente">Pendente</option>${consultaCache.filter(l => ids.includes(l.id)).every(l => l.cartao_id) ? '<option value="na_fatura">Na fatura</option>' : ""}
     </select></div>
     <div style="margin-top:10px"><label>Conta</label><select id="massa-conta">
       <option value="">Manter como está</option>
@@ -3007,7 +3014,7 @@ async function consultar() {
           <div><label>Situação</label><select name="situacao">
             <option value="pago" ${situacaoLancamento(l) === "pago" ? "selected" : ""}>Pago</option>
             <option value="pendente" ${situacaoLancamento(l) === "pendente" ? "selected" : ""}>Pendente</option>
-            <option value="na_fatura" ${situacaoLancamento(l) === "na_fatura" ? "selected" : ""} ${l.cartao_id ? "" : "hidden disabled"}>Na fatura</option></select></div>
+            ${l.cartao_id ? `<option value="na_fatura" ${situacaoLancamento(l) === "na_fatura" ? "selected" : ""}>Na fatura</option>` : ""}</select></div>
           <div class="fatura-edit ${l.cartao_id ? "" : "oculto"}"><label>Fatura</label>
             <select name="fatura">${opcoesFatura(l.fatura)}</select></div>
         </div>
