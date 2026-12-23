@@ -49,6 +49,7 @@
   .linha-fina .valor{font-weight:700;min-width:92px;text-align:right;white-space:nowrap}
   .fatura-link{transition:opacity .15s}
   .fatura-link:hover{color:#6d28d9 !important}
+  body.escuro .fatura-link:hover{color:#c4b5fd !important}
   .linha-fina .desc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .linha-fina .data{color:var(--muted);white-space:nowrap}
   .linha-fina .cat{color:var(--muted);white-space:nowrap}
@@ -1032,7 +1033,7 @@
       <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" required>
       <button id="btn-entrar" type="submit" style="width:100%">Entrar</button>
       <p style="text-align:center;margin:10px 0 0">
-        <a href="#" id="link-esqueci">Esqueci minha senha</a></p>
+        <button type="button" id="link-esqueci" style="background:none;border:none;color:var(--roxo-700);cursor:pointer;font:inherit;text-decoration:underline;padding:0">Esqueci minha senha</button></p>
       <div id="erro-login" class="erro oculto"></div>
     </form>
 
@@ -3497,6 +3498,7 @@ carregar();
   $("btn-limpar-filtros").addEventListener("click", () => {
     ["f-busca","f-mes-ano","f-fatura","f-tipo","f-categoria","f-conta","f-cartao","f-tag","f-lancado-em","f-pago"]
       .forEach(id => { const el = $(id); if (el) el.value = ""; });
+    ["f-mes-ano","f-fatura"].forEach(id => { const el = $(id); if (el) el.dispatchEvent(new Event("change", { bubbles: true })); });
     consultar();
   });
   $("f-busca").addEventListener("input", () => {
