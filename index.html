@@ -1503,6 +1503,7 @@ $("btn-olho").addEventListener("click", () => {
   if (perfil) { renderInicio(); renderDashboard(); consultar(); }
 });
 let perfil = null;
+let usuarioNaTela = null;
 let recuperandoSenha = location.hash.includes("type=recovery");
 let authAberto = false;
 function mostrarLanding(sim) {
@@ -1692,7 +1693,6 @@ function abrirPagina(pagina) {
   const breve = false;
   mostrar("pagina-em-breve", breve);
   if (breve) $("em-breve-titulo").textContent = btn.textContent;
-  try { localStorage.setItem("ctrlfin-pagina", pagina); } catch (e) {}
 }
 document.querySelectorAll("#menu button[data-pagina]").forEach(btn =>
   btn.addEventListener("click", () => abrirPagina(btn.dataset.pagina)));
@@ -1853,12 +1853,16 @@ async function carregar() {
   }
   const { data: { session } } = await db.auth.getSession();
   if (!session) {
+    usuarioNaTela = null;
+    perfil = null;
     mostrar("faixa-demo", false);
     mostrar("app", false);
     if (authAberto) { mostrarLanding(true); mostrar("login-wrap", true); }
     else { mostrar("login-wrap", false); mostrarLanding(true); }
     return;
   }
+  const primeiraEntrada = usuarioNaTela !== session.user.id;
+  usuarioNaTela = session.user.id;
   authAberto = false;
   mostrarLanding(false);
   mostrar("login-wrap", false); mostrar("app", true);
@@ -1879,9 +1883,10 @@ async function carregar() {
   $("quem").textContent = p ? "Olá, " + p.nome : session.user.email;
   mostrar("menu-gestao", !!p && p.papel === "administrador");
   db.rpc("registrar_acesso").then(() => {}, () => {});
-  let paginaSalva = "inicio";
-  try { paginaSalva = localStorage.getItem("ctrlfin-pagina") || "inicio"; } catch (e) {}
-  abrirPagina(paginaSalva);
+  if (primeiraEntrada) {
+    try { localStorage.removeItem("ctrlfin-pagina"); } catch (e) {}
+    abrirPagina("inicio");
+  }
   carregarConfig();
 }
 
