@@ -82,7 +82,7 @@
   .menu-acoes button:hover{background:var(--roxo-50)}
   .modal-fundo{position:fixed;inset:0;background:rgba(46,16,101,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px 12px;overflow:hidden}
   .modal-caixa{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:0 16px 16px;max-height:calc(100dvh - 48px);display:flex;flex-direction:column;box-sizing:border-box}
-  @media(min-width:900px){.modal-caixa.larga{max-width:1120px}.dia-tabela th.dia-categoria,.dia-tabela td.dia-categoria{text-align:center}}
+  .texto-longo{display:none}@media(min-width:900px){.texto-curto{display:none}.texto-longo{display:inline}.modal-caixa.larga{max-width:1120px}.dia-tabela th.dia-categoria,.dia-tabela td.dia-categoria{text-align:center}}
   .modal-topo{position:sticky;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
   .modal-topo:active{cursor:grabbing}
   #modal-conteudo{overflow-y:auto;min-height:0}
@@ -3117,7 +3117,7 @@ async function consultar() {
   const des = data.filter(l => !l.interna && l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
   const saldoConsulta = rec - des;
   const tipoFiltro = $("f-tipo").value;
-  let resumoHtml = `<strong>${data.length} lanç.</strong>` + (consultaLimitada ? ` <span class="muted">(100 mais recentes — filtre por mês para ver tudo)</span>` : "");
+  let resumoHtml = `<strong>${data.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong>` + (consultaLimitada ? ` <span class="muted">(100 mais recentes — filtre por mês para ver tudo)</span>` : "");
   if (tipoFiltro !== "despesa") resumoHtml += ` · <strong style="color:#2e7d4f">+ ${brl(rec)}</strong>`;
   if (tipoFiltro !== "receita") resumoHtml += ` · <strong style="color:#b3261e">− ${brl(des)}</strong>`;
   if (!tipoFiltro) resumoHtml += ` · Saldo <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong>`;
@@ -3481,7 +3481,7 @@ function detalharMes(ano, mes, tipo) {
   const total = soma(lista, () => true);
   const conteudo = document.createElement("div");
   conteudo.innerHTML = `
-    <p style="text-align:center;margin:8px 0"><strong>${lista.length} lanç.</strong> ·
+    <p style="text-align:center;margin:8px 0"><strong>${lista.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong> ·
       <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${tipo === "receita" ? "+" : "−"} ${brl(total)}</strong></p>` +
     (lista.length ? tabelaListaPadrao(lista) : `<p class="muted">Nenhum lançamento nesse mês.</p>`);
   abrirModal(`${tipo === "receita" ? "Receitas" : "Despesas"} de ${MESES[mes - 1]}/${ano}`, conteudo, null, true);
@@ -3502,7 +3502,7 @@ function detalharLista(titulo, lista, tipo) {
   const total = soma(lista, () => true);
   const conteudo = document.createElement("div");
   conteudo.innerHTML = `
-    <p style="text-align:center;margin:8px 0"><strong>${lista.length} lanç.</strong> ·
+    <p style="text-align:center;margin:8px 0"><strong>${lista.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong> ·
       <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${tipo === "receita" ? "+" : "−"} ${brl(total)}</strong></p>` +
     (lista.length ? tabelaListaPadrao(lista.slice().sort((a,b) => (a.data || "").localeCompare(b.data || ""))) : `<p class="muted">Nenhum lançamento.</p>`);
   abrirModal(titulo, conteudo, null, true);
