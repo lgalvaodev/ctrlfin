@@ -3405,7 +3405,7 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
         <div><strong>Fatura de ${esc(rotuloFatura(refAtual).toLowerCase())}</strong>
           <div class="muted">${d.compras.length} ${d.compras.length === 1 ? "lançamento" : '<span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span>'} · ${situacao}${d.pagoTotal > 0 && situacao !== "paga" ? ` · pago ${brl(d.pagoTotal)} · resta ${brl(d.restante)}` : ""}</div></div>
         <div style="text-align:right"><div style="font-size:22px;font-weight:800;color:${situacao === "paga" ? "#2e7d4f" : "#b3261e"}">${brl(situacao === "parcial" ? d.restante : d.total)}</div>
-        ${situacao !== "paga" && situacao !== "aberta" && situacao !== "futura" && d.restante > 0.005
+        ${d.restante > 0.005
           ? `<button type="button" id="gc-pagar" style="margin-top:6px">Pagar fatura</button>` : ""}</div>
       </div>
       ${d.pagamentos.length ? `<div style="margin-bottom:12px">${d.pagamentos.map(pg => `
