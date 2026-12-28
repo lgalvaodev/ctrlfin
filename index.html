@@ -1346,17 +1346,7 @@
           <p class="muted" style="margin:2px 0 8px">Filtre o tipo e a categoria para ver a evolução ao longo do ano · Clique em uma barra para detalhar o mês</p>
           <div class="grade2">
             <div><label>Ano</label><select id="item-ano"></select></div>
-            <div><label>Tipo</label><select id="item-tipo">
-              <option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-            <div><label>Agrupar por</label><select id="item-agrupar">
-              <option value="categoria">Categoria</option><option value="descricao">Descrição</option><option value="tag">Tag</option></select></div>
-            <div id="item-busca-wrap" class="oculto"><label>Buscar item</label><input id="item-busca" placeholder="Digite para filtrar..."></div>
-            <div><label id="item-selecao-rotulo">Categoria</label><select id="item-categoria"></select></div>
-          </div>
-          <div id="dash-item" style="margin-top:10px"></div>
-        </div>
-        <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:14px 2px 8px">
-          <label style="margin:0">Mês:</label><div>
+            <div><label>Mês</label>
             <select id="item-mes-num" style="min-width:150px;font-size:12px">
               <option value="0">Ano inteiro</option>
               <option value="1">Janeiro</option><option value="2">Fevereiro</option>
@@ -1366,6 +1356,14 @@
               <option value="9">Setembro</option><option value="10">Outubro</option>
               <option value="11">Novembro</option><option value="12">Dezembro</option>
             </select></div>
+            <div><label>Tipo</label><select id="item-tipo">
+              <option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+            <div><label>Agrupar por</label><select id="item-agrupar">
+              <option value="categoria">Categoria</option><option value="descricao">Descrição</option><option value="tag">Tag</option></select></div>
+            <div id="item-busca-wrap" class="oculto"><label>Buscar item</label><input id="item-busca" placeholder="Digite para filtrar..."></div>
+            <div><label id="item-selecao-rotulo">Categoria</label><select id="item-categoria"></select></div>
+          </div>
+          <div id="dash-item" style="margin-top:10px"></div>
         </div>
         <div class="lado-a-lado">
         <div class="card">
@@ -1886,13 +1884,15 @@ document.querySelectorAll("#subabas-lancamentos button[data-subaba-lanc]").forEa
     abrirPagina("lancamentos");
   }));
 $("btn-transferir-movimentos").addEventListener("click", () => abrirTransferencia());
+function abrirSubabaDashboard(nome) {
+  document.querySelectorAll("#subabas-dashboard button").forEach(b =>
+    b.classList.toggle("ativo", b.dataset.subaba === nome));
+  ["geral", "por-item", "matriz"].forEach(n =>
+    mostrar("subaba-" + n, n === nome));
+  try { localStorage.setItem("ctrlfin-subaba-dashboard", nome); } catch (e) {}
+}
 document.querySelectorAll("#subabas-dashboard button").forEach(btn =>
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("#subabas-dashboard button").forEach(b =>
-      b.classList.toggle("ativo", b === btn));
-    ["geral", "por-item", "matriz"].forEach(nome =>
-      mostrar("subaba-" + nome, nome === btn.dataset.subaba));
-  }));
+  btn.addEventListener("click", () => abrirSubabaDashboard(btn.dataset.subaba)));
 
 const botoesItemConfig = `<span style="float:right">
       <button type="button" class="acao-icone btn-editar-item" title="Editar">✏️</button>
@@ -2074,6 +2074,7 @@ async function carregar() {
     try { salva = JSON.parse(localStorage.getItem("ctrlfin-pagina") || "null"); } catch (e) {}
     if (salva && salva.subabaLancamentos) subabaLancamentos = salva.subabaLancamentos;
     abrirPagina(salva && salva.pagina ? salva.pagina : "inicio");
+    try { const sd = localStorage.getItem("ctrlfin-subaba-dashboard"); if (sd) abrirSubabaDashboard(sd); } catch (e) {}
   }
   carregarConfig();
 }
