@@ -3426,7 +3426,7 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
       if (error) { avisar("Não deu para desfazer: " + error.message); return; }
       pagamentosFaturaCache = pagamentosFaturaCache.filter(x => x.id !== pg.id);
       const depois = dadosFatura(cartaoAtual, refAtual);
-      if (depois.restante > 0.005) {
+      if (depois.pagoTotal < depois.total - 0.005 && depois.compras.some(l => l.pago)) {
         await db.from("lancamentos").update({ pago: false })
           .eq("cartao_id", cartaoAtual).eq("fatura", refAtual).eq("tipo", "despesa");
       }
