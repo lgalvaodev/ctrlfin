@@ -1246,6 +1246,7 @@
     <button data-pagina="inicio" class="ativo">Início</button>
     <button data-pagina="lancamentos">Lançamentos</button>
     <button data-pagina="dashboard">Painel</button>
+    <button data-pagina="casa">Perfil Casa</button>
     <button data-pagina="gestao" id="menu-gestao" class="oculto">Gestão</button>
     <button data-pagina="config" title="Configurações" aria-label="Configurações">⚙️</button>
     <button id="btn-olho" title="Mostrar/ocultar valores" aria-label="Mostrar ou ocultar valores"></button>
@@ -1290,6 +1291,13 @@
           <h2><span class="alca" title="Arraste para mover">⠿</span> 📅 Movimentações do mês</h2>
           <div id="inicio-vencimentos"></div>
         </div>
+      </div>
+    </div>
+
+    <div id="pagina-casa" class="oculto">
+      <div class="card">
+        <h2>🏠 Perfil Casa</h2>
+        <div id="casa-conteudo"><p class="muted">Carregando…</p></div>
       </div>
     </div>
 
@@ -1475,6 +1483,7 @@
             <div id="lanc-tags-escolhidas"></div><div id="lanc-tags-lista" class="oculto"></div></div>
             <div id="lanc-tags"></div></div>
           <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
+          <div><label style="font-weight:400"><input type="checkbox" name="casa" id="lanc-casa" style="width:auto"> 🏠 Casa (desmarcado = Pessoal)</label></div>
           <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" id="lanc-recorrente" style="width:auto"> Recorrente (repete todo mês)</label></div>
           <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
           <div id="linha-repetir-ate" class="oculto">
@@ -1839,6 +1848,8 @@ function abrirPagina(pagina) {
   mostrar("pagina-dashboard", pagina === "dashboard");
   mostrar("pagina-config", pagina === "config");
   mostrar("pagina-gestao", pagina === "gestao");
+  mostrar("pagina-casa", pagina === "casa");
+  if (pagina === "casa") renderPerfilCasa();
   if (pagina === "gestao") renderGestao();
   $("pagina-config").style.display = pagina === "config" ? "block" : "none";
   mostrar("subabas-lancamentos", pagina === "lancamentos");
@@ -1935,6 +1946,7 @@ function renderCategorias() {
         <strong>${esc(c.nome)}</strong>
         <form class="form-editar oculto">
           <div><label>Nome *</label><input name="nome" value="${esc(c.nome)}" required></div>
+          ${c.tipo === "receita" ? `<label style="font-weight:400"><input type="checkbox" name="faz_parte_porcentagem" ${c.faz_parte_porcentagem ? "checked" : ""} style="width:auto"> Faz parte da porcentagem do Perfil Casa</label>` : ""}
           <button type="submit">Salvar</button> <span class="muted msg"></span>
         </form></div>`).join("")
     : `<p class="muted">Nenhuma categoria de ${abaCategoria} cadastrada ainda.</p>`;
@@ -2516,6 +2528,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   delete dados.situacao;
   if (!dados.cartao_id || !dados.fatura) dados.fatura = null;
   dados.recorrente = ev.target.elements.recorrente.checked;
+  dados.casa = ev.target.elements.casa.checked;
   dados.valor = parseValorBR(dados.valor);
   if (!isFinite(dados.valor) || dados.valor <= 0) {
     await avisar("Valor inválido: informe um valor maior que zero. Para crédito na fatura, escolha o tipo Crédito/estorno.");
@@ -3339,6 +3352,99 @@ function agrupar(lista, chave) {
 }
 
 
+
+
+// ===== Perfil Casa =====
+let perfilCasa = null;
+async function carregarPerfilCasa() {
+  const { data, error } = await db.from("perfil_casa").select("*")
+    .or(`dono_id.eq.${perfil.id},parceiro_id.eq.${perfil.id}`).limit(1);
+  perfilCasa = !error && data && data.length ? data[0] : null;
+  return perfilCasa;
+}
+function fazParte(l) {
+  if (l.faz_parte_porcentagem !== null && l.faz_parte_porcentagem !== undefined) return !!l.faz_parte_porcentagem;
+  const cat = categoriasCache.find(c => c.id === l.categoria_id);
+  return !!(cat && cat.faz_parte_porcentagem);
+}
+async function renderPerfilCasa() {
+  const alvo = $("casa-conteudo");
+  await carregarPerfilCasa();
+  const hoje = new Date(), ano = hoje.getFullYear(), mes = hoje.getMonth() + 1;
+  const ini = `${ano}-${String(mes).padStart(2,"0")}-01`;
+  const fim = mes === 12 ? `${ano+1}-01-01` : `${ano}-${String(mes+1).padStart(2,"0")}-01`;
+  const { data: lancs } = await db.from("lancamentos").select("*")
+    .gte("data", ini).lt("data", fim).eq("interna", false);
+  const todos = lancs || [];
+  const pct = perfilCasa ? Number(perfilCasa.porcentagem) : 60;
+  const pessoas = [...new Set(todos.map(l => l.dono_id))];
+  if (!pessoas.includes(perfil.id)) pessoas.unshift(perfil.id);
+  const blocos = pessoas.map(pid => {
+    const meus = todos.filter(l => l.dono_id === pid);
+    const renda = soma(meus, l => l.tipo === "receita" && l.pago && fazParte(l));
+    const cota = renda * pct / 100;
+    const pagou = soma(meus, l => l.tipo === "despesa" && l.casa);
+    const acerto = Math.max(0, cota - pagou);
+    const nome = pid === perfil.id ? (perfil.nome || "Você") : "Parceiro(a)";
+    return `<div class="item"><strong>${esc(nome)}</strong><br>
+      Receitas na regra: ${brl(renda)} · Cota (${pct}%): ${brl(cota)}<br>
+      Já pagou pela casa: ${brl(pagou)}<br>
+      <strong style="color:#b3261e">Acerto para a conta da casa: ${brl(acerto)}</strong></div>`;
+  }).join("");
+  const casaLancs = todos.filter(l => l.casa && l.tipo === "despesa");
+  const gastou = soma(casaLancs, () => true);
+  const proposta = perfilCasa && perfilCasa.proposta_porcentagem && perfilCasa.proposta_por !== perfil.id
+    ? `<div class="item" style="border:2px solid #f59e0b"><strong>🔔 Aprovação pendente:</strong>
+       mudar a regra de ${pct}% para ${perfilCasa.proposta_porcentagem}%, valendo no mês da aprovação.
+       <div style="margin-top:8px"><button type="button" id="casa-aprovar">Aprovar</button>
+       <button type="button" id="casa-recusar" class="secundario">Recusar</button></div></div>` : "";
+  alvo.innerHTML = `
+    <p class="muted">Regra: <strong>${pct}% da renda para a casa</strong> · contabilização mensal, fechando no último dia do mês.</p>
+    ${proposta}
+    ${blocos}
+    <p><strong>Casa gastou no mês: ${brl(gastou)}</strong></p>
+    <form id="form-perfil-casa" style="margin-top:14px">
+      <div><label>Porcentagem da casa (%)</label>
+        <input name="porcentagem" type="number" min="1" max="99" step="0.5" value="${pct}"></div>
+      <div><label>Conta da casa *</label><select name="conta_casa_id" required>
+        <option value="">Selecione…</option>
+        ${contasCache.map(c => `<option value="${esc(c.id)}" ${perfilCasa && perfilCasa.conta_casa_id === c.id ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}
+      </select></div>
+      <div><label>E-mail do parceiro (opcional)</label>
+        <input name="parceiro_email" type="email" value="${esc(perfilCasa?.parceiro_email || "")}" placeholder="parceiro@email.com"></div>
+      <button type="submit">${perfilCasa?.parceiro_id ? "Propor / salvar" : "Salvar Perfil Casa"}</button>
+      <span class="muted msg"></span>
+    </form>`;
+  const decidir = async aprovar => {
+    const dados = aprovar
+      ? { porcentagem: perfilCasa.proposta_porcentagem, proposta_porcentagem: null, proposta_por: null }
+      : { proposta_porcentagem: null, proposta_por: null };
+    await db.from("perfil_casa").update(dados).eq("id", perfilCasa.id);
+    renderPerfilCasa();
+  };
+  if ($("casa-aprovar")) $("casa-aprovar").addEventListener("click", () => decidir(true));
+  if ($("casa-recusar")) $("casa-recusar").addEventListener("click", () => decidir(false));
+  $("form-perfil-casa").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const f = ev.target, novaPct = Number(f.elements.porcentagem.value);
+    const msg = f.querySelector(".msg");
+    if (perfilCasa && perfilCasa.parceiro_id && novaPct !== pct) {
+      const { error } = await db.from("perfil_casa").update(
+        { proposta_porcentagem: novaPct, proposta_por: perfil.id,
+          conta_casa_id: f.elements.conta_casa_id.value }).eq("id", perfilCasa.id);
+      msg.textContent = error ? "Erro: " + error.message : "Proposta enviada para aprovação do parceiro ✓";
+      return;
+    }
+    const dados = { dono_id: perfil.id, porcentagem: novaPct,
+      conta_casa_id: f.elements.conta_casa_id.value,
+      parceiro_email: f.elements.parceiro_email.value.trim() || null };
+    const { error } = perfilCasa && perfilCasa.dono_id === perfil.id
+      ? await db.from("perfil_casa").update(dados).eq("id", perfilCasa.id)
+      : await db.from("perfil_casa").insert([dados]);
+    msg.textContent = error ? "Erro: " + error.message : "Perfil Casa salvo ✓";
+    if (!error) renderPerfilCasa();
+  });
+}
 
 // ===== Transferência entre contas =====
 function saldoConta(c) {
