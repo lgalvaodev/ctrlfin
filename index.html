@@ -1855,6 +1855,7 @@ async function renderGestao() {
 let subabaLancamentos = "registrar";
 function abrirPagina(pagina) {
   if (pagina === "consulta") { subabaLancamentos = "consultar"; pagina = "lancamentos"; }
+  try { localStorage.setItem("ctrlfin-pagina", JSON.stringify({ pagina, subabaLancamentos })); } catch (e) {}
   let btn = document.querySelector(`#menu button[data-pagina="${pagina}"]`);
   if (!btn) { pagina = "inicio"; btn = document.querySelector('#menu button[data-pagina="inicio"]'); }
   if (!btn) return;
@@ -2069,8 +2070,10 @@ async function carregar() {
   mostrar("menu-gestao", !!p && p.papel === "administrador");
   db.rpc("registrar_acesso").then(() => {}, () => {});
   if (primeiraEntrada) {
-    try { localStorage.removeItem("ctrlfin-pagina"); } catch (e) {}
-    abrirPagina("inicio");
+    let salva = null;
+    try { salva = JSON.parse(localStorage.getItem("ctrlfin-pagina") || "null"); } catch (e) {}
+    if (salva && salva.subabaLancamentos) subabaLancamentos = salva.subabaLancamentos;
+    abrirPagina(salva && salva.pagina ? salva.pagina : "inicio");
   }
   carregarConfig();
 }
