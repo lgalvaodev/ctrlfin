@@ -2248,6 +2248,7 @@ renderTagsLancamento();
 
 let contasCache = [], cartoesCache = [], categoriasCache = [];
 let resumoCache = [];
+let pagamentosFaturaCache = [], pagamentosFaturaOk = true;
 const nomeDe = (lista, id) => (lista.find(x => x.id === id) || {}).nome || "";
 
 async function carregarLancamentos() {
@@ -3328,6 +3329,158 @@ function agrupar(lista, chave) {
   return [...mapa.entries()].sort((a,b) => b[1] - a[1]);
 }
 
+
+// ===== Gerenciar cartões: fatura do mês, limite usado e pagamento =====
+function refFaturaAberta(cartao) {
+  const hoje = new Date();
+  let a = hoje.getFullYear(), m = hoje.getMonth() + 1;
+  if (cartao.dia_fechamento && hoje.getDate() > cartao.dia_fechamento) {
+    m++; if (m > 12) { m = 1; a++; }
+  }
+  return `${a}-${String(m).padStart(2, "0")}`;
+}
+function rotuloFatura(ref) {
+  const [a, m] = ref.split("-").map(Number);
+  return `${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)}/${a}`;
+}
+function dadosFatura(cartaoId, ref) {
+  const compras = resumoCache.filter(l => l.cartao_id === cartaoId && l.fatura === ref && l.tipo === "despesa" && !l.interna)
+    .sort((a,b) => (a.data || "").localeCompare(b.data || ""));
+  const total = compras.reduce((t,l) => t + Number(l.valor || 0), 0);
+  const pagamentos = pagamentosFaturaCache.filter(pg => pg.cartao_id === cartaoId && pg.fatura === ref);
+  const pagoTotal = pagamentos.reduce((t,pg) => t + Number(pg.valor || 0), 0);
+  return { compras, total, pagamentos, pagoTotal, restante: Math.max(0, total - pagoTotal) };
+}
+function abrirGerenciarCartoes(cartaoId, refInicial) {
+  if (!cartoesCache.length) { avisar("Cadastre um cartão primeiro, em Configurações."); return; }
+  const no = document.createElement("div");
+  let cartaoAtual = cartoesCache.some(c => c.id === cartaoId) ? cartaoId : cartoesCache[0].id;
+  let refAtual = refInicial || null;
+  function refsDoCartao(id) {
+    const refs = new Set(resumoCache.filter(l => l.cartao_id === id && l.fatura).map(l => l.fatura));
+    pagamentosFaturaCache.filter(pg => pg.cartao_id === id).forEach(pg => refs.add(pg.fatura));
+    const cartao = cartoesCache.find(c => c.id === id);
+    refs.add(refFaturaAberta(cartao));
+    return [...refs].sort().reverse();
+  }
+  function desenhar() {
+    const cartao = cartoesCache.find(c => c.id === cartaoAtual);
+    const refs = refsDoCartao(cartaoAtual);
+    if (!refAtual || !refs.includes(refAtual)) {
+      const aberta = refFaturaAberta(cartao);
+      refAtual = refs.find(r => r < aberta && dadosFatura(cartaoAtual, r).restante > 0.005) || aberta;
+    }
+    const d = dadosFatura(cartaoAtual, refAtual);
+    const aberta = refFaturaAberta(cartao);
+    const situacao = d.total > 0 && d.restante <= 0.005 ? "paga"
+      : d.pagoTotal > 0 ? "parcial"
+      : refAtual < aberta ? "fechada" : refAtual === aberta ? "aberta" : "futura";
+    const usado = soma(resumoCache, l => l.cartao_id === cartaoAtual && !l.pago && l.tipo === "despesa");
+    const limite = Number(cartao.limite || 0);
+    const pct = limite > 0 ? Math.min(100, Math.round(usado / limite * 100)) : 0;
+    const venc = cartao.dia_vencimento ? `${String(cartao.dia_vencimento).padStart(2,"0")}/${refAtual.slice(5,7)}/${refAtual.slice(0,4)}` : "";
+    no.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div><label>Cartão</label><select id="gc-cartao">${cartoesCache.map(c =>
+          `<option value="${esc(c.id)}" ${c.id === cartaoAtual ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}</select></div>
+        <div><label>Fatura</label><select id="gc-fatura">${refs.map(r => {
+          const dd = dadosFatura(cartaoAtual, r);
+          const st = dd.total > 0 && dd.restante <= 0.005 ? "paga" : dd.pagoTotal > 0 ? "parcial" : r < aberta ? "fechada" : r === aberta ? "aberta" : "futura";
+          return `<option value="${esc(r)}" ${r === refAtual ? "selected" : ""}>${esc(rotuloFatura(r))} · ${st}</option>`;
+        }).join("")}</select></div>
+      </div>
+      <p class="muted" style="margin:10px 0 4px">${cartao.dia_fechamento ? `Fecha dia ${cartao.dia_fechamento} · ` : ""}${venc ? `Vence ${venc} · ` : ""}${limite ? `Limite usado: <strong>${brl(usado)}</strong> de ${brl(limite)} (${pct}%) · Disponível: <strong>${brl(Math.max(0, limite - usado))}</strong>` : `Em aberto: <strong>${brl(usado)}</strong>`}</p>
+      ${limite ? `<div style="height:10px;border-radius:6px;background:var(--roxo-100);overflow:hidden;margin-bottom:12px"><div style="height:100%;width:${pct}%;background:${pct >= 90 ? "#b3261e" : pct >= 70 ? "#d97706" : "#7c3aed"}"></div></div>` : ""}
+      ${!pagamentosFaturaOk ? `<p class="erro">Para pagar fatura, rode o SQL de pagamentos_fatura no Supabase primeiro.</p>` : ""}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--roxo-50);border-radius:12px;padding:12px 14px;margin-bottom:12px">
+        <div><strong>Fatura de ${esc(rotuloFatura(refAtual).toLowerCase())}</strong>
+          <div class="muted">${d.compras.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span> · ${situacao}${d.pagoTotal > 0 && situacao !== "paga" ? ` · pago ${brl(d.pagoTotal)} · resta ${brl(d.restante)}` : ""}</div></div>
+        <div style="text-align:right"><div style="font-size:22px;font-weight:800;color:${situacao === "paga" ? "#2e7d4f" : "#b3261e"}">${brl(situacao === "parcial" ? d.restante : d.total)}</div>
+        ${situacao !== "paga" && situacao !== "aberta" && situacao !== "futura" && d.restante > 0.005
+          ? `<button type="button" id="gc-pagar" style="margin-top:6px">Pagar fatura</button>` : ""}</div>
+      </div>
+      ${d.pagamentos.length ? `<div style="margin-bottom:12px">${d.pagamentos.map(pg => `
+        <div class="linha-fina"><span class="desc">Pago em ${esc(pg.data.split("-").reverse().join("/"))}${pg.conta_id ? " · " + esc(nomeDe(contasCache, pg.conta_id)) : ""}</span>
+        <span class="valor" style="color:#2e7d4f">${brl(pg.valor)}</span>
+        <button type="button" class="secundario gc-desfazer" data-id="${esc(pg.id)}" style="margin:0">Desfazer</button></div>`).join("")}</div>` : ""}
+      ${d.compras.length ? tabelaListaPadrao(d.compras) : `<p class="muted">Nenhuma compra nessa fatura.</p>`}`;
+    no.querySelector("#gc-cartao").addEventListener("change", ev => { cartaoAtual = ev.target.value; refAtual = null; desenhar(); });
+    no.querySelector("#gc-fatura").addEventListener("change", ev => { refAtual = ev.target.value; desenhar(); });
+    const btnPagar = no.querySelector("#gc-pagar");
+    if (btnPagar) btnPagar.addEventListener("click", () => abrirPagarFatura(cartao, refAtual, d, desenhar));
+    no.querySelectorAll(".gc-desfazer").forEach(btn => btn.addEventListener("click", async () => {
+      if (!(await confirmar("Desfazer este pagamento de fatura?\n\nO dinheiro volta para a conta e as compras voltam para Na fatura, se a fatura deixar de estar paga.", "Desfazer pagamento", true))) return;
+      const pg = pagamentosFaturaCache.find(x => x.id === btn.dataset.id);
+      if (!pg) return;
+      if (pg.lancamento_id) await db.from("lancamentos").delete().eq("id", pg.lancamento_id);
+      const { error } = await db.from("pagamentos_fatura").delete().eq("id", pg.id);
+      if (error) { avisar("Não deu para desfazer: " + error.message); return; }
+      pagamentosFaturaCache = pagamentosFaturaCache.filter(x => x.id !== pg.id);
+      const depois = dadosFatura(cartaoAtual, refAtual);
+      if (depois.restante > 0.005) {
+        await db.from("lancamentos").update({ pago: false })
+          .eq("cartao_id", cartaoAtual).eq("fatura", refAtual).eq("tipo", "despesa");
+      }
+      await carregarResumo(); desenhar();
+    }));
+  }
+  desenhar();
+  abrirModal("Gerenciar cartões", no, null, true);
+}
+function abrirPagarFatura(cartao, ref, d, aoTerminar) {
+  const no = document.createElement("div");
+  const hoje = new Date();
+  const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,"0")}-${String(hoje.getDate()).padStart(2,"0")}`;
+  no.innerHTML = `
+    <p class="muted" style="margin-top:0">${esc(cartao.nome)} · Fatura de ${esc(rotuloFatura(ref).toLowerCase())}</p>
+    <form id="form-pagar-fatura">
+      <div><label>Valor da fatura</label><input value="${esc(brl(d.total))}" disabled></div>
+      ${d.pagoTotal > 0 ? `<div><label>Já pago</label><input value="${esc(brl(d.pagoTotal))}" disabled></div>` : ""}
+      <div><label>Valor pago (R$) *</label><input name="valor" type="number" step="0.01" min="0.01" required value="${d.restante.toFixed(2)}"></div>
+      <div><label>Conta que pagou *</label><select name="conta" required>${contasCache.map(c =>
+        `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}</select></div>
+      <div><label>Data do pagamento *</label><input name="data" type="date" required value="${hojeIso}"></div>
+      <p class="muted">Pagamento parcial: o restante fica como saldo devedor da fatura. O dinheiro sai da conta como movimentação interna, sem virar despesa nova.</p>
+      <button type="submit" style="width:100%">Confirmar pagamento</button>
+      <p class="erro" id="pagar-fatura-msg"></p>
+    </form>`;
+  abrirModal("Pagar fatura", no);
+  no.querySelector("#form-pagar-fatura").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const f = ev.target, msg = no.querySelector("#pagar-fatura-msg");
+    const valor = Number(f.elements.valor.value);
+    if (!(valor > 0)) { msg.textContent = "Informe um valor maior que zero."; return; }
+    if (valor > d.restante + 0.005) { msg.textContent = `Valor maior que o restante da fatura (${brl(d.restante)}).`; return; }
+    if (!f.elements.conta.value) { msg.textContent = "Cadastre uma conta primeiro."; return; }
+    f.querySelector("button[type=submit]").disabled = true;
+    const { data: interna, error: erroInterna } = await db.from("lancamentos").insert([{
+      dono_id: perfil.id, criado_por: perfil.id, tipo: "despesa",
+      descricao: `Pagamento fatura ${cartao.nome} ${rotuloFatura(ref)}`,
+      valor, data: f.elements.data.value, conta_id: f.elements.conta.value,
+      pago: true, interna: true, recorrente: false, tags: [],
+    }]).select().single();
+    if (erroInterna) { msg.textContent = "Não deu para registrar: " + erroInterna.message; f.querySelector("button[type=submit]").disabled = false; return; }
+    const { data: pg, error } = await db.from("pagamentos_fatura").insert([{
+      dono_id: perfil.id, cartao_id: cartao.id, fatura: ref, valor,
+      conta_id: f.elements.conta.value, data: f.elements.data.value,
+      lancamento_id: interna.id,
+    }]).select().single();
+    if (error) {
+      await db.from("lancamentos").delete().eq("id", interna.id);
+      msg.textContent = "Não deu para registrar o pagamento: " + error.message;
+      f.querySelector("button[type=submit]").disabled = false; return;
+    }
+    pagamentosFaturaCache.unshift(pg);
+    if (d.pagoTotal + valor >= d.total - 0.005) {
+      await db.from("lancamentos").update({ pago: true })
+        .eq("cartao_id", cartao.id).eq("fatura", ref).eq("tipo", "despesa");
+    }
+    fecharModal();
+    await carregarResumo();
+    if (aoTerminar) aoTerminar();
+  });
+}
+
 function renderInicio() {
   if (typeof aplicarOrdemInicio === "function") aplicarOrdemInicio();
   const hoje = new Date(), ano = hoje.getFullYear(), mes = hoje.getMonth() + 1;
@@ -3374,7 +3527,7 @@ function renderInicio() {
           : `<div class="linha-fina"><span class="desc">Sem fatura em aberto</span>
               <span class="valor" style="color:#2e7d4f">${brl(0)}</span></div>`;
         const venc = c.dia_vencimento ? ` · vence dia ${c.dia_vencimento}` : "";
-        return `<div style="margin-bottom:8px"><strong style="font-size:13px">💳 ${esc(c.nome)}${venc}</strong>${linhas}</div>`;
+        return `<div style="margin-bottom:8px"><button type="button" class="fatura-link" data-gerenciar-cartao="${esc(c.id)}" data-dica="Clique para gerenciar o cartão e pagar a fatura" style="background:none;border:none;cursor:pointer;font:inherit;font-weight:700;font-size:13px;padding:0;color:inherit">💳 ${esc(c.nome)}${venc}</button>${linhas}</div>`;
       }).join("")
     : `<p class="muted">Nenhum cartão cadastrado ainda.</p>`;
 
@@ -3393,27 +3546,10 @@ function renderInicio() {
   $("inicio-posso-gastar").innerHTML =
     `<div style="font-size:34px;font-weight:800;color:${projetado >= 0 ? "#6d28d9" : "#b3261e"}">${brl(projetado)}</div>
      <p class="muted" style="margin:4px 0 0">Saldo atual ${brl(saldoContas)} + receitas previstas de ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos ${brl(vencimentosPrevistos)}</p>`;
-  document.querySelectorAll(".fatura-link").forEach(btn => btn.addEventListener("click", () => {
-    // limpa todos os outros filtros: a lista tem que fechar com o valor clicado
-    $("f-busca").value = "";
-    $("f-categoria").value = "";
-    $("f-conta").value = "";
-    $("f-tag").value = "";
-    $("f-lancado-em").value = "";
-    $("f-cartao").value = btn.dataset.cartao;
-    const selFatura = $("f-fatura");
-    if (![...selFatura.options].some(o => o.value === btn.dataset.fatura)) {
-      const op = document.createElement("option");
-      op.value = btn.dataset.fatura; op.textContent = btn.dataset.fatura;
-      selFatura.appendChild(op);
-    }
-    selFatura.value = btn.dataset.fatura;
-    $("f-mes-ano").value = "";
-    $("f-tipo").value = "despesa";
-    $("f-pago").value = "na_fatura";
-    abrirPagina("consulta");
-    consultar();
-  }));
+  document.querySelectorAll("[data-gerenciar-cartao]").forEach(btn =>
+    btn.addEventListener("click", () => abrirGerenciarCartoes(btn.dataset.gerenciarCartao)));
+  document.querySelectorAll(".fatura-link[data-cartao]").forEach(btn =>
+    btn.addEventListener("click", () => abrirGerenciarCartoes(btn.dataset.cartao, btn.dataset.fatura)));
   renderCalendarioVencimentos();
 
 }
@@ -3753,6 +3889,9 @@ async function carregarResumo() {
     if (!data || data.length < 1000) break;
   }
   resumoCache = todos;
+  const pf = await db.from("pagamentos_fatura").select("*").order("data", {ascending:false});
+  pagamentosFaturaOk = !pf.error;
+  pagamentosFaturaCache = pf.error ? [] : (pf.data || []);
   renderInicio(); renderDashboard();
 }
 
