@@ -1275,7 +1275,7 @@
           <div class="kpis" id="inicio-kpis"></div>
         </div>
         <div class="card bloco-inicio" data-bloco="contas">
-          <h2><span class="alca" title="Arraste para mover">⠿</span> 🏦 Saldo por Conta <span class="bloco-total" id="inicio-contas-total"></span></h2>
+          <h2><span class="alca" title="Arraste para mover">⠿</span> 🏦 Saldo por Conta <span class="bloco-total" id="inicio-contas-total"></span> <button type="button" id="btn-transferir" class="secundario" style="margin:0;padding:4px 10px;font-size:12px">⇄ Transferir</button></h2>
           <div id="inicio-contas"></div>
         </div>
         <div class="card bloco-inicio" data-bloco="cartoes">
@@ -2904,7 +2904,12 @@ $("btn-excluir-massa").addEventListener("click", async () => {
   if (!ids.length) return;
   if (!(await confirmar(`🚨 ATENÇÃO! Você está prestes a excluir ${ids.length} lançamento(s) selecionado(s).\n\nEssa ação é definitiva: os lançamentos somem do sistema, dos saldos e dos gráficos, e NÃO dá para desfazer nem recuperar.`, "Sim, quero excluir", true))) return;
   if (!(await confirmar(`🚨 Última chance! Confirma a exclusão definitiva de ${ids.length} lançamento(s)?\n\nDepois de confirmar, não existe desfazer.`, "Excluir agora", true))) return;
-  const { error } = await db.from("lancamentos").delete().in("id", ids);
+  const chavesTransf = [...new Set(consultaCache.filter(l => ids.includes(l.id)
+    && String(l.identificador_externo || "").startsWith("transferencia:")).map(l => l.identificador_externo))];
+  let error = null;
+  ({ error } = await db.from("lancamentos").delete().in("id", ids));
+  if (!error && chavesTransf.length)
+    ({ error } = await db.from("lancamentos").delete().in("identificador_externo", chavesTransf));
   $("barra-selecao-msg").textContent = error ? "Erro: " + error.message : `${ids.length} excluído(s) ✓`;
   if (!error) { consultar(); carregarLancamentos(); }
 });
@@ -3255,7 +3260,11 @@ async function consultar() {
     form.querySelector(".btn-excluir-modal").addEventListener("click", async () => {
       if (!(await confirmar("🚨 ATENÇÃO! Você está prestes a excluir este lançamento.\n\nEssa ação é definitiva: ele some do sistema, dos saldos e dos gráficos, e NÃO dá para desfazer nem recuperar.", "Sim, quero excluir", true))) return;
       if (!(await confirmar("🚨 Última chance! Confirma a exclusão definitiva deste lançamento?\n\nDepois de confirmar, não existe desfazer.", "Excluir agora", true))) return;
-      const { error } = await db.from("lancamentos").delete().eq("id", id);
+      const lancEx = consultaCache.find(x => x.id === id);
+      let qEx = db.from("lancamentos").delete();
+      qEx = lancEx && String(lancEx.identificador_externo || "").startsWith("transferencia:")
+        ? qEx.eq("identificador_externo", lancEx.identificador_externo) : qEx.eq("id", id);
+      const { error } = await qEx;
       if (error) form.querySelector(".msg").textContent = "Erro: " + error.message;
       else { fecharTodosModais(); consultar(); carregarLancamentos(); }
     });
@@ -3329,6 +3338,56 @@ function agrupar(lista, chave) {
   return [...mapa.entries()].sort((a,b) => b[1] - a[1]);
 }
 
+
+
+// ===== Transferência entre contas =====
+function saldoConta(c) {
+  return Number(c.saldo_inicial || 0)
+    + soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "receita")
+    - soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "despesa");
+}
+function abrirTransferencia() {
+  if (contasCache.length < 2) { avisar("Cadastre pelo menos duas contas para transferir, em Configurações."); return; }
+  const no = document.createElement("div");
+  const hoje = new Date();
+  const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,"0")}-${String(hoje.getDate()).padStart(2,"0")}`;
+  const opcoes = sel => contasCache.map(c =>
+    `<option value="${esc(c.id)}" ${c.id === sel ? "selected" : ""}>${esc(c.nome)} · saldo ${brl(saldoConta(c))}</option>`).join("");
+  no.innerHTML = `
+    <form id="form-transferencia">
+      <div><label>Da conta *</label><select name="origem" required>${opcoes(contasCache[0].id)}</select></div>
+      <div><label>Para a conta *</label><select name="destino" required>${opcoes(contasCache[1].id)}</select></div>
+      <div><label>Valor (R$) *</label><input name="valor" type="number" step="0.01" min="0.01" required></div>
+      <div><label>Data *</label><input name="data" type="date" required value="${hojeIso}"></div>
+      <div><label>Descrição (opcional)</label><input name="descricao" placeholder="Ex.: Transferência para carteira"></div>
+      <p class="muted">Sai de uma conta e entra na outra, como movimentação interna: não vira despesa nem receita, e não mexe nos gráficos.</p>
+      <button type="submit" style="width:100%">Transferir</button>
+      <p class="erro" id="transferencia-msg"></p>
+    </form>`;
+  abrirModal("Transferência entre contas", no);
+  no.querySelector("#form-transferencia").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const f = ev.target, msg = no.querySelector("#transferencia-msg");
+    const origem = f.elements.origem.value, destino = f.elements.destino.value;
+    const valor = Number(f.elements.valor.value);
+    if (origem === destino) { msg.textContent = "Escolha contas diferentes."; return; }
+    if (!(valor > 0)) { msg.textContent = "Informe um valor maior que zero."; return; }
+    const descricao = f.elements.descricao.value.trim()
+      || `Transferência ${nomeDe(contasCache, origem)} → ${nomeDe(contasCache, destino)}`;
+    const chave = "transferencia:" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random());
+    const base = { dono_id: perfil.id, criado_por: perfil.id, descricao, valor,
+      data: f.elements.data.value, pago: true, interna: true, recorrente: false, tags: [],
+      identificador_externo: chave };
+    f.querySelector("button[type=submit]").disabled = true;
+    const { error } = await db.from("lancamentos").insert([
+      { ...base, tipo: "despesa", conta_id: origem },
+      { ...base, tipo: "receita", conta_id: destino },
+    ]);
+    if (error) { msg.textContent = "Não deu para transferir: " + error.message; f.querySelector("button[type=submit]").disabled = false; return; }
+    fecharModal(); carregarLancamentos(); consultar();
+  });
+}
+$("btn-transferir").addEventListener("click", abrirTransferencia);
 
 // ===== Gerenciar cartões: fatura do mês, limite usado e pagamento =====
 function refFaturaAberta(cartao) {
