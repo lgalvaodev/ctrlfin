@@ -3389,7 +3389,7 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
           return `<option value="${esc(r)}" ${r === refAtual ? "selected" : ""}>${esc(rotuloFatura(r))} · ${st}</option>`;
         }).join("")}</select></div>
       </div>
-      <p class="muted" style="margin:10px 0 4px">${cartao.dia_fechamento ? `Fecha dia ${cartao.dia_fechamento} · ` : ""}${venc ? `Vence ${venc} · ` : ""}${limite ? `<strong style="color:#b3261e">Limite usado: ${brl(usado)}</strong> de <strong style="color:#1d4ed8">limite total ${brl(limite)}</strong> (${pct}%) · <strong style="color:#2e7d4f">Disponível: ${brl(Math.max(0, limite - usado))}</strong>` : `Em aberto: <strong>${brl(usado)}</strong>`}</p>
+      <p class="muted" style="margin:10px 0 4px">${cartao.dia_fechamento ? `Fecha dia ${cartao.dia_fechamento} · ` : ""}${venc ? `Vence ${venc} · ` : ""}${limite ? `<strong style="color:#b3261e">Limite usado: ${brl(usado)} (${pct}%)</strong> de <strong style="color:#1d4ed8">limite total ${brl(limite)}</strong> · <strong style="color:#2e7d4f">Disponível: ${brl(Math.max(0, limite - usado))}</strong>` : `Em aberto: <strong>${brl(usado)}</strong>`}</p>
       ${limite ? `<div style="height:10px;border-radius:6px;background:var(--roxo-100);overflow:hidden;margin-bottom:12px"><div style="height:100%;width:${pct}%;background:${pct >= 90 ? "#b3261e" : pct >= 70 ? "#d97706" : "#7c3aed"}"></div></div>` : ""}
       ${!pagamentosFaturaOk ? `<p class="erro">Para pagar fatura, rode o SQL de pagamentos_fatura no Supabase primeiro.</p>` : ""}
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--roxo-50);border-radius:12px;padding:12px 14px;margin-bottom:12px">
