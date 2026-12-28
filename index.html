@@ -1354,6 +1354,18 @@
           </div>
           <div id="dash-item" style="margin-top:10px"></div>
         </div>
+        <div class="card" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+          <div><label>Mês dos gráficos abaixo</label>
+            <select id="item-mes-num">
+              <option value="0">Ano inteiro</option>
+              <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+              <option value="3">Março</option><option value="4">Abril</option>
+              <option value="5">Maio</option><option value="6">Junho</option>
+              <option value="7">Julho</option><option value="8">Agosto</option>
+              <option value="9">Setembro</option><option value="10">Outubro</option>
+              <option value="11">Novembro</option><option value="12">Dezembro</option>
+            </select></div>
+        </div>
         <div class="lado-a-lado">
         <div class="card">
           <h2>🗂️ Despesas por Categoria</h2>
@@ -3987,6 +3999,7 @@ function renderDashboard() {
     } else if (el && document.activeElement !== el) el.value = $("d-ano").value;
   });
   const ano = Number($("d-ano").value), mes = Number($("d-mes-num").value);
+  if (document.activeElement !== $("item-mes-num")) $("item-mes-num").value = String(mes);
   const doMes = mes === 0
     ? resumoCache.filter(l => (l.data || "").slice(0,4) === String(ano))
     : resumoCache.filter(l => noMes(l, ano, mes));
@@ -4042,6 +4055,7 @@ function renderDashboard() {
         (l.tags && l.tags.length ? l.tags : ["Sem tag"]).includes(barra.dataset.nome)))));
 }
 $("d-mes-num").addEventListener("change", renderDashboard);
+$("item-mes-num").addEventListener("change", () => { $("d-mes-num").value = $("item-mes-num").value; renderDashboard(); });
 $("item-tipo").addEventListener("change", () => { $("item-categoria").value = ""; renderDashboard(); });
 $("item-agrupar").addEventListener("change", () => { $("item-categoria").value = ""; $("item-busca").value = ""; renderDashboard(); });
 $("item-busca").addEventListener("input", () => renderDashboard());
