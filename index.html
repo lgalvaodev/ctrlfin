@@ -3890,6 +3890,7 @@ function renderItem(ano) {
       const d = dados[Number(barra.dataset.mes) - 1];
       detalharLista(`${tipo === "receita" ? "Receitas" : "Despesas"} · ${nomeCat} · ${MESES[d.mes - 1]}/${ano}`, d.lista, tipo);
     }));
+  return combina;
 }
 
 let matrizOrdem = { campo: "total", crescente: false };
@@ -3993,7 +3994,9 @@ function renderMatriz(ano) {
 function renderDashboard() {
   if (!$("d-ano").options.length) {
     const anoAtual = new Date().getFullYear();
-    $("d-ano").innerHTML = [anoAtual + 1, anoAtual, anoAtual - 1, anoAtual - 2]
+    const anosDados = [...new Set(resumoCache.map(l => Number((l.data || "").slice(0,4))).filter(Boolean))];
+    const anos = [...new Set([anoAtual + 1, anoAtual, ...anosDados])].sort((a,b) => b - a);
+    $("d-ano").innerHTML = anos
       .map(a => `<option ${a === anoAtual ? "selected" : ""}>${a}</option>`).join("");
     $("d-ano").value = String(anoAtual);
     $("d-mes-num").value = String(new Date().getMonth() + 1);
@@ -4039,25 +4042,29 @@ function renderDashboard() {
       <div class="mes saldo-rotulo">${m.rotulo.toUpperCase()}</div>
       <div class="valor saldo-completo" style="font-size:8.5px;font-weight:400;white-space:nowrap">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div></div>`;
   }).join("");
-  renderItem(ano);
+  const combinaItem = renderItem(ano) || (() => true);
   renderMatriz(ano);
-  const despesasPeriodo = doMes.filter(l => !l.interna && l.tipo === "despesa");
+  const tipoItem = $("item-tipo").value;
+  const despesasPeriodo = doMes.filter(l => !l.interna && l.tipo === tipoItem && combinaItem(l));
+  const rotuloTipo = tipoItem === "receita" ? "Receitas" : "Despesas";
+  document.querySelectorAll("#subaba-por-item .lado-a-lado h2")[0].textContent = "🗂️ " + rotuloTipo + " por Categoria";
+  document.querySelectorAll("#subaba-por-item .lado-a-lado h2")[1].textContent = "🏷️ " + rotuloTipo + " por Tag";
   const nomeCategoria = l => l.categoria_id ? (nomeDe(categoriasCache, l.categoria_id) || "Sem categoria") : "Sem categoria";
   $("dash-categorias").innerHTML = graficoHorizontal(
     agrupar(despesasPeriodo, nomeCategoria), "#f0567a");
   document.querySelectorAll("#dash-categorias .hbar").forEach(barra =>
     barra.addEventListener("click", () => detalharLista(
-      `Despesas · ${barra.dataset.nome}`,
+      `${rotuloTipo} · ${barra.dataset.nome}`,
       despesasPeriodo.filter(l => nomeCategoria(l) === barra.dataset.nome))));
   const porTag = new Map();
-  doMes.filter(l => !l.interna && l.tipo === "despesa").forEach(l =>
+  despesasPeriodo.forEach(l =>
     (l.tags && l.tags.length ? l.tags : ["Sem tag"]).forEach(t =>
       porTag.set(t, (porTag.get(t) || 0) + Number(l.valor || 0))));
   $("dash-tags").innerHTML = graficoHorizontal(
     [...porTag.entries()].sort((a,b) => b[1] - a[1]), "#f5a623");
   document.querySelectorAll("#dash-tags .hbar").forEach(barra =>
     barra.addEventListener("click", () => detalharLista(
-      `Despesas · tag ${barra.dataset.nome}`,
+      `${rotuloTipo} · tag ${barra.dataset.nome}`,
       despesasPeriodo.filter(l =>
         (l.tags && l.tags.length ? l.tags : ["Sem tag"]).includes(barra.dataset.nome)))));
 }
