@@ -3026,8 +3026,11 @@ $("btn-excluir-massa").addEventListener("click", async () => {
     && String(l.identificador_externo || "").startsWith("transferencia:")).map(l => l.identificador_externo))];
   let error = null;
   ({ error } = await db.from("lancamentos").delete().in("id", ids));
-  if (!error && chavesTransf.length)
-    ({ error } = await db.from("lancamentos").delete().in("identificador_externo", chavesTransf));
+  if (!error) for (const ch of chavesTransf) {
+    ({ error } = await db.from("lancamentos").delete()
+      .like("identificador_externo", ch.replace(/:(saida|entrada)$/, "") + "%"));
+    if (error) break;
+  }
   $("barra-selecao-msg").textContent = error ? "Erro: " + error.message : `${ids.length} excluído(s) ✓`;
   if (!error) { consultar(); carregarLancamentos(); }
 });
@@ -3383,7 +3386,7 @@ async function consultar() {
       const lancEx = consultaCache.find(x => x.id === id);
       let qEx = db.from("lancamentos").delete();
       qEx = lancEx && String(lancEx.identificador_externo || "").startsWith("transferencia:")
-        ? qEx.eq("identificador_externo", lancEx.identificador_externo) : qEx.eq("id", id);
+        ? qEx.like("identificador_externo", lancEx.identificador_externo.replace(/:(saida|entrada)$/, "") + "%") : qEx.eq("id", id);
       const { error } = await qEx;
       if (error) form.querySelector(".msg").textContent = "Erro: " + error.message;
       else { fecharTodosModais(); consultar(); carregarLancamentos(); }
@@ -3584,20 +3587,25 @@ function abrirTransferencia() {
     const f = ev.target, msg = no.querySelector("#transferencia-msg");
     const origem = f.elements.origem.value, destino = f.elements.destino.value;
     const valor = Number(f.elements.valor.value);
-    if (origem === destino) { msg.textContent = "Escolha contas diferentes."; return; }
-    if (!(valor > 0)) { msg.textContent = "Informe um valor maior que zero."; return; }
+    if (origem === destino) { await avisar("Escolha contas diferentes."); return; }
+    if (!(valor > 0)) { await avisar("Informe um valor maior que zero."); return; }
+    const hojeIso = new Date().toLocaleDateString("en-CA");
+    if (f.elements.data.value > hojeIso) { await avisar("Transferência com data futura ainda não é permitida."); return; }
+    const contaOrigem = contasCache.find(c => c.id === origem);
+    const saldoOrigem = contaOrigem ? saldoConta(contaOrigem) : 0;
+    if (valor > saldoOrigem) { await avisar(`Saldo insuficiente: a conta ${contaOrigem ? contaOrigem.nome : ""} tem ${brl(saldoOrigem)} e você tentou transferir ${brl(valor)}.`); return; }
     const descricao = f.elements.descricao.value.trim()
       || `Transferência ${nomeDe(contasCache, origem)} → ${nomeDe(contasCache, destino)}`;
     const chave = "transferencia:" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random());
     const base = { dono_id: perfil.id, criado_por: perfil.id, descricao, valor,
       data: f.elements.data.value, pago: true, interna: true, recorrente: false, tags: [],
-      identificador_externo: chave };
+      };
     f.querySelector("button[type=submit]").disabled = true;
     const { error } = await db.from("lancamentos").insert([
-      { ...base, tipo: "despesa", conta_id: origem },
-      { ...base, tipo: "receita", conta_id: destino },
+      { ...base, tipo: "despesa", conta_id: origem, identificador_externo: chave + ":saida" },
+      { ...base, tipo: "receita", conta_id: destino, identificador_externo: chave + ":entrada" },
     ]);
-    if (error) { msg.textContent = "Não deu para transferir: " + error.message; f.querySelector("button[type=submit]").disabled = false; return; }
+    if (error) { await avisar("Não deu para transferir. Tente de novo."); f.querySelector("button[type=submit]").disabled = false; return; }
     fecharModal(); carregarLancamentos(); consultar();
   });
 }
@@ -3740,7 +3748,12 @@ function abrirPagarFatura(cartao, ref, d, aoTerminar) {
     ev.preventDefault();
     const f = ev.target, msg = no.querySelector("#pagar-fatura-msg");
     const valor = Number(f.elements.valor.value);
-    if (!(valor > 0)) { msg.textContent = "Informe um valor maior que zero."; return; }
+    if (!(valor > 0)) { await avisar("Informe um valor maior que zero."); return; }
+    const hojeIso = new Date().toLocaleDateString("en-CA");
+    if (f.elements.data.value > hojeIso) { await avisar("Transferência com data futura ainda não é permitida."); return; }
+    const contaOrigem = contasCache.find(c => c.id === origem);
+    const saldoOrigem = contaOrigem ? saldoConta(contaOrigem) : 0;
+    if (valor > saldoOrigem) { await avisar(`Saldo insuficiente: a conta ${contaOrigem ? contaOrigem.nome : ""} tem ${brl(saldoOrigem)} e você tentou transferir ${brl(valor)}.`); return; }
     if (valor > d.restante + 0.005) { msg.textContent = `Valor maior que o restante da fatura (${brl(d.restante)}).`; return; }
     if (!f.elements.conta.value) { msg.textContent = "Cadastre uma conta primeiro."; return; }
     f.querySelector("button[type=submit]").disabled = true;
