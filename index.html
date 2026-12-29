@@ -53,6 +53,9 @@
   .fatura-link{position:relative}
   .fatura-link::after{content:attr(data-dica);position:absolute;right:0;bottom:calc(100% + 6px);background:#241536;color:#fff;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:30}
   .fatura-link:hover::after{opacity:1}
+  .dica-hover{position:relative}
+  .dica-hover::after{content:attr(data-dica);position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 6px);background:#241536;color:#fff;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:60}
+  .dica-hover:hover::after{opacity:1}
   .linha-fina .desc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .linha-fina .data{color:var(--muted);white-space:nowrap}
   .linha-fina .cat{color:var(--muted);white-space:nowrap}
@@ -1250,10 +1253,10 @@
     <button data-pagina="lancamentos">Movimentos</button>
     <button data-pagina="dashboard">Painel</button>
     <button data-pagina="casa">Perfil Casa</button>
-    <button data-pagina="gestao" id="menu-gestao" class="oculto" title="Gestão" aria-label="Gestão" style="font-size:20px;line-height:1">👥</button>
-    <button data-pagina="config" title="Configurações" aria-label="Configurações" style="font-size:19px;line-height:1">🛠️</button>
-    <button id="btn-olho" title="Mostrar/ocultar valores" aria-label="Mostrar ou ocultar valores"></button>
-    <button id="btn-tema" title="Modo escuro/claro" aria-label="Alternar modo escuro e claro">🌙</button>
+    <button data-pagina="gestao" id="menu-gestao" class="oculto dica-hover" data-dica="Gestão" aria-label="Gestão" style="font-size:20px;line-height:1">👥</button>
+    <button data-pagina="config" class="dica-hover" data-dica="Configurações" aria-label="Configurações" style="font-size:19px;line-height:1">🛠️</button>
+    <button id="btn-olho" class="dica-hover" data-dica="Mostrar/ocultar valores" aria-label="Mostrar ou ocultar valores"></button>
+    <button id="btn-tema" class="dica-hover" data-dica="Modo escuro/claro" aria-label="Alternar modo escuro e claro">🌙</button>
   </nav>
   <main>
     <div id="faixa-demo" class="faixa-demo oculto">
@@ -1617,6 +1620,18 @@ const alternarTema = () => {
   try { localStorage.setItem("ctrlfin-tema", escuro ? "escuro" : "claro"); } catch (e) {}
   atualizarBotaoTema();
 };
+document.querySelectorAll(".dica-hover").forEach(b => {
+  b.addEventListener("mouseenter", () => {
+    const d = document.createElement("div");
+    d.id = "dica-flutuante"; d.textContent = b.dataset.dica;
+    d.style.cssText = "position:fixed;z-index:999;background:#241536;color:#fff;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap;pointer-events:none";
+    document.body.appendChild(d);
+    const r = b.getBoundingClientRect();
+    d.style.left = Math.max(6, r.left + r.width / 2 - d.offsetWidth / 2) + "px";
+    d.style.top = (r.bottom + 6) + "px";
+  });
+  b.addEventListener("mouseleave", () => { const d = $("dica-flutuante"); if (d) d.remove(); });
+});
 $("btn-tema").addEventListener("click", alternarTema);
 $("lp-tema").addEventListener("click", alternarTema);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
