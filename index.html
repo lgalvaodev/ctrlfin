@@ -2891,7 +2891,7 @@ $("btn-cancelar-importacao").addEventListener("click", () => {
   $("imp-arquivo").value = "";
   mostrar("btn-importar", false);
   mostrar("btn-cancelar-importacao", false);
-  $("imp-msg").textContent = "Importação cancelada. Nada foi importado.";
+  $("imp-msg").textContent = ""; avisar("Importação cancelada. Nada foi importado devido ao cancelamento.");
 });
 
 
