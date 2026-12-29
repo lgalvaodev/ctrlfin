@@ -1496,15 +1496,20 @@
             <div id="lanc-tags-escolhidas"></div><div id="lanc-tags-lista" class="oculto"></div></div>
             <div id="lanc-tags"></div></div>
           <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
-          <div><label style="font-weight:400"><input type="checkbox" name="casa" id="lanc-casa" style="width:auto"> 🏠 Casa (desmarcado = Pessoal)</label></div>
+          <div><label>🏠 Casa ou Pessoal</label>
+            <input type="checkbox" name="casa" id="lanc-casa" class="oculto">
+            <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px">
+              <button type="button" id="casa-pessoal" style="flex:1;margin:0;border-radius:999px;background:#6d28d9;color:#fff">Pessoal</button>
+              <button type="button" id="casa-casa" style="flex:1;margin:0;border-radius:999px;background:transparent;color:#6d28d9">Casa</button>
+            </div></div>
           <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" id="lanc-recorrente" style="width:auto"> Recorrente (repete todo mês)</label></div>
-          <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
-          <div id="linha-repetir-ate" class="oculto">
+                    <div id="linha-repetir-ate" class="oculto">
             <div><label>Repetir até</label>
             <select id="lanc-repetir-ate"></select></div>
             <div><label>&nbsp;</label>
             <div id="repetir-sugestao" style="background:#d1fae5;border:2px solid #047857;border-radius:12px;padding:10px 14px;color:#065f46;font-weight:600"></div></div>
           </div>
+          <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
         </form>
       </div>
       <div class="card">
@@ -2586,7 +2591,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message
     : lote.length > 1 ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
     : "Lançamento salvo ✓";
-  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
+  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); pintarCasaPessoal(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
 
 
@@ -3514,6 +3519,15 @@ function abrirTransferencia() {
     fecharModal(); carregarLancamentos(); consultar();
   });
 }
+function pintarCasaPessoal() {
+  const casa = $("lanc-casa").checked;
+  $("casa-pessoal").style.background = casa ? "transparent" : "#6d28d9";
+  $("casa-pessoal").style.color = casa ? "#6d28d9" : "#fff";
+  $("casa-casa").style.background = casa ? "#6d28d9" : "transparent";
+  $("casa-casa").style.color = casa ? "#fff" : "#6d28d9";
+}
+$("casa-pessoal").addEventListener("click", () => { $("lanc-casa").checked = false; pintarCasaPessoal(); });
+$("casa-casa").addEventListener("click", () => { $("lanc-casa").checked = true; pintarCasaPessoal(); });
 $("btn-transferir").addEventListener("click", abrirTransferencia);
 
 // ===== Gerenciar cartões: fatura do mês, limite usado e pagamento =====
