@@ -1975,7 +1975,7 @@ function ligarItensConfig(raiz) {
       const dados = {};
       [...form.elements].forEach(el => {
         if (!el.name) return;
-        dados[el.name] = el.type === "number"
+        dados[el.name] = el.type === "checkbox" ? el.checked : el.type === "number"
           ? (el.value === "" ? null : Number(el.value))
           : el.value.trim();
       });
@@ -1994,7 +1994,6 @@ function renderCategorias() {
         <strong>${esc(c.nome)}</strong>
         <form class="form-editar oculto">
           <div><label>Nome *</label><input name="nome" value="${esc(c.nome)}" required></div>
-          ${c.tipo === "receita" ? `<label style="font-weight:400"><input type="checkbox" name="faz_parte_porcentagem" ${c.faz_parte_porcentagem ? "checked" : ""} style="width:auto"> Faz parte da porcentagem do Perfil Casa</label>` : ""}
           <button type="submit">Salvar</button> <span class="muted msg"></span>
         </form></div>`).join("")
     : `<p class="muted">Nenhuma categoria de ${abaCategoria} cadastrada ainda.</p>`;
@@ -3485,7 +3484,7 @@ async function carregarPerfilCasa() {
 function fazParte(l) {
   if (l.faz_parte_porcentagem !== null && l.faz_parte_porcentagem !== undefined) return !!l.faz_parte_porcentagem;
   const cat = categoriasCache.find(c => c.id === l.categoria_id);
-  return !!(cat && cat.faz_parte_porcentagem);
+  return !(cat && /reembolso/i.test(cat.nome || ""));
 }
 async function renderPerfilCasa() {
   const alvo = $("casa-conteudo");
