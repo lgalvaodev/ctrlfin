@@ -168,7 +168,7 @@
   @media(max-width:820px){#dash-categorias,#dash-tags{min-height:0}}
   .filtros-consulta{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;gap:10px;align-items:end}
   .filtros-consulta label{margin-top:0}
-  #consulta-resumo{grid-column:span 3;border:1px solid var(--roxo-100);border-radius:10px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  #consulta-resumo{min-height:42px;grid-column:span 3;border:1px solid var(--roxo-100);border-radius:10px;padding:9px 12px;font-size:13px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .tabela-consulta{border-collapse:collapse;width:100%;min-width:920px;font-size:13px}
   .tabela-consulta th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:8px;border-bottom:1px solid var(--roxo-100);white-space:nowrap}
   .tabela-consulta td{padding:8px;border-bottom:1px solid var(--roxo-100);vertical-align:middle;white-space:nowrap}
@@ -1567,7 +1567,7 @@
             <option value="">Todas</option><option value="true">Só pagos</option><option value="false">Só pendentes</option><option value="na_fatura">Na fatura</option></select></div>
           <div><label>&nbsp;</label><button type="button" class="secundario" id="btn-limpar-filtros" style="width:100%">🧹 Limpar filtros</button></div>
         </div>
-        <p class="muted" id="dias-sem-lancar"></p>
+        <p class="muted" id="dias-sem-lancar" style="min-height:20px"></p>
         <div id="barra-selecao" class="barra-selecao oculto">
           <strong id="barra-selecao-qtd"></strong>
           <button type="button" class="secundario" id="btn-marcar-todos">Marcar todos</button>
@@ -3235,7 +3235,9 @@ async function consultar() {
       .eq("dono_id", perfil.id).order("criado_em", { ascending: false }).limit(1);
     const el = $("dias-sem-lancar");
     if (ultimo && ultimo.length && ultimo[0].criado_em) {
-      const dias = Math.floor((Date.now() - new Date(ultimo[0].criado_em)) / 86400000);
+      const hoje0 = new Date(); hoje0.setHours(0,0,0,0);
+      const ultimo0 = new Date(ultimo[0].criado_em); ultimo0.setHours(0,0,0,0);
+      const dias = Math.round((hoje0 - ultimo0) / 86400000);
       el.textContent = dias <= 0 ? "Você lançou hoje. 👏"
         : dias === 1 ? "Seu último lançamento foi ontem."
         : `Faz ${dias} dias que você não lança nada.`;
