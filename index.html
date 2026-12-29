@@ -3579,7 +3579,8 @@ async function renderPerfilCasa() {
     detalharLista(`Casa · ${tt === "receita" ? "Receitas" : "Despesas"} · ${mesesAbrevCasa[mm-1]}/${anoCasaSel}`,
       tt === "receita"
         ? (lancsAno || []).filter(l => l.tipo === "receita" && l.pago && fazParte(l) && noMes(l, anoCasaSel, mm))
-        : casaAno.filter(l => !l.interna && l.tipo === tt && noMes(l, anoCasaSel, mm)), tt);
+        : casaAno.filter(l => !l.interna && l.tipo === tt && noMes(l, anoCasaSel, mm)), tt,
+      tt === "receita" ? `Cota da casa (${pct}%): ${brl(soma((lancsAno || []).filter(l => l.tipo === "receita" && l.pago && fazParte(l) && noMes(l, anoCasaSel, mm)), () => true) * pct / 100)}` : "");
   });
   if ($("casa-aprovar")) $("casa-aprovar").addEventListener("click", () => decidir(true));
   if ($("casa-recusar")) $("casa-recusar").addEventListener("click", () => decidir(false));
@@ -3970,7 +3971,7 @@ function detalharMes(ano, mes, tipo) {
   const conteudo = document.createElement("div");
   conteudo.innerHTML = `
     <p style="text-align:center;margin:8px 0"><strong>${lista.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong> ·
-      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(total)}</strong></p>` +
+      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(total)}</strong>${nota ? ` · <strong>${nota}</strong>` : ""}</p>` +
     (lista.length ? tabelaListaPadrao(lista) : `<p class="muted">Nenhum lançamento nesse mês.</p>`);
   abrirModal(`${tipo === "receita" ? "Receitas" : "Despesas"} de ${MESES[mes - 1]}/${ano}`, conteudo, null, true);
 }
@@ -3986,12 +3987,12 @@ function graficoHorizontal(itens, cor, aoClicar) {
       <span class="hbar-valor">${brl(valor)}</span>
     </div>`).join("");
 }
-function detalharLista(titulo, lista, tipo) {
+function detalharLista(titulo, lista, tipo, nota) {
   const total = soma(lista, () => true);
   const conteudo = document.createElement("div");
   conteudo.innerHTML = `
     <p style="text-align:center;margin:8px 0"><strong>${lista.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong> ·
-      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(total)}</strong></p>` +
+      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(total)}</strong>${nota ? ` · <strong>${nota}</strong>` : ""}</p>` +
     (lista.length ? tabelaListaPadrao(lista.slice().sort((a,b) => (a.data || "").localeCompare(b.data || ""))) : `<p class="muted">Nenhum lançamento.</p>`);
   abrirModal(titulo, conteudo, null, true);
 }
@@ -4192,8 +4193,8 @@ function renderDashboard() {
              style="height:${Math.max(1, m.des / maiorAno * 100)}%;background:#e5484d;animation-delay:${(m.mes - 1) * 45 + 25}ms"></div>
       </div>`).join("") + `</div>
      <div class="grafico-rotulos">${anoDados.map(m => `<span>${m.rotulo}</span>`).join("")}</div>`;
-  document.querySelectorAll(".grafico-barra").forEach(barra =>
-    barra.addEventListener("click", () => detalharMes(ano, Number(barra.dataset.mes), barra.dataset.tipo)));
+  document.querySelectorAll("#dash-evolucao .grafico-barra").forEach(barra =>
+    barra.onclick = () => detalharMes(ano, Number(barra.dataset.mes), barra.dataset.tipo));
   $("dash-saldos").innerHTML = anoDados.map(m => {
     const saldo = m.rec - m.des;
     return `<div class="saldo-mes ${saldo < 0 ? "negativo" : ""}" style="flex:1;min-width:0;text-align:center;padding:4px 0">
