@@ -3766,13 +3766,14 @@ function renderInicio() {
   const proxRef = `${prox.getFullYear()}-${String(prox.getMonth() + 1).padStart(2,"0")}`;
   const nomeProx = MESES[prox.getMonth()];
   const tituloProj = $("inicio-projetado-titulo");
-  if (tituloProj) tituloProj.textContent = `Saldo projetado para ${nomeProx}`;
+  if (tituloProj) tituloProj.textContent = "Saldo Projetado";
   const receitasPrevistas = soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "receita" && (l.data || "").startsWith(proxRef));
   const vencimentosPrevistos = Math.max(0, soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "despesa" &&
     ((l.cartao_id && l.fatura === proxRef) || (l.conta_id && (l.data || "").startsWith(proxRef)))) - pagoParcialEmAberto(null, proxRef));
   const projetado = saldoContas + receitasPrevistas - vencimentosPrevistos;
   $("inicio-posso-gastar").innerHTML =
-    `<div style="font-size:34px;font-weight:800;text-align:right;color:${projetado >= 0 ? "#6d28d9" : "#b3261e"}">${brl(projetado)}</div>
+    `<div class="linha-fina"><span class="desc">Projeção para ${nomeProx[0].toUpperCase() + nomeProx.slice(1)}</span>
+       <span class="valor" style="color:${projetado >= 0 ? "#2e7d4f" : "#b3261e"};font-weight:800">${brl(projetado)}</span></div>
      <p class="muted" style="margin:4px 0 0">Saldo atual ${brl(saldoContas)} + receitas previstas de ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos ${brl(vencimentosPrevistos)}</p>`;
   document.querySelectorAll("[data-gerenciar-cartao]").forEach(btn =>
     btn.addEventListener("click", () => abrirGerenciarCartoes(btn.dataset.gerenciarCartao)));
