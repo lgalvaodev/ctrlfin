@@ -291,7 +291,7 @@
   .card{width:100%;box-sizing:border-box}
   .topo-marca{display:flex;align-items:center;gap:12px}
   .logo-topo{width:46px;height:46px;flex:0 0 auto}
-  html{scrollbar-gutter:stable}
+  html{scrollbar-gutter:stable;overflow-y:scroll}
   label{color:#64748b;font-weight:500}
   input,textarea,select{border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;
     padding:10px 14px;color:#1e293b;outline:none;transition:border-color .15s,background .15s,box-shadow .15s}
@@ -4596,7 +4596,8 @@ document.getElementById("app-ano").textContent = new Date().getFullYear();
 })();
 
 // Lista propria de selecao (fonte igual em qualquer sistema)
-document.addEventListener("mousedown", ev => {
+document.addEventListener("pointerdown", ev => {
+  if (ev.target.closest && ev.target.closest(".lista-propria")) return;
   const sel = ev.target.closest ? ev.target.closest("select") : null;
   document.querySelectorAll(".lista-propria").forEach(x => x.remove());
   if (!sel || sel.disabled || !sel.options.length) return;
@@ -4620,7 +4621,7 @@ document.addEventListener("mousedown", ev => {
   document.body.appendChild(lista);
   const fechar = e => { if (!lista.contains(e.target) && e.target !== sel) { lista.remove(); document.removeEventListener("mousedown", fechar, true); } };
   setTimeout(() => document.addEventListener("mousedown", fechar, true), 0);
-});
+}, true);
 </script>
 </body>
 </html>
