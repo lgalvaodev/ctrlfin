@@ -3574,11 +3574,11 @@ async function renderPerfilCasa() {
   };
   if ($("casa-ano")) $("casa-ano").addEventListener("change", e => { window.__anoCasa = e.target.value; renderPerfilCasa(); });
   if ($("casa-mes")) $("casa-mes").addEventListener("change", e => { window.__mesCasa = e.target.value; renderPerfilCasa(); });
-  document.querySelectorAll(".casa-barra").forEach(barra => barra.addEventListener("click", () => {
+  document.querySelectorAll(".casa-barra").forEach(barra => barra.onclick = () => {
     const mm = Number(barra.dataset.mes), tt = barra.dataset.tipo;
     detalharLista(`Casa · ${tt === "receita" ? "Receitas" : "Despesas"} · ${mesesAbrevCasa[mm-1]}/${anoCasaSel}`,
       casaAno.filter(l => !l.interna && l.tipo === tt && noMes(l, anoCasaSel, mm)), tt);
-  }));
+  });
   if ($("casa-aprovar")) $("casa-aprovar").addEventListener("click", () => decidir(true));
   if ($("casa-recusar")) $("casa-recusar").addEventListener("click", () => decidir(false));
   $("form-perfil-casa").addEventListener("submit", async ev => {
@@ -3795,11 +3795,6 @@ function abrirPagarFatura(cartao, ref, d, aoTerminar) {
     const f = ev.target, msg = no.querySelector("#pagar-fatura-msg");
     const valor = Number(f.elements.valor.value);
     if (!(valor > 0)) { await avisar("Informe um valor maior que zero."); return; }
-    const hojeIso = new Date().toLocaleDateString("en-CA");
-    if (f.elements.data.value > hojeIso) { await avisar("Transferência com data futura ainda não é permitida."); return; }
-    const contaOrigem = contasCache.find(c => c.id === origem);
-    const saldoOrigem = contaOrigem ? saldoConta(contaOrigem) : 0;
-    if (valor > saldoOrigem) { await avisar(`Saldo insuficiente: a conta ${contaOrigem ? contaOrigem.nome : ""} tem ${brl(saldoOrigem)} e você tentou transferir ${brl(valor)}.`); return; }
     if (valor > d.restante + 0.005) { msg.textContent = `Valor maior que o restante da fatura (${brl(d.restante)}).`; return; }
     if (!f.elements.conta.value) { msg.textContent = "Cadastre uma conta primeiro."; return; }
     f.querySelector("button[type=submit]").disabled = true;
