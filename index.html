@@ -2870,9 +2870,14 @@ $("btn-importar").addEventListener("click", async () => {
   const okImp = await confirmar(`Importar ${selecionados.length} lançamento(s), total de ${brl(totalImp)}?\n${casaImp} da Casa e ${selecionados.length - casaImp} Pessoal.\nDuplicados serão ignorados.`, "Importar");
   if (!okImp) return;
   $("btn-importar").disabled = true;
-  const { data, error } = await db.from("lancamentos")
-    .upsert(selecionados, { onConflict: "dono_id,identificador_externo", ignoreDuplicates: true })
-    .select("id");
+  const idsImp = selecionados.map(l => l.identificador_externo).filter(Boolean);
+  const { data: existentes } = await db.from("lancamentos")
+    .select("identificador_externo").eq("dono_id", perfil?.id).in("identificador_externo", idsImp);
+  const jaExistem = new Set((existentes || []).map(x => x.identificador_externo));
+  const paraInserir = selecionados.filter(l => !jaExistem.has(l.identificador_externo));
+  const { data, error } = paraInserir.length
+    ? await db.from("lancamentos").insert(paraInserir).select("id")
+    : { data: [], error: null };
   $("btn-importar").disabled = false;
   if (error) { avisar("Erro: " + error.message); return; }
   const novos = data ? data.length : 0;
