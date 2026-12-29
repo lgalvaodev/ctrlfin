@@ -1710,7 +1710,7 @@ $("btn-olho").addEventListener("click", () => {
   valoresOcultos = !valoresOcultos;
   try { localStorage.setItem("ctrlfin-valores-ocultos", valoresOcultos ? "1" : "0"); } catch (e) {}
   atualizarBotaoOlho();
-  if (perfil) { renderInicio(); renderDashboard(); consultar(); }
+  if (perfil) { renderInicio(); renderDashboard(); consultar(); renderPerfilCasa(); }
 });
 let perfil = null;
 let usuarioNaTela = null;
