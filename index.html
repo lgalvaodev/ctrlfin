@@ -3577,7 +3577,9 @@ async function renderPerfilCasa() {
   document.querySelectorAll(".casa-barra").forEach(barra => barra.onclick = () => {
     const mm = Number(barra.dataset.mes), tt = barra.dataset.tipo;
     detalharLista(`Casa · ${tt === "receita" ? "Receitas" : "Despesas"} · ${mesesAbrevCasa[mm-1]}/${anoCasaSel}`,
-      casaAno.filter(l => !l.interna && l.tipo === tt && noMes(l, anoCasaSel, mm)), tt);
+      tt === "receita"
+        ? (lancsAno || []).filter(l => l.tipo === "receita" && l.pago && fazParte(l) && noMes(l, anoCasaSel, mm))
+        : casaAno.filter(l => !l.interna && l.tipo === tt && noMes(l, anoCasaSel, mm)), tt);
   });
   if ($("casa-aprovar")) $("casa-aprovar").addEventListener("click", () => decidir(true));
   if ($("casa-recusar")) $("casa-recusar").addEventListener("click", () => decidir(false));
