@@ -3256,8 +3256,8 @@ async function consultar() {
   const saldoConsulta = rec - des;
   const tipoFiltro = $("f-tipo").value;
   let resumoHtml = `<strong>${data.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong>` + (consultaLimitada ? ` <span class="muted">(100 mais recentes — filtre por mês para ver tudo)</span>` : "");
-  if (tipoFiltro !== "despesa") resumoHtml += ` · <strong style="color:#2e7d4f">+ ${brl(rec)}</strong>`;
-  if (tipoFiltro !== "receita") resumoHtml += ` · <strong style="color:#b3261e">− ${brl(des)}</strong>`;
+  if (tipoFiltro !== "despesa") resumoHtml += ` · <strong style="color:#2e7d4f">${brl(rec)}</strong>`;
+  if (tipoFiltro !== "receita") resumoHtml += ` · <strong style="color:#b3261e">${brl(des)}</strong>`;
   if (!tipoFiltro) resumoHtml += ` · Saldo <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong>`;
   $("consulta-resumo").innerHTML = `<div class="item" style="text-align:center">${resumoHtml}</div>`;
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
@@ -3971,7 +3971,7 @@ function detalharMes(ano, mes, tipo) {
   const conteudo = document.createElement("div");
   conteudo.innerHTML = `
     <p style="text-align:center;margin:8px 0"><strong>${lista.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong> ·
-      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(total)}</strong>${nota ? ` · <strong>${nota}</strong>` : ""}</p>` +
+      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(total)}</strong></p>` +
     (lista.length ? tabelaListaPadrao(lista) : `<p class="muted">Nenhum lançamento nesse mês.</p>`);
   abrirModal(`${tipo === "receita" ? "Receitas" : "Despesas"} de ${MESES[mes - 1]}/${ano}`, conteudo, null, true);
 }
