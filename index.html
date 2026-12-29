@@ -1020,7 +1020,7 @@
     /* Caixinha Recorrente no meio da caixa Observações (2026-12-23): o
        seletor precisa vencer .lanc-grade>div>label{display:block}, que
        anulava o flex e deixava a caixinha no topo da linha de 35px. */
-    .lanc-grade>div.lanc-recorrente>label{display:flex;align-items:center;gap:8px;height:35px;margin:0;line-height:1.2}
+    .lanc-grade>div.lanc-recorrente>label{display:block;margin:0 0 4px;line-height:1.2}
     .lanc-grade>div.lanc-recorrente>label>input[type="checkbox"]{margin:0;padding:0;flex:0 0 auto}
     .lanc-salvar{grid-column:span 1;align-self:end;text-align:right}
     .lanc-salvar button{height:35px;min-height:35px;padding:0 28px;box-sizing:border-box}
@@ -1030,7 +1030,8 @@
        para .lanc-grade>div e alinhavam pelo rótulo, não pela caixa. */
     .lanc-grade .mes-botao{margin:0}
     .lanc-obs textarea{display:block}
-    .lanc-grade>div.lanc-recorrente,.lanc-grade>div.lanc-salvar{align-self:end}
+    .lanc-grade>div.lanc-recorrente{align-self:start}
+    .lanc-grade>div.lanc-salvar{align-self:end;text-align:left}
     /* Recorrente ligado (2026-12-23): Observações/Recorrente/Salvar ficam
        exatamente onde estavam; Repetir até + sugestão abrem em linha nova
        abaixo, fechando a grade, sem empurrar nem esticar o resto. */
