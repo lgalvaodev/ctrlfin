@@ -1066,6 +1066,10 @@
     #repetir-sugestao{display:flex;align-items:center;min-height:30px;box-sizing:border-box}
   }
     select option{font-size:12px}
+    .lista-propria{position:fixed;z-index:9999;background:var(--card,#fff);border:1px solid #c4b5fd;border-radius:12px;box-shadow:0 12px 32px rgba(60,30,120,.22);padding:6px;max-height:320px;overflow:auto}
+    .lista-propria button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-radius:8px;padding:7px 10px;margin:0;font-size:12px;height:auto;min-height:30px}
+    .lista-propria button:hover{background:#ede9fe}
+    .lista-propria button.escolhida{background:#ede9fe;color:#6d28d9;font-weight:700}
   </style>
 </head>
 <body>
@@ -4590,6 +4594,33 @@ document.getElementById("app-ano").textContent = new Date().getFullYear();
     setTimeout(function () { banner.classList.remove("oculto"); }, 1200);
   }
 })();
+
+// Lista propria de selecao (fonte igual em qualquer sistema)
+document.addEventListener("mousedown", ev => {
+  const sel = ev.target.closest ? ev.target.closest("select") : null;
+  document.querySelectorAll(".lista-propria").forEach(x => x.remove());
+  if (!sel || sel.disabled || !sel.options.length) return;
+  ev.preventDefault(); sel.focus();
+  const r = sel.getBoundingClientRect();
+  const lista = document.createElement("div"); lista.className = "lista-propria";
+  lista.style.left = r.left + "px"; lista.style.top = (r.bottom + 4) + "px";
+  lista.style.minWidth = Math.max(r.width, 180) + "px";
+  [...sel.options].forEach(op => {
+    if (op.hidden) return;
+    const b = document.createElement("button"); b.type = "button";
+    b.textContent = (op.value === sel.value ? "✓ " : "") + op.textContent;
+    if (op.value === sel.value) b.className = "escolhida";
+    b.addEventListener("click", () => {
+      sel.value = op.value;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      lista.remove();
+    });
+    lista.appendChild(b);
+  });
+  document.body.appendChild(lista);
+  const fechar = e => { if (!lista.contains(e.target) && e.target !== sel) { lista.remove(); document.removeEventListener("mousedown", fechar, true); } };
+  setTimeout(() => document.addEventListener("mousedown", fechar, true), 0);
+});
 </script>
 </body>
 </html>
