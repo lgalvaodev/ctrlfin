@@ -1045,6 +1045,12 @@
     #linha-repetir-ate>div{min-width:0}
     #linha-repetir-ate label{display:block;margin:0 0 4px;line-height:1.2}
     #repetir-sugestao{display:flex;align-items:center;min-height:30px;box-sizing:border-box}
+    #linha-parcelado{grid-column:span 4;display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:4px 12px;align-items:end}
+    #linha-parcelado.oculto{display:none}
+    #linha-parcelado>div{min-width:0}
+    #linha-parcelado label{display:block;margin:0 0 4px;line-height:1.2}
+    #parcelado-resumo{display:flex;align-items:center;min-height:30px;box-sizing:border-box}
   }
   @media(max-width:899px){
     /* Mobile medido (390px): colunas 150/155 estourando 4px, Situação sozinha
@@ -1064,6 +1070,10 @@
     #linha-repetir-ate.oculto{display:none}
     #linha-repetir-ate label{display:block;margin:0 0 4px;line-height:1.2}
     #repetir-sugestao{display:flex;align-items:center;min-height:30px;box-sizing:border-box}
+    #linha-parcelado{grid-column:span 2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+    #linha-parcelado.oculto{display:none}
+    #linha-parcelado label{display:block;margin:0 0 4px;line-height:1.2}
+    #parcelado-resumo{grid-column:span 2;display:flex;align-items:center;min-height:30px;box-sizing:border-box}
   }
     select option{font-size:12px}
   </style>
@@ -1519,6 +1529,23 @@
             <select id="lanc-repetir-ate"></select></div>
             <div><label>&nbsp;</label>
             <div id="repetir-sugestao" style="background:#d1fae5;border:2px solid #047857;border-radius:12px;padding:10px 14px;color:#065f46;font-weight:600"></div></div>
+          </div>
+          <div class="lanc-parcelado"><label>🧾 Parcelado</label>
+            <input type="checkbox" id="lanc-parcelado" class="oculto">
+            <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:30px;box-sizing:border-box;align-items:stretch">
+              <button type="button" id="parc-nao" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:#6d28d9;color:#fff">Não</button>
+              <button type="button" id="parc-sim" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:transparent;color:#6d28d9">Sim</button>
+            </div></div>
+          <div id="linha-parcelado" class="oculto">
+            <div><label>Número de parcelas</label>
+            <input id="lanc-parcelas" type="number" min="2" max="60" step="1" value="2"></div>
+            <div><label>Valor digitado é</label>
+            <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;height:30px;box-sizing:border-box;align-items:stretch">
+              <button type="button" id="parc-valor-total" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:#6d28d9;color:#fff">Total</button>
+              <button type="button" id="parc-valor-parcela" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:transparent;color:#6d28d9">Parcela</button>
+            </div></div>
+            <div><label>&nbsp;</label>
+            <div id="parcelado-resumo" style="background:#d1fae5;border:2px solid #047857;border-radius:12px;padding:10px 14px;color:#065f46;font-weight:600"></div></div>
           </div>
           <div class="lanc-salvar"><button type="submit" style="width:100%;margin-top:0">Salvar lançamento</button> <span class="muted msg"></span></div>
         </form>
@@ -2358,8 +2385,8 @@ const formatarValor = v => {
     const tirar = trecho => { texto = texto.replace(trecho, " "); };
     const hoje = new Date(); const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     // parcelado: "3x de 100", "em 3 vezes de 100", "parcela 2/6"
-    const mParc = texto.match(/\b(\d{1,2})\s*(?:x|vezes|parcelas?)\b/);
-    if (mParc) { r.parcelas = parseInt(mParc[1]); tirar(mParc[0]); }
+    const mParc = texto.match(/\b(\d{1,2})\s*(?:x|vezes|parcelas?)\s+(de)\b/) || texto.match(/\b(\d{1,2})\s*(?:x|vezes|parcelas?)\b/);
+    if (mParc) { r.parcelas = parseInt(mParc[1]); r.valorEhParcela = !!mParc[2]; tirar(mParc[0]); }
     const mParc2 = texto.match(/\bparcela\s*(\d{1,2})\s*\/\s*(\d{1,2})\b/);
     if (mParc2) { r.parcelas = parseInt(mParc2[2]); tirar(mParc2[0]); }
     if (/\b(todo mes|mensal|recorrente|assinatura)\b/.test(texto)) { r.recorrente = true; texto = texto.replace(/\b(todo mes|mensal|recorrente)\b/g, " "); }
@@ -2479,15 +2506,21 @@ const formatarValor = v => {
     f.dataset.naFaturaAoEscolherCartao = aguardandoCartao ? "1" : "";
     $("linha-fatura").classList.toggle("oculto", !r.cartao_id);
     document.querySelectorAll("#lanc-tags input[type=checkbox]").forEach(cb => cb.checked = r.tags.includes(cb.value));
-    f.elements.recorrente.checked = !!r.recorrente;
-    if (r.parcelas > 1) f.elements.observacoes.value = "Parcelado em " + r.parcelas + "x";
+    f.elements.recorrente.checked = !!r.recorrente && !(r.parcelas > 1);
+    pintarRecorrente(); atualizarRepetirAte();
+    if (r.parcelas > 1) {
+      $("lanc-parcelado").checked = true;
+      $("lanc-parcelas").value = r.parcelas;
+      valorParceladoEhParcela = !!r.valorEhParcela;
+    } else $("lanc-parcelado").checked = false;
+    pintarParcelado(); atualizarParcelado();
     msg.innerHTML = "✅ Preenchi o formulário abaixo: <strong>" + esc(r.descricao || frase) + "</strong> · " +
       brl(r.valor) + " · " + (r.tipo === "receita" ? "Receita" : "Despesa") + " · " +
       rotuloSituacao(f.elements.situacao.value) +
       (aguardandoCartao ? " · selecione o cartão para ficar Na fatura" : "") +
       (r.cartao_id ? " · Cartão " + esc(nomeDe(cartoesCache, r.cartao_id)) : "") +
       (r.conta_id ? " · Conta " + esc(nomeDe(contasCache, r.conta_id)) : "") +
-      (r.parcelas > 1 ? " · " + r.parcelas + "x de " + brl(r.valor / r.parcelas) : "") +
+      (r.parcelas > 1 ? " · " + r.parcelas + "x de " + brl(r.valorEhParcela ? r.valor : r.valor / r.parcelas) : "") +
       (r.recorrente ? " · Recorrente" : "") +
       ". Confira e clique em <strong>Salvar lançamento</strong>.";
     f.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2563,6 +2596,75 @@ $("rec-sim").addEventListener("click", () => { $("lanc-recorrente").checked = tr
 $("lanc-recorrente").addEventListener("change", atualizarRepetirAte);
 $("lanc-repetir-ate").addEventListener("change", atualizarRepetirAte);
 
+// ===== Compra parcelada =====
+let valorParceladoEhParcela = false;
+const somaMesesRef = (ref, n) => {
+  const [a, m] = ref.split("-").map(Number);
+  const d = new Date(a, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+const rotuloRef = ref => {
+  const meses = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  return `${meses[Number(ref.slice(5, 7)) - 1]}/${ref.slice(0, 4)}`;
+};
+// Parcelas em centavos: soma fecha com o total, diferença na última.
+function valoresParcelas(total, n) {
+  const totalCent = Math.round(total * 100);
+  const baseCent = Math.round(totalCent / n);
+  return Array.from({ length: n }, (_, i) =>
+    (i === n - 1 ? totalCent - baseCent * (n - 1) : baseCent) / 100);
+}
+function dadosParceladoForm() {
+  const f = $("form-lancamento");
+  const n = Math.min(60, Math.max(2, parseInt($("lanc-parcelas").value) || 2));
+  const valor = parseValorBR(f.elements.valor.value);
+  const total = valorParceladoEhParcela ? valor * n : valor;
+  return { n, valor, total };
+}
+function atualizarParcelado() {
+  const ligado = $("lanc-parcelado").checked;
+  $("linha-parcelado").classList.toggle("oculto", !ligado);
+  if (!ligado) return;
+  const f = $("form-lancamento");
+  const { n, valor, total } = dadosParceladoForm();
+  const resumo = $("parcelado-resumo");
+  if (!isFinite(valor) || valor <= 0) {
+    resumo.textContent = "Informe o valor para ver o resumo do parcelamento.";
+    return;
+  }
+  const parcelas = valoresParcelas(total, n);
+  const dataBase = f.elements.data.value || new Date().toISOString().slice(0, 10);
+  const refBase = f.elements.cartao_id.value && f.elements.fatura.value
+    ? f.elements.fatura.value : dataBase.slice(0, 7);
+  const primeira = rotuloRef(refBase), ultima = rotuloRef(somaMesesRef(refBase, n - 1));
+  const onde = f.elements.cartao_id.value ? "fatura" : "mês";
+  resumo.textContent = `🧾 ${n}x de ${brl(parcelas[0])}${parcelas[n-1] !== parcelas[0] ? ` (última ${brl(parcelas[n-1])})` : ""} · total ${brl(total)} · ${onde} ${primeira} a ${ultima}${f.elements.cartao_id.value ? ` · ocupa ${brl(total)} do limite` : ""}`;
+}
+function pintarParcelado() {
+  const sim = $("lanc-parcelado").checked;
+  $("parc-nao").style.background = sim ? "transparent" : "#6d28d9";
+  $("parc-nao").style.color = sim ? "#6d28d9" : "#fff";
+  $("parc-sim").style.background = sim ? "#6d28d9" : "transparent";
+  $("parc-sim").style.color = sim ? "#fff" : "#6d28d9";
+  $("parc-valor-total").style.background = valorParceladoEhParcela ? "transparent" : "#6d28d9";
+  $("parc-valor-total").style.color = valorParceladoEhParcela ? "#6d28d9" : "#fff";
+  $("parc-valor-parcela").style.background = valorParceladoEhParcela ? "#6d28d9" : "transparent";
+  $("parc-valor-parcela").style.color = valorParceladoEhParcela ? "#fff" : "#6d28d9";
+}
+$("parc-nao").addEventListener("click", () => { $("lanc-parcelado").checked = false; pintarParcelado(); atualizarParcelado(); });
+$("parc-sim").addEventListener("click", () => {
+  $("lanc-parcelado").checked = true;
+  $("lanc-recorrente").checked = false; pintarRecorrente(); atualizarRepetirAte();
+  pintarParcelado(); atualizarParcelado();
+});
+$("parc-valor-total").addEventListener("click", () => { valorParceladoEhParcela = false; pintarParcelado(); atualizarParcelado(); });
+$("parc-valor-parcela").addEventListener("click", () => { valorParceladoEhParcela = true; pintarParcelado(); atualizarParcelado(); });
+["lanc-parcelas", "lanc-valor"].forEach(id => $(id).addEventListener("input", atualizarParcelado));
+$("form-lancamento").elements.data.addEventListener("change", atualizarParcelado);
+$("lanc-cartao").addEventListener("change", atualizarParcelado);
+$("lanc-fatura").addEventListener("change", atualizarParcelado);
+$("rec-sim").addEventListener("click", () => { $("lanc-parcelado").checked = false; pintarParcelado(); atualizarParcelado(); });
+
 $("form-lancamento").addEventListener("submit", async ev => {
   ev.preventDefault();
   const dados = Object.fromEntries(new FormData(ev.target).entries());
@@ -2601,7 +2703,36 @@ $("form-lancamento").addEventListener("submit", async ev => {
   ["categoria_id","conta_id","cartao_id","observacoes"].forEach(k => { if (!dados[k]) dados[k] = null; });
   dados.tags = [...document.querySelectorAll(".lanc-tag")].filter(c => c.checked).map(c => c.value);
   dados.criado_por = perfil?.id; dados.dono_id = perfil?.id;
-  const lote = [dados];
+  delete dados.parcelado;
+  const parcelado = $("lanc-parcelado").checked;
+  if (parcelado && dados.tipo !== "despesa") {
+    await avisar("Parcelado é para despesa. Para receita ou estorno, desligue o Parcelado.");
+    return;
+  }
+  let lote = [dados];
+  if (parcelado) {
+    const { n, total } = dadosParceladoForm();
+    const valores = valoresParcelas(total, n);
+    const grupo = crypto.randomUUID ? crypto.randomUUID()
+      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+          const r = Math.random() * 16 | 0;
+          return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16); });
+    const [ano, mes, dia] = dados.data.split("-").map(Number);
+    const refBase = dados.cartao_id && dados.fatura ? dados.fatura : dados.data.slice(0, 7);
+    lote = valores.map((v, i) => {
+      const d = new Date(ano, mes - 1 + i, 1);
+      const ultimoDia = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      return { ...dados,
+        descricao: `${dados.descricao} (${i + 1}/${n})`,
+        valor: v,
+        data: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(Math.min(dia, ultimoDia)).padStart(2, "0")}`,
+        fatura: dados.cartao_id ? somaMesesRef(refBase, i) : null,
+        pago: dados.cartao_id ? false : (i === 0 ? dados.pago : false),
+        recorrente: false,
+        parcelamento_id: grupo, parcela_numero: i + 1, parcela_total: n,
+        parcelamento_total: Math.round(total * 100) / 100 };
+    });
+  }
   if (dados.recorrente && dados.data) {
     // repete nos meses seguintes até o mês/ano escolhido, como pendente
     const [ano, mes, dia] = dados.data.split("-").map(Number);
@@ -2617,10 +2748,12 @@ $("form-lancamento").addEventListener("submit", async ev => {
   }
   const { error } = await db.from("lancamentos").insert(lote);
   if (error) { await avisar("Erro: " + error.message); return; }
-  ev.target.querySelector(".msg").textContent = lote.length > 1
+  ev.target.querySelector(".msg").textContent = parcelado
+    ? `Compra parcelada salva ✓ ${lote.length} parcelas de ${brl(lote[0].valor)}`
+    : lote.length > 1
     ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
     : "Lançamento salvo ✓";
-  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); pintarCasaPessoal(); pintarRecorrente(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
+  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); pintarCasaPessoal(); pintarRecorrente(); $("lanc-parcelado").checked = false; valorParceladoEhParcela = false; pintarParcelado(); atualizarParcelado(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
 
 
@@ -2785,6 +2918,11 @@ $("btn-previa").addEventListener("click", async () => {
   importacaoPendente.forEach(l => {
     l._parcela = detectarParcelaImp(l.descricao);
     l._sugestao = sugerirClassificacaoImp(l, historicoImp);
+    // Conciliação: parcela já pré-lançada no sistema não entra de novo.
+    l._conciliada = !!(l.cartao_id && l._parcela && historicoImp.some(x =>
+      x.parcelamento_id && x.cartao_id === l.cartao_id && x.fatura === l.fatura &&
+      x.parcela_numero === l._parcela.atual && x.parcela_total === l._parcela.total &&
+      Math.round(Math.abs(Number(x.valor)) * 100) === Math.round(Math.abs(Number(l.valor)) * 100)));
   });
   $("imp-previa").innerHTML = importacaoPendente.length
     ? `<p><strong>${importacaoPendente.length} lançamento(s) encontrado(s).</strong>
@@ -2795,10 +2933,11 @@ $("btn-previa").addEventListener("click", async () => {
        <button type="button" class="secundario" id="imp-todos-pessoal">Todos Pessoal</button>` +
       importacaoPendente.map((l, i) => `<div class="item">
         <label style="margin:0;font-weight:400">
-        <input type="checkbox" class="imp-selecionado" data-indice="${i}" checked style="width:auto">
+        <input type="checkbox" class="imp-selecionado" data-indice="${i}" ${l._conciliada ? "" : "checked"} style="width:auto">
         <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.valor < 0 ? "+ " : ""}${brl(Math.abs(l.valor))}</strong>
         <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span> ${seloSituacao(l)}
         ${l._parcela ? `<span class="muted">· parcela ${l._parcela.atual} de ${l._parcela.total}</span>` : ""}
+        ${l._conciliada ? `<strong style="color:#047857">· já lançada no sistema — será conciliada, sem duplicar</strong>` : ""}
         ${l._sugestao && l._sugestao.categoria_id ? `<span class="muted">· categoria sugerida ${l._sugestao.conhecida ? "por loja conhecida" : "pelo seu histórico"} (${l._sugestao.confianca}%)</span>` : ""}
         ${l._sugestao && l._sugestao.foraPadrao ? `<strong style="color:#b3261e">⚠️ valor acima do padrão — confira</strong>` : ""}
         </label>
@@ -2861,24 +3000,27 @@ $("btn-importar").addEventListener("click", async () => {
         .filter(t => t.checked).map(t => t.value);
       return item;
     });
+  const conciliadasImp = importacaoPendente.filter(l => l._conciliada).length;
+  const selecionadosNovos = selecionados.filter(l => !l._conciliada);
+  selecionadosNovos.forEach(l => delete l._conciliada);
   if (!selecionados.length) { avisar("Nenhum lançamento selecionado para importar."); return; }
-  const totalImp = selecionados.reduce((t, l) => t + Math.abs(Number(l.valor || 0)), 0);
-  const casaImp = selecionados.filter(l => l.casa).length;
-  const okImp = await confirmar(`Importar ${selecionados.length} lançamento(s), total de ${brl(totalImp)}?\n${casaImp} da Casa e ${selecionados.length - casaImp} Pessoal.\nDuplicados serão ignorados.`, "Importar");
+  const totalImp = selecionadosNovos.reduce((t, l) => t + Math.abs(Number(l.valor || 0)), 0);
+  const casaImp = selecionadosNovos.filter(l => l.casa).length;
+  const okImp = await confirmar(`Importar ${selecionadosNovos.length} lançamento(s), total de ${brl(totalImp)}?\n${casaImp} da Casa e ${selecionadosNovos.length - casaImp} Pessoal.${conciliadasImp ? `\n${conciliadasImp} parcela(s) já lançada(s) serão conciliadas, sem duplicar.` : ""}\nDuplicados serão ignorados.`, "Importar");
   if (!okImp) return;
   $("btn-importar").disabled = true;
-  const idsImp = selecionados.map(l => l.identificador_externo).filter(Boolean);
+  const idsImp = selecionadosNovos.map(l => l.identificador_externo).filter(Boolean);
   const { data: existentes } = await db.from("lancamentos")
     .select("identificador_externo").eq("dono_id", perfil?.id).in("identificador_externo", idsImp);
   const jaExistem = new Set((existentes || []).map(x => x.identificador_externo));
-  const paraInserir = selecionados.filter(l => !jaExistem.has(l.identificador_externo));
+  const paraInserir = selecionadosNovos.filter(l => !jaExistem.has(l.identificador_externo));
   const { data, error } = paraInserir.length
     ? await db.from("lancamentos").insert(paraInserir).select("id")
     : { data: [], error: null };
   $("btn-importar").disabled = false;
   if (error) { avisar("Erro: " + error.message); return; }
   const novos = data ? data.length : 0;
-  avisar(`Importação concluída: ${novos} lançamento(s) importado(s), total de ${brl(totalImp)}.\n${selecionados.length - novos} duplicado(s) ignorado(s), ${importacaoPendente.length - selecionados.length} desconsiderado(s) por você ✓`);
+  avisar(`Importação concluída: ${novos} lançamento(s) importado(s), total de ${brl(totalImp)}.\n${selecionadosNovos.length - novos} duplicado(s) ignorado(s), ${conciliadasImp} parcela(s) conciliada(s), ${Math.max(0, importacaoPendente.length - selecionados.length - conciliadasImp)} desconsiderado(s) por você ✓`);
   importacaoPendente = []; $("imp-previa").innerHTML = ""; $("imp-arquivo").value = "";
   mostrar("btn-importar", false); mostrar("btn-cancelar-importacao", false); carregarLancamentos();
 });
@@ -3387,11 +3529,19 @@ async function consultar() {
       if (!error) { fecharTodosModais(); consultar(); carregarLancamentos(); }
     });
     form.querySelector(".btn-excluir-modal").addEventListener("click", async () => {
-      if (!(await confirmar("🚨 ATENÇÃO! Você está prestes a excluir este lançamento.\n\nEssa ação é definitiva: ele some do sistema, dos saldos e dos gráficos, e NÃO dá para desfazer nem recuperar.", "Sim, quero excluir", true))) return;
-      if (!(await confirmar("🚨 Última chance! Confirma a exclusão definitiva deste lançamento?\n\nDepois de confirmar, não existe desfazer.", "Excluir agora", true))) return;
       const lancEx = consultaCache.find(x => x.id === id);
+      let excluirSeguintes = false;
+      if (lancEx && lancEx.parcelamento_id) {
+        excluirSeguintes = await confirmar(
+          `Esta é a parcela ${lancEx.parcela_numero}/${lancEx.parcela_total} de uma compra parcelada.\n\nExcluir esta e as seguintes ainda não pagas? As já pagas são histórico e ficam.\n\nCancelar = excluir só esta parcela (o total da compra deixará de bater).`,
+          "Esta e as seguintes", true);
+      }
+      if (!(await confirmar("🚨 ATENÇÃO! Você está prestes a excluir " + (excluirSeguintes ? "esta parcela e as seguintes não pagas" : "este lançamento") + ".\n\nEssa ação é definitiva: some do sistema, dos saldos e dos gráficos, e NÃO dá para desfazer nem recuperar.", "Sim, quero excluir", true))) return;
+      if (!(await confirmar("🚨 Última chance! Confirma a exclusão definitiva?\n\nDepois de confirmar, não existe desfazer.", "Excluir agora", true))) return;
       let qEx = db.from("lancamentos").delete();
-      qEx = lancEx && String(lancEx.identificador_externo || "").startsWith("transferencia:")
+      qEx = excluirSeguintes && lancEx
+        ? qEx.eq("parcelamento_id", lancEx.parcelamento_id).gte("parcela_numero", lancEx.parcela_numero).eq("pago", false)
+        : lancEx && String(lancEx.identificador_externo || "").startsWith("transferencia:")
         ? qEx.like("identificador_externo", lancEx.identificador_externo.replace(/:(saida|entrada)$/, "") + "%") : qEx.eq("id", id);
       const { error } = await qEx;
       if (error) { await avisar("Erro: " + error.message); return; }
