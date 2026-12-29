@@ -2881,7 +2881,7 @@ $("btn-importar").addEventListener("click", async () => {
   $("btn-importar").disabled = false;
   if (error) { avisar("Erro: " + error.message); return; }
   const novos = data ? data.length : 0;
-  $("imp-msg").textContent = `Importação concluída: ${novos} novo(s), ${selecionados.length - novos} duplicado(s) ignorado(s), ${importacaoPendente.length - selecionados.length} desconsiderado(s) por você ✓`;
+  avisar(`Importação concluída: ${novos} lançamento(s) importado(s), total de ${brl(totalImp)}.\n${selecionados.length - novos} duplicado(s) ignorado(s), ${importacaoPendente.length - selecionados.length} desconsiderado(s) por você ✓`);
   importacaoPendente = []; $("imp-previa").innerHTML = ""; $("imp-arquivo").value = "";
   mostrar("btn-importar", false); mostrar("btn-cancelar-importacao", false); carregarLancamentos();
 });
