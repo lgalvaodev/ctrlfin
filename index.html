@@ -3827,14 +3827,14 @@ function tabelaListaPadrao(lista) {
   return `<table class="dia-tabela"><thead><tr><th>Data</th><th>Descrição</th><th class="dia-categoria">Categoria</th><th class="dia-tags">Tags</th><th class="dia-situacao">Pago</th><th class="dia-valor">Valor</th></tr></thead><tbody>` +
     lista.map(l => {
       const negativo = Number(l.valor) < 0;
-      const sinal = (l.tipo === "receita") !== negativo ? "+" : "−";
+      const sinal = (l.tipo === "despesa" && negativo) ? "+ " : "";
       return `<tr>
         <td class="dia-data">${esc((l.data || "").split("-").reverse().join("/"))}</td>
         <td>${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</td>
         <td class="muted dia-categoria">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</td>
         <td class="muted dia-tags">${(l.tags && l.tags.length) ? l.tags.map(esc).join(", ") : ""}</td>
         <td class="dia-situacao">${seloSituacao(l)}</td>
-        <td class="dia-valor" style="color:${sinal === "+" ? "#16a34a" : "#b3261e"};font-weight:700">${sinal} ${brl(Math.abs(Number(l.valor)))}</td>
+        <td class="dia-valor" style="color:${(l.tipo === "receita" || sinal) ? "#16a34a" : "#b3261e"};font-weight:700">${sinal}${brl(Math.abs(Number(l.valor)))}</td>
       </tr>`;
     }).join("") + `</tbody></table>`;
 }
@@ -3846,7 +3846,7 @@ function detalharMes(ano, mes, tipo) {
   const conteudo = document.createElement("div");
   conteudo.innerHTML = `
     <p style="text-align:center;margin:8px 0"><strong>${lista.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong> ·
-      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${tipo === "receita" ? "+" : "−"} ${brl(total)}</strong></p>` +
+      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(total)}</strong></p>` +
     (lista.length ? tabelaListaPadrao(lista) : `<p class="muted">Nenhum lançamento nesse mês.</p>`);
   abrirModal(`${tipo === "receita" ? "Receitas" : "Despesas"} de ${MESES[mes - 1]}/${ano}`, conteudo, null, true);
 }
@@ -3867,7 +3867,7 @@ function detalharLista(titulo, lista, tipo) {
   const conteudo = document.createElement("div");
   conteudo.innerHTML = `
     <p style="text-align:center;margin:8px 0"><strong>${lista.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong> ·
-      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${tipo === "receita" ? "+" : "−"} ${brl(total)}</strong></p>` +
+      <strong style="color:${tipo === "receita" ? "#1d7a4c" : "#b3261e"}">${brl(total)}</strong></p>` +
     (lista.length ? tabelaListaPadrao(lista.slice().sort((a,b) => (a.data || "").localeCompare(b.data || ""))) : `<p class="muted">Nenhum lançamento.</p>`);
   abrirModal(titulo, conteudo, null, true);
 }
