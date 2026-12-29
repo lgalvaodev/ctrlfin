@@ -1561,6 +1561,8 @@
           <div><label>Lançado/editado em</label><input id="f-lancado-em" type="date"></div>
           <div><label>Situação</label><select id="f-pago">
             <option value="">Todas</option><option value="true">Só pagos</option><option value="false">Só pendentes</option><option value="na_fatura">Na fatura</option></select></div>
+          <div><label>Pessoal / Casa</label><select id="f-casa">
+            <option value="">Todos</option><option value="pessoal">Pessoal</option><option value="casa">Casa</option></select></div>
           <div><label>&nbsp;</label><button type="button" class="secundario" id="btn-limpar-filtros" style="width:100%">🧹 Limpar filtros</button></div>
         </div>
         <p class="muted" id="dias-sem-lancar" style="min-height:20px"></p>
@@ -3209,6 +3211,7 @@ async function consultar() {
     else if ($("f-pago").value === "na_fatura") q = q.eq("pago", false).not("cartao_id", "is", null);
     else if ($("f-pago").value === "false") q = q.eq("pago", false).is("cartao_id", null);
     if ($("f-tag").value) q = q.contains("tags", [$("f-tag").value]);
+    if ($("f-casa").value) q = q.eq("casa", $("f-casa").value === "casa");
     if ($("f-lancado-em").value) {
       const iniDia = new Date($("f-lancado-em").value + "T00:00:00");
       const fimDia = new Date(iniDia); fimDia.setDate(fimDia.getDate() + 1);
@@ -4365,13 +4368,13 @@ carregar();
   });
 
   // Busca automática da Consulta: selecionar já busca; digitar aguarda parar
-  ["f-mes-ano","f-fatura","f-tipo","f-categoria","f-conta","f-cartao","f-tag","f-pago"].forEach(id => {
+  ["f-mes-ano","f-fatura","f-tipo","f-categoria","f-conta","f-cartao","f-tag","f-pago","f-casa"].forEach(id => {
     const el = $(id); if (el) el.addEventListener("change", () => consultar());
   });
   let buscaTimer = null;
   $("f-lancado-em").addEventListener("change", consultar);
   $("btn-limpar-filtros").addEventListener("click", () => {
-    ["f-busca","f-mes-ano","f-fatura","f-tipo","f-categoria","f-conta","f-cartao","f-tag","f-lancado-em","f-pago"]
+    ["f-busca","f-mes-ano","f-fatura","f-tipo","f-categoria","f-conta","f-cartao","f-tag","f-lancado-em","f-pago","f-casa"]
       .forEach(id => { const el = $(id); if (el) el.value = ""; });
     const hojeLimpar = new Date();
     $("f-mes-ano").value = hojeLimpar.getFullYear() + "-" + String(hojeLimpar.getMonth() + 1).padStart(2, "0");
