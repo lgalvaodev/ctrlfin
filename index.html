@@ -3651,12 +3651,15 @@ async function renderPerfilCasa() {
     const renda = soma(meus, l => l.tipo === "receita" && l.pago && fazParte(l));
     const cota = renda * pct / 100;
     const pagou = soma(meus, l => l.tipo === "despesa" && l.casa);
-    const acerto = Math.max(0, cota - pagou);
+    const acerto = cota - pagou;
     const nome = pid === perfil.id ? (perfil.nome || "Você") : "Parceiro(a)";
+    const linhaAcerto = acerto >= 0
+      ? `<strong style="color:#b3261e">Acerto para a conta da casa: ${brl(acerto)}</strong>`
+      : `<strong style="color:#047857">A casa te deve: ${brl(-acerto)}</strong>`;
     return `<div class="item"><strong>${esc(nome)}</strong><br>
       Receitas na regra: ${brl(renda)} · Cota (${pct}%): ${brl(cota)}<br>
       Já pagou pela casa: ${brl(pagou)}<br>
-      <strong style="color:#b3261e">Acerto para a conta da casa: ${brl(acerto)}</strong></div>`;
+      ${linhaAcerto}</div>`;
   }).join("");
   const casaLancs = todos.filter(l => l.casa && l.tipo === "despesa");
   const gastou = soma(casaLancs, () => true);
