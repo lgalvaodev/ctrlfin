@@ -2781,22 +2781,32 @@ $("btn-previa").addEventListener("click", async () => {
     ? `<p><strong>${importacaoPendente.length} lançamento(s) encontrado(s).</strong>
        Desmarque os que você <strong>não</strong> quer importar:</p>
        <button type="button" class="secundario" id="imp-marcar-todos">Marcar todos</button>
-       <button type="button" class="secundario" id="imp-desmarcar-todos">Desmarcar todos</button>` +
+       <button type="button" class="secundario" id="imp-desmarcar-todos">Desmarcar todos</button>
+       <button type="button" class="secundario" id="imp-todos-casa">Todos Casa</button>
+       <button type="button" class="secundario" id="imp-todos-pessoal">Todos Pessoal</button>` +
       importacaoPendente.map((l, i) => `<div class="item">
         <label style="margin:0;font-weight:400">
         <input type="checkbox" class="imp-selecionado" data-indice="${i}" checked style="width:auto">
-        <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" ? "+" : "−"} ${brl(l.valor)}</strong>
-        ${esc(l.descricao)} <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span> ${seloSituacao(l)}
+        <strong style="color:${l.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${l.valor < 0 ? "+ " : ""}${brl(Math.abs(l.valor))}</strong>
+        <span class="muted">${esc(l.data.split("-").reverse().join("/"))}</span> ${seloSituacao(l)}
         ${l._parcela ? `<span class="muted">· parcela ${l._parcela.atual} de ${l._parcela.total}</span>` : ""}
         ${l._sugestao && l._sugestao.categoria_id ? `<span class="muted">· categoria sugerida ${l._sugestao.conhecida ? "por loja conhecida" : "pelo seu histórico"} (${l._sugestao.confianca}%)</span>` : ""}
         ${l._sugestao && l._sugestao.foraPadrao ? `<strong style="color:#b3261e">⚠️ valor acima do padrão — confira</strong>` : ""}
         </label>
-        <label style="margin-top:8px">Categoria</label>
-        <select class="imp-categoria" data-indice="${i}">
-          <option value="">Sem categoria</option>
-          ${categoriasCache.filter(c => c.tipo === l.tipo).map(c => `<option value="${esc(c.id)}"${l._sugestao && l._sugestao.categoria_id === c.id ? " selected" : ""}>${esc(c.nome)}</option>`).join("")}
-        </select>
+        <div style="display:grid;grid-template-columns:2fr 1.4fr 1.4fr;gap:4px 12px;margin-top:8px">
+          <div><label>Descrição</label><input class="imp-descricao" data-indice="${i}" value="${esc(l.descricao)}"></div>
+          <div><label>Observação</label><input class="imp-observacoes" data-indice="${i}" value=""></div>
+          <div><label>Categoria</label>
+          <select class="imp-categoria" data-indice="${i}">
+            <option value="">Sem categoria</option>
+            ${categoriasCache.filter(c => c.tipo === l.tipo).map(c => `<option value="${esc(c.id)}"${l._sugestao && l._sugestao.categoria_id === c.id ? " selected" : ""}>${esc(c.nome)}</option>`).join("")}
+          </select></div>
+        </div>
         <div style="margin-top:6px"><span class="muted">Tags:</span> ${htmlTags("imp-tag", i)}</div>
+        <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:30px;box-sizing:border-box;align-items:stretch;margin-top:8px">
+          <button type="button" class="imp-pessoal" data-indice="${i}" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:#6d28d9;color:#fff">Pessoal</button>
+          <button type="button" class="imp-casa" data-indice="${i}" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:transparent;color:#6d28d9">Casa</button>
+        </div>
         </div>`).join("")
     : `<p class="muted">Não encontrei lançamentos nesse arquivo. Confira se é um extrato OFX ou CSV do banco.</p>`;
   importacaoPendente.forEach((l, i) => {
@@ -2812,6 +2822,19 @@ $("btn-previa").addEventListener("click", async () => {
   const bt = $("imp-marcar-todos"), bd = $("imp-desmarcar-todos");
   if (bt) bt.addEventListener("click", () => marcar(true));
   if (bd) bd.addEventListener("click", () => marcar(false));
+  const pintarImp = (i, casa) => {
+    const bp = document.querySelector(`.imp-pessoal[data-indice="${i}"]`);
+    const bc = document.querySelector(`.imp-casa[data-indice="${i}"]`);
+    if (bp) { bp.style.background = casa ? "transparent" : "#6d28d9"; bp.style.color = casa ? "#6d28d9" : "#fff"; }
+    if (bc) { bc.style.background = casa ? "#6d28d9" : "transparent"; bc.style.color = casa ? "#fff" : "#6d28d9"; }
+    importacaoPendente[i].casa = casa;
+  };
+  importacaoPendente.forEach((l, i) => { l.casa = false; });
+  document.querySelectorAll(".imp-pessoal").forEach(b => b.addEventListener("click", () => pintarImp(Number(b.dataset.indice), false)));
+  document.querySelectorAll(".imp-casa").forEach(b => b.addEventListener("click", () => pintarImp(Number(b.dataset.indice), true)));
+  const tc = $("imp-todos-casa"), tp = $("imp-todos-pessoal");
+  if (tc) tc.addEventListener("click", () => importacaoPendente.forEach((l, i) => pintarImp(i, true)));
+  if (tp) tp.addEventListener("click", () => importacaoPendente.forEach((l, i) => pintarImp(i, false)));
 });
 $("btn-importar").addEventListener("click", async () => {
   const selecionados = [...document.querySelectorAll(".imp-selecionado")]
@@ -2821,6 +2844,10 @@ $("btn-importar").addEventListener("click", async () => {
       delete item._parcela; delete item._sugestao;
       const sel = document.querySelector(`.imp-categoria[data-indice="${i}"]`);
       item.categoria_id = sel && sel.value ? sel.value : null;
+      const desc = document.querySelector(`.imp-descricao[data-indice="${i}"]`);
+      if (desc && desc.value.trim()) item.descricao = desc.value.trim();
+      const obs = document.querySelector(`.imp-observacoes[data-indice="${i}"]`);
+      item.observacoes = obs && obs.value.trim() ? obs.value.trim() : null;
       item.tags = [...document.querySelectorAll(`.imp-tag[data-indice="${i}"]`)]
         .filter(t => t.checked).map(t => t.value);
       return item;
