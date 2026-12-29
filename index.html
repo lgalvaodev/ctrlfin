@@ -83,7 +83,7 @@
   .menu-acoes{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--roxo-200);border-radius:10px;box-shadow:0 8px 24px rgba(76,29,149,.18);padding:4px;min-width:140px}
   .menu-acoes button{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);margin:0;padding:8px 10px;font-size:13px}
   .menu-acoes button:hover{background:var(--roxo-50)}
-  .modal-fundo{position:fixed;inset:0;background:rgba(46,16,101,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:24px 12px;overflow:hidden}
+  .modal-fundo{position:fixed;inset:0;background:rgba(46,16,101,.45);z-index:120;display:flex;align-items:center;justify-content:center;padding:24px 12px;overflow:hidden}
   .modal-caixa{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:0 16px 16px;max-height:calc(100dvh - 48px);display:flex;flex-direction:column;box-sizing:border-box}
   .texto-longo{display:none}@media(min-width:900px){.texto-curto{display:none}.texto-longo{display:inline}.modal-caixa.larga{max-width:1120px}.dia-tabela th.dia-categoria,.dia-tabela td.dia-categoria{text-align:center}}
   .modal-topo{position:sticky;top:0;background:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
@@ -1589,6 +1589,8 @@
     </div>
     <div id="erro-app" class="erro oculto"></div>
     <p class="lp-copyright">Copyright © <span id="app-ano">2026</span> CTRL+FIN - Todos os direitos reservados.</p>
+  </main>
+</section>
     <div id="modal" class="modal-fundo oculto">
       <div class="modal-caixa" id="modal-caixa">
         <div class="modal-topo" id="modal-topo" title="Arraste para mover a janela">
@@ -1598,8 +1600,6 @@
         <div id="modal-conteudo"></div>
       </div>
     </div>
-  </main>
-</section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1980,7 +1980,8 @@ function ligarItensConfig(raiz) {
           : el.value.trim();
       });
       const { error } = await db.from(tabela).update(dados).eq("id", id);
-      form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
+      if (error) { await avisar("Erro: " + error.message); return; }
+      form.querySelector(".msg").textContent = "Salvo ✓";
       if (!error) carregarConfig();
     });
   });
@@ -2165,7 +2166,7 @@ $("lp-demo").addEventListener("click", async () => {
   const btn = $("lp-demo"); btn.disabled = true; btn.textContent = "Abrindo demonstração...";
   const { error } = await db.auth.signInAnonymously();
   btn.disabled = false; btn.textContent = "▶ Ver demonstração";
-  if (error) { alert("A demonstração ainda não está liberada. Tente de novo em instantes."); return; }
+  if (error) { await avisar("A demonstração ainda não está liberada. Tente de novo em instantes."); return; }
   carregar();
 });
 $("btn-demo-criar").addEventListener("click", async () => { await db.auth.signOut(); abrirAuth("form-cadastro"); });
@@ -2175,7 +2176,7 @@ $("btn-google").addEventListener("click", async () => {
     provider: "google",
     options: { redirectTo: window.location.origin + window.location.pathname }
   });
-  if (error) alert("Não foi possível abrir o login do Google agora. Tente de novo em instantes.");
+  if (error) await avisar("Não foi possível abrir o login do Google agora. Tente de novo em instantes.");
 });
 $("aba-cadastrar").addEventListener("click", () => mostrarAuth("form-cadastro"));
 $("link-esqueci").addEventListener("click", ev => { ev.preventDefault(); mostrarAuth("form-recuperar"); });
@@ -2193,12 +2194,9 @@ $("form-cadastro").addEventListener("submit", async ev => {
     options: { data: { nome: $("cad-nome").value.trim() },
                emailRedirectTo: location.origin + location.pathname },
   });
-  const msg = $("msg-cadastro");
-  msg.textContent = error
+  await avisar(error
     ? "Não foi possível cadastrar: " + error.message
-    : "Conta criada! Enviamos um e-mail de confirmação para você. Clique no link do e-mail e depois entre aqui. 📩";
-  msg.style.background = error ? "" : "#e6f4ea";
-  mostrar("msg-cadastro", true);
+    : "Conta criada! Enviamos um e-mail de confirmação para você. Clique no link do e-mail e depois entre aqui. 📩");
 });
 
 $("form-recuperar").addEventListener("submit", async ev => {
@@ -2206,21 +2204,16 @@ $("form-recuperar").addEventListener("submit", async ev => {
   const { error } = await db.auth.resetPasswordForEmail($("rec-email").value.trim(), {
     redirectTo: location.origin + location.pathname,
   });
-  const msg = $("msg-recuperar");
-  msg.textContent = error
+  await avisar(error
     ? "Não foi possível enviar: " + error.message
-    : "Se esse e-mail tiver conta, você receberá um link para criar uma nova senha. 📩";
-  msg.style.background = error ? "" : "#e6f4ea";
-  mostrar("msg-recuperar", true);
+    : "Se esse e-mail tiver conta, você receberá um link para criar uma nova senha. 📩");
 });
 
 $("form-nova-senha").addEventListener("submit", async ev => {
   ev.preventDefault();
   const { error } = await db.auth.updateUser({ password: $("nova-senha").value });
-  const msg = $("msg-nova-senha");
   if (error) {
-    msg.textContent = "Não foi possível salvar: " + error.message;
-    mostrar("msg-nova-senha", true);
+    await avisar("Não foi possível salvar: " + error.message);
   } else {
     recuperandoSenha = false;
     history.replaceState(null, "", location.pathname);
@@ -2234,7 +2227,7 @@ $("form-login").addEventListener("submit", async ev => {
   ev.preventDefault(); mostrar("erro-login", false); $("btn-entrar").disabled = true;
   const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
   $("btn-entrar").disabled = false;
-  if (error) { $("erro-login").textContent = "Não entrou: confira e-mail e senha."; mostrar("erro-login", true); }
+  if (error) { await avisar("Não entrou: confira e-mail e senha."); }
   else carregar();
 });
 document.querySelectorAll(".config-bloco").forEach(bloco =>
@@ -2249,19 +2242,19 @@ $("excluir-todos").addEventListener("click", async () => {
   msg.innerHTML = '<span class="muted">Contando seus lançamentos...</span>';
   const { count, error: erroContagem } = await db.from("lancamentos")
     .select("id", { count: "exact", head: true }).eq("dono_id", perfil.id);
-  if (erroContagem) { msg.innerHTML = `<span class="erro">Erro: ${esc(erroContagem.message)}</span>`; return; }
+  if (erroContagem) { msg.innerHTML = ""; await avisar("Erro: " + erroContagem.message); return; }
   const total = count || 0;
-  if (!total) { msg.innerHTML = '<span class="muted">Você não tem lançamentos para excluir.</span>'; return; }
+  if (!total) { msg.innerHTML = ""; await avisar("Você não tem lançamentos para excluir."); return; }
   if (!(await confirmar(`🚨 ATENÇÃO MÁXIMA! Você está prestes a excluir TODOS os ${total} lançamentos da sua conta.\n\nIsso apaga seu histórico inteiro, zera saldos e gráficos, e NÃO dá para desfazer nem recuperar.`, "Sim, quero excluir tudo", true))) {
-    msg.innerHTML = '<span class="muted">Exclusão cancelada. Nada foi apagado.</span>'; return;
+    msg.innerHTML = ""; await avisar("Exclusão cancelada. Nada foi apagado."); return;
   }
   if (!(await confirmar(`🚨 Última chance! Confirma apagar agora, definitivamente, os ${total} lançamentos?\n\nDepois de confirmar, não existe desfazer.`, "Apagar agora", true))) {
-    msg.innerHTML = '<span class="muted">Exclusão cancelada. Nada foi apagado.</span>'; return;
+    msg.innerHTML = ""; await avisar("Exclusão cancelada. Nada foi apagado."); return;
   }
-  if (!perfil) { msg.innerHTML = '<span class="erro">Sessão expirada. Entre de novo.</span>'; return; }
+  if (!perfil) { msg.innerHTML = ""; await avisar("Sessão expirada. Entre de novo."); return; }
   const { error } = await db.from("lancamentos").delete().eq("dono_id", perfil.id);
-  if (error) { msg.innerHTML = `<span class="erro">Erro: ${esc(error.message)}</span>`; return; }
-  msg.innerHTML = `<span class="ok">✅ ${total} lançamento(s) excluído(s). Base zerada.</span>`;
+  if (error) { msg.innerHTML = ""; await avisar("Erro: " + error.message); return; }
+  msg.innerHTML = ""; await avisar(`✅ ${total} lançamento(s) excluído(s). Base zerada.`);
   resumoCache = []; renderInicio(); renderDashboard(); consultar();
 });
 
@@ -2274,7 +2267,8 @@ const ligar = (id, tabela, transformar) => $(id).addEventListener("submit", asyn
   if (transformar) dados = transformar(dados);
   dados.criado_por = perfil?.id; dados.dono_id = perfil?.id;
   const { error } = await db.from(tabela).insert([dados]);
-  ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
+  if (error) { await avisar("Erro: " + error.message); return; }
+  ev.target.querySelector(".msg").textContent = "Salvo ✓";
   if (!error) { ev.target.reset(); carregarConfig(); }
 });
 ligar("form-conta", "contas", d => { d.saldo_inicial = Number(d.saldo_inicial || 0); return d; });
@@ -2464,9 +2458,9 @@ const formatarValor = v => {
   $("btn-interpretar").addEventListener("click", () => {
     const frase = $("uma-linha-texto").value.trim();
     const msg = $("uma-linha-msg");
-    if (!frase) { msg.textContent = "Escreva a frase primeiro. Ex.: mercado 175,86 no cartão em aberto"; return; }
+    if (!frase) { avisar("Escreva a frase primeiro. Ex.: mercado 175,86 no cartão em aberto"); return; }
     const r = interpretarFrase(frase);
-    if (!r.valor) { msg.textContent = "Não achei o valor na frase. Inclua o número, ex.: mercado 175,86"; return; }
+    if (!r.valor) { avisar("Não achei o valor na frase. Inclua o número, ex.: mercado 175,86"); return; }
     const f = $("form-lancamento");
     f.elements.tipo.value = r.tipo;
     filtrarCategoriasLancamento();
@@ -2622,8 +2616,9 @@ $("form-lancamento").addEventListener("submit", async ev => {
     }
   }
   const { error } = await db.from("lancamentos").insert(lote);
-  ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message
-    : lote.length > 1 ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
+  if (error) { await avisar("Erro: " + error.message); return; }
+  ev.target.querySelector(".msg").textContent = lote.length > 1
+    ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
     : "Lançamento salvo ✓";
   if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); pintarCasaPessoal(); pintarRecorrente(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
@@ -3032,7 +3027,8 @@ $("btn-excluir-massa").addEventListener("click", async () => {
       .like("identificador_externo", ch.replace(/:(saida|entrada)$/, "") + "%"));
     if (error) break;
   }
-  $("barra-selecao-msg").textContent = error ? "Erro: " + error.message : `${ids.length} excluído(s) ✓`;
+  if (error) { await avisar("Erro: " + error.message); return; }
+  $("barra-selecao-msg").textContent = `${ids.length} excluído(s) ✓`;
   if (!error) { consultar(); carregarLancamentos(); }
 });
 $("btn-alterar-massa").addEventListener("click", async () => {
@@ -3149,7 +3145,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     if (!(await confirmar(`Alterar ${ids.length} lançamento(s)?\n${resumo.join("\n")}`, "Alterar"))) return;
     mudancas.atualizado_em = new Date().toISOString();
     const { error } = await db.from("lancamentos").update(mudancas).in("id", ids);
-    if (error) { no.querySelector("#massa-msg").textContent = "Erro: " + error.message; return; }
+    if (error) { await avisar("Erro: " + error.message); return; }
     fecharTodosModais(); consultar(); carregarLancamentos();
   });
 });
@@ -3386,7 +3382,8 @@ async function consultar() {
         observacoes: form.elements.observacoes.value.trim() || null,
         atualizado_em: new Date().toISOString(),
       }).eq("id", id);
-      form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Salvo ✓";
+      if (error) { await avisar("Erro: " + error.message); return; }
+      form.querySelector(".msg").textContent = "Salvo ✓";
       if (!error) { fecharTodosModais(); consultar(); carregarLancamentos(); }
     });
     form.querySelector(".btn-excluir-modal").addEventListener("click", async () => {
@@ -3397,7 +3394,7 @@ async function consultar() {
       qEx = lancEx && String(lancEx.identificador_externo || "").startsWith("transferencia:")
         ? qEx.like("identificador_externo", lancEx.identificador_externo.replace(/:(saida|entrada)$/, "") + "%") : qEx.eq("id", id);
       const { error } = await qEx;
-      if (error) form.querySelector(".msg").textContent = "Erro: " + error.message;
+      if (error) { await avisar("Erro: " + error.message); return; }
       else { fecharTodosModais(); consultar(); carregarLancamentos(); }
     });
     form.querySelector(".btn-duplicar").addEventListener("click", async () => {
@@ -3425,7 +3422,8 @@ async function consultar() {
       copia.observacoes = form.elements.observacoes.value.trim() || null;
       copia.origem = "duplicado"; copia.identificador_externo = null; copia.criado_por = perfil?.id; copia.dono_id = perfil?.id;
       const { error } = await db.from("lancamentos").insert([copia]);
-      form.querySelector(".msg").textContent = error ? "Erro: " + error.message : "Duplicado ✓";
+      if (error) { await avisar("Erro: " + error.message); return; }
+      form.querySelector(".msg").textContent = "Duplicado ✓";
       if (!error) { consultar(); carregarLancamentos(); }
     });
   });
@@ -3592,7 +3590,8 @@ async function renderPerfilCasa() {
       const { error } = await db.from("perfil_casa").update(
         { proposta_porcentagem: novaPct, proposta_por: perfil.id,
           conta_casa_id: f.elements.conta_casa_id.value }).eq("id", perfilCasa.id);
-      msg.textContent = error ? "Erro: " + error.message : "Proposta enviada para aprovação do parceiro ✓";
+      if (error) { await avisar("Erro: " + error.message); return; }
+      msg.textContent = "Proposta enviada para aprovação do parceiro ✓";
       return;
     }
     const dados = { dono_id: perfil.id, porcentagem: novaPct,
@@ -3601,7 +3600,8 @@ async function renderPerfilCasa() {
     const { error } = perfilCasa && perfilCasa.dono_id === perfil.id
       ? await db.from("perfil_casa").update(dados).eq("id", perfilCasa.id)
       : await db.from("perfil_casa").insert([dados]);
-    msg.textContent = error ? "Erro: " + error.message : "Perfil Casa salvo ✓";
+    if (error) { await avisar("Erro: " + error.message); return; }
+    msg.textContent = "Perfil Casa salvo ✓";
     if (!error) renderPerfilCasa();
   });
 }
@@ -3798,8 +3798,8 @@ function abrirPagarFatura(cartao, ref, d, aoTerminar) {
     const f = ev.target, msg = no.querySelector("#pagar-fatura-msg");
     const valor = Number(f.elements.valor.value);
     if (!(valor > 0)) { await avisar("Informe um valor maior que zero."); return; }
-    if (valor > d.restante + 0.005) { msg.textContent = `Valor maior que o restante da fatura (${brl(d.restante)}).`; return; }
-    if (!f.elements.conta.value) { msg.textContent = "Cadastre uma conta primeiro."; return; }
+    if (valor > d.restante + 0.005) { await avisar(`Valor maior que o restante da fatura (${brl(d.restante)}).`); return; }
+    if (!f.elements.conta.value) { await avisar("Cadastre uma conta primeiro."); return; }
     f.querySelector("button[type=submit]").disabled = true;
     const { data: interna, error: erroInterna } = await db.from("lancamentos").insert([{
       dono_id: perfil.id, criado_por: perfil.id, tipo: "despesa",
@@ -3807,7 +3807,7 @@ function abrirPagarFatura(cartao, ref, d, aoTerminar) {
       valor, data: f.elements.data.value, conta_id: f.elements.conta.value,
       pago: true, interna: true, recorrente: false, tags: [],
     }]).select().single();
-    if (erroInterna) { msg.textContent = "Não deu para registrar: " + erroInterna.message; f.querySelector("button[type=submit]").disabled = false; return; }
+    if (erroInterna) { f.querySelector("button[type=submit]").disabled = false; await avisar("Não deu para registrar: " + erroInterna.message); return; }
     const { data: pg, error } = await db.from("pagamentos_fatura").insert([{
       dono_id: perfil.id, cartao_id: cartao.id, fatura: ref, valor,
       conta_id: f.elements.conta.value, data: f.elements.data.value,
@@ -3815,8 +3815,8 @@ function abrirPagarFatura(cartao, ref, d, aoTerminar) {
     }]).select().single();
     if (error) {
       await db.from("lancamentos").delete().eq("id", interna.id);
-      msg.textContent = "Não deu para registrar o pagamento: " + error.message;
-      f.querySelector("button[type=submit]").disabled = false; return;
+      f.querySelector("button[type=submit]").disabled = false;
+      await avisar("Não deu para registrar o pagamento: " + error.message); return;
     }
     pagamentosFaturaCache.unshift(pg);
     if (d.pagoTotal + valor >= d.total - 0.005) {
