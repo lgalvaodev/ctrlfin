@@ -3257,7 +3257,7 @@ async function consultar() {
       <div class="linha-fina" title="${esc(l.descricao)}" style="cursor:pointer">
         <span><input type="checkbox" class="consulta-sel" data-id="${esc(l.id)}" aria-label="Selecionar lançamento"></span>
         <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
-        <span class="desc">${esc(l.descricao)}</span>
+        <span class="desc">${esc(l.descricao)}${rotuloCasa(l)}</span>
         <span class="cat">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</span>
         <span class="cat tag-celula">${(l.tags && l.tags.length) ? l.tags.map(t => `<span class="pill-tag-consulta">${esc(t)}</span>`).join(" ") : ""}</span>
         <span class="cat">${l.cartao_id ? "💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) + (l.fatura ? ` <small style="font-size:10.5px;color:var(--muted)">${["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"][parseInt(l.fatura.split("-")[1]) - 1]}/${l.fatura.slice(2, 4)}</small>` : "") : (l.conta_id ? "🏦 " + esc(nomeDe(contasCache, l.conta_id)) : "")}</span>
@@ -3894,6 +3894,7 @@ function renderCalendarioVencimentos() {
   });
 }
 
+function rotuloCasa(l) { return ` <small style="font-size:10.5px;color:#94a3b8;font-weight:400">${l.casa ? "Casa" : "Pessoal"}</small>`; }
 function tabelaListaPadrao(lista) {
   return `<table class="dia-tabela"><thead><tr><th>Data</th><th>Descrição</th><th class="dia-categoria">Categoria</th><th class="dia-tags">Tags</th><th class="dia-situacao">Pago</th><th class="dia-valor">Valor</th></tr></thead><tbody>` +
     lista.map(l => {
@@ -3901,7 +3902,7 @@ function tabelaListaPadrao(lista) {
       const sinal = (l.tipo === "despesa" && negativo) ? "+ " : "";
       return `<tr>
         <td class="dia-data">${esc((l.data || "").split("-").reverse().join("/"))}</td>
-        <td>${esc(l.descricao)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</td>
+        <td>${esc(l.descricao)}${rotuloCasa(l)}${l.cartao_id ? " 💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) : ""}</td>
         <td class="muted dia-categoria">${l.categoria_id ? esc(nomeDe(categoriasCache, l.categoria_id)) : ""}</td>
         <td class="muted dia-tags">${(l.tags && l.tags.length) ? l.tags.map(esc).join(", ") : ""}</td>
         <td class="dia-situacao">${seloSituacao(l)}</td>
