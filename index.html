@@ -314,7 +314,7 @@
   .cx-lista{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:#f5f5f4;
     border:1px solid #d6d3d1;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.20);
     max-height:320px;overflow-y:auto;padding:6px 0}
-  .cx-item{padding:8px 16px 8px 38px;cursor:pointer;font-size:14.5px;color:#1c1917;position:relative;white-space:normal;overflow-wrap:break-word;line-height:1.35}
+  .cx-item{padding:6px 16px 6px 38px;cursor:pointer;font-size:12px;color:#1c1917;position:relative;white-space:normal;overflow-wrap:break-word;line-height:1.35}
   .cx-item:hover{background:#e7e5e4}
   .cx-item.escolhido{font-weight:600}
   .cx-item.escolhido::before{content:"✓";position:absolute;left:14px}
@@ -1066,10 +1066,6 @@
     #repetir-sugestao{display:flex;align-items:center;min-height:30px;box-sizing:border-box}
   }
     select option{font-size:12px}
-    .cx-capa{position:absolute;inset:0;cursor:pointer;z-index:5}.lista-propria{position:fixed;z-index:9999;background:var(--card,#fff);border:1px solid #c4b5fd;border-radius:12px;box-shadow:0 12px 32px rgba(60,30,120,.22);padding:6px;max-height:320px;overflow:auto}
-    .lista-propria button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-radius:8px;padding:7px 10px;margin:0;font-size:12px;height:auto;min-height:30px}
-    .lista-propria button:hover{background:#ede9fe}
-    .lista-propria button.escolhida{background:#ede9fe;color:#6d28d9;font-weight:700}
   </style>
 </head>
 <body>
@@ -4598,48 +4594,6 @@ document.getElementById("app-ano").textContent = new Date().getFullYear();
   }
 })();
 
-// Lista propria de selecao (fonte igual em qualquer sistema)
-function abrirListaPropria(sel) {
-  document.querySelectorAll(".lista-propria").forEach(x => x.remove());
-  if (!sel || sel.disabled || !sel.options.length) return;
-  sel.focus();
-  const r = sel.getBoundingClientRect();
-  const lista = document.createElement("div"); lista.className = "lista-propria";
-  lista.style.left = r.left + "px"; lista.style.top = (r.bottom + 4) + "px";
-  lista.style.minWidth = Math.max(r.width, 180) + "px";
-  [...sel.options].forEach(op => {
-    if (op.hidden) return;
-    const b = document.createElement("button"); b.type = "button";
-    b.textContent = (op.value === sel.value ? "✓ " : "") + op.textContent;
-    if (op.value === sel.value) b.className = "escolhida";
-    b.addEventListener("click", () => {
-      sel.value = op.value;
-      sel.dispatchEvent(new Event("change", { bubbles: true }));
-      lista.remove();
-    });
-    lista.appendChild(b);
-  });
-  document.body.appendChild(lista);
-  const fechar = e => { if (!lista.contains(e.target)) { lista.remove(); document.removeEventListener("mousedown", fechar, true); } };
-  setTimeout(() => document.addEventListener("mousedown", fechar, true), 0);
-}
-function cobrirCaixas(raiz) {
-  (raiz.querySelectorAll ? raiz.querySelectorAll("select") : []).forEach(sel => {
-    if (sel.dataset.coberta || !sel.parentNode) return;
-    sel.dataset.coberta = "1";
-    const pai = sel.parentNode;
-    const envolto = document.createElement("span");
-    envolto.style.cssText = "position:relative;display:block;width:100%";
-    pai.insertBefore(envolto, sel); envolto.appendChild(sel);
-    sel.style.width = "100%";
-    const capa = document.createElement("span"); capa.className = "cx-capa";
-    capa.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); abrirListaPropria(sel); });
-    envolto.appendChild(capa);
-  });
-}
-cobrirCaixas(document);
-new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) cobrirCaixas(n); })))
-  .observe(document.body, { childList: true, subtree: true });
 </script>
 </body>
 </html>
