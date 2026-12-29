@@ -3077,6 +3077,11 @@ $("btn-alterar-massa").addEventListener("click", async () => {
       <option value="">Manter como está</option>
       ${cartoesCache.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
     </select></div>
+    <div style="margin-top:10px"><label>Casa ou Pessoal</label><select id="massa-casa">
+      <option value="">Manter como está</option>
+      <option value="casa">Casa</option>
+      <option value="pessoal">Pessoal</option>
+    </select></div>
     <div style="margin-top:10px"><label>Observações (vazio = manter como está)</label>
       <textarea id="massa-observacoes" rows="2" placeholder="Ex.: reajuste de janeiro"></textarea></div>
     <button type="button" id="btn-aplicar-massa" style="margin-top:16px">Aplicar alteração</button>
@@ -3125,6 +3130,8 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     if (conta && cartao) { await avisar("Escolha conta OU cartão, não os dois."); return; }
     if (conta) { mudancas.conta_id = conta; mudancas.cartao_id = null; mudancas.fatura = null; }
     if (cartao) { mudancas.cartao_id = cartao; mudancas.conta_id = null; }
+    const casaMassa = no.querySelector("#massa-casa").value;
+    if (casaMassa) mudancas.casa = casaMassa === "casa";
     const obs = no.querySelector("#massa-observacoes").value.trim();
     if (obs) mudancas.observacoes = obs;
     if (!Object.keys(mudancas).length) { await avisar("Preencha pelo menos um campo para alterar."); return; }
