@@ -2738,12 +2738,12 @@ function sugerirClassificacaoImp(item, historico) {
 }
 $("btn-previa").addEventListener("click", async () => {
   const arq = $("imp-arquivo").files[0];
-  if (!arq) { $("imp-msg").textContent = "Escolha um arquivo OFX ou CSV primeiro."; return; }
+  if (!arq) { avisar("Escolha um arquivo OFX ou CSV primeiro."); return; }
   const texto = await arq.text();
   const itens = /\.ofx$/i.test(arq.name) || /<OFX>/i.test(texto) ? parseOFX(texto) : parseCSV(texto);
   const destinoTipo = $("imp-destino-tipo").value;
   const destinoId = $("imp-conta").value || null;
-  if (!destinoId) { $("imp-msg").textContent = destinoTipo === "cartao" ? "Selecione o cartão de destino." : "Selecione a conta de destino."; return; }
+  if (!destinoId) { avisar(destinoTipo === "cartao" ? "Selecione o cartão de destino." : "Selecione a conta de destino."); return; }
   const historicoImp = (typeof resumoCache !== "undefined" && resumoCache.length) ? resumoCache : [];
   const cartaoDestino = destinoTipo === "cartao" ? cartoesCache.find(c => c.id === destinoId) : null;
   const faturaDe = data => {
@@ -2852,13 +2852,13 @@ $("btn-importar").addEventListener("click", async () => {
         .filter(t => t.checked).map(t => t.value);
       return item;
     });
-  if (!selecionados.length) { $("imp-msg").textContent = "Nenhum lançamento selecionado para importar."; return; }
+  if (!selecionados.length) { avisar("Nenhum lançamento selecionado para importar."); return; }
   $("btn-importar").disabled = true;
   const { data, error } = await db.from("lancamentos")
     .upsert(selecionados, { onConflict: "dono_id,identificador_externo", ignoreDuplicates: true })
     .select("id");
   $("btn-importar").disabled = false;
-  if (error) { $("imp-msg").textContent = "Erro: " + error.message; return; }
+  if (error) { avisar("Erro: " + error.message); return; }
   const novos = data ? data.length : 0;
   $("imp-msg").textContent = `Importação concluída: ${novos} novo(s), ${selecionados.length - novos} duplicado(s) ignorado(s), ${importacaoPendente.length - selecionados.length} desconsiderado(s) por você ✓`;
   importacaoPendente = []; $("imp-previa").innerHTML = ""; $("imp-arquivo").value = "";
