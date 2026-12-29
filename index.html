@@ -3423,6 +3423,7 @@ async function renderPerfilCasa() {
     ${proposta}
     ${blocos}
     <p><strong>Casa gastou no mês: ${brl(gastou)}</strong></p>
+    ${perfilCasa && perfilCasa.conta_casa_id ? (() => { const cc = contasCache.find(c => c.id === perfilCasa.conta_casa_id); return cc ? `<p>Saldo da Conta da Casa (${esc(cc.nome)}): <strong style="font-size:20px;color:#6d28d9">${brl(saldoConta(cc))}</strong></p>` : ""; })() : ""}
     <form id="form-perfil-casa" style="margin-top:14px">
       <div><label>Porcentagem da casa (%)</label>
         <input name="porcentagem" type="number" min="1" max="99" step="0.5" value="${pct}"></div>
@@ -3686,7 +3687,9 @@ function renderInicio() {
     .sort((a,b) => (a.data || "").localeCompare(b.data || ""));
   const pendenteDes = soma(pendentes, l => !l.interna && l.tipo === "despesa");
   $("inicio-kpis").innerHTML = kpisHtml(rec, des, pendenteDes);
-  const totalContas = contasCache.reduce((total, c) => total + Number(c.saldo_inicial || 0)
+  const contaCasaId = perfilCasa && perfilCasa.conta_casa_id;
+  const contasPessoais = contasCache.filter(c => c.id !== contaCasaId);
+  const totalContas = contasPessoais.reduce((total, c) => total + Number(c.saldo_inicial || 0)
     + soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "receita")
     - soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "despesa"), 0);
   const totalFaturas = Math.max(0, soma(resumoCache, l => l.cartao_id && !l.pago && l.tipo === "despesa") - pagoParcialEmAberto());
@@ -3694,8 +3697,8 @@ function renderInicio() {
   $("inicio-contas-total").style.color = totalContas >= 0 ? "#2e7d4f" : "#b3261e";
   $("inicio-cartoes-total").textContent = brl(totalFaturas);
   $("inicio-cartoes-total").style.color = "#b3261e";
-  $("inicio-contas").innerHTML = contasCache.length
-    ? contasCache.map(c => {
+  $("inicio-contas").innerHTML = contasPessoais.length
+    ? contasPessoais.map(c => {
         const saldo = Number(c.saldo_inicial || 0)
           + soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "receita")
           - soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "despesa");
@@ -3726,7 +3729,7 @@ function renderInicio() {
       }).join("")
     : `<p class="muted">Nenhum cartão cadastrado ainda.</p>`;
 
-  const saldoContas = contasCache.reduce((total, c) => total + Number(c.saldo_inicial || 0)
+  const saldoContas = contasPessoais.reduce((total, c) => total + Number(c.saldo_inicial || 0)
     + soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "receita")
     - soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "despesa"), 0);
   const prox = new Date(ano, mes, 1);
@@ -4096,6 +4099,7 @@ async function carregarResumo() {
   const pf = await db.from("pagamentos_fatura").select("*").order("data", {ascending:false});
   pagamentosFaturaOk = !pf.error;
   pagamentosFaturaCache = pf.error ? [] : (pf.data || []);
+  await carregarPerfilCasa();
   renderInicio(); renderDashboard();
 }
 
