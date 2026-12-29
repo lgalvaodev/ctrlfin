@@ -1499,10 +1499,15 @@
           <div><label>🏠 Casa ou Pessoal</label>
             <input type="checkbox" name="casa" id="lanc-casa" class="oculto">
             <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:35px;box-sizing:border-box;align-items:stretch">
-              <button type="button" id="casa-pessoal" style="flex:1;margin:0;height:100%;border-radius:999px;background:#6d28d9;color:#fff">Pessoal</button>
-              <button type="button" id="casa-casa" style="flex:1;margin:0;height:100%;border-radius:999px;background:transparent;color:#6d28d9">Casa</button>
+              <button type="button" id="casa-pessoal" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:#6d28d9;color:#fff">Pessoal</button>
+              <button type="button" id="casa-casa" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:transparent;color:#6d28d9">Casa</button>
             </div></div>
-          <div class="lanc-recorrente"><label style="font-weight:400"><input type="checkbox" name="recorrente" id="lanc-recorrente" style="width:auto"> Recorrente (repete todo mês)</label></div>
+          <div class="lanc-recorrente"><label>🔁 Recorrente</label>
+            <input type="checkbox" name="recorrente" id="lanc-recorrente" class="oculto">
+            <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:35px;box-sizing:border-box;align-items:stretch">
+              <button type="button" id="rec-nao" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:#6d28d9;color:#fff">Não</button>
+              <button type="button" id="rec-sim" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:transparent;color:#6d28d9">Sim</button>
+            </div></div>
                     <div id="linha-repetir-ate" class="oculto">
             <div><label>Repetir até</label>
             <select id="lanc-repetir-ate"></select></div>
@@ -2532,6 +2537,15 @@ function atualizarRepetirAte() {
   sel.dispatchEvent(new Event("change", { bubbles: true }));
   atualizandoRepetirAte = false;
 }
+function pintarRecorrente() {
+  const sim = $("lanc-recorrente").checked;
+  $("rec-nao").style.background = sim ? "transparent" : "#6d28d9";
+  $("rec-nao").style.color = sim ? "#6d28d9" : "#fff";
+  $("rec-sim").style.background = sim ? "#6d28d9" : "transparent";
+  $("rec-sim").style.color = sim ? "#fff" : "#6d28d9";
+}
+$("rec-nao").addEventListener("click", () => { $("lanc-recorrente").checked = false; pintarRecorrente(); atualizarRepetirAte(); });
+$("rec-sim").addEventListener("click", () => { $("lanc-recorrente").checked = true; pintarRecorrente(); atualizarRepetirAte(); });
 $("lanc-recorrente").addEventListener("change", atualizarRepetirAte);
 $("lanc-repetir-ate").addEventListener("change", atualizarRepetirAte);
 
@@ -2591,7 +2605,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
   ev.target.querySelector(".msg").textContent = error ? "Erro: " + error.message
     : lote.length > 1 ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
     : "Lançamento salvo ✓";
-  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); pintarCasaPessoal(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
+  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); pintarCasaPessoal(); pintarRecorrente(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
 
 
