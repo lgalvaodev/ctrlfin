@@ -3508,11 +3508,38 @@ async function renderPerfilCasa() {
        mudar a regra de ${pct}% para ${perfilCasa.proposta_porcentagem}%, valendo no mês da aprovação.
        <div style="margin-top:8px"><button type="button" id="casa-aprovar">Aprovar</button>
        <button type="button" id="casa-recusar" class="secundario">Recusar</button></div></div>` : "";
+
+  const anoCasaSel = Number(window.__anoCasa || ano); const mesCasaSel = Number(window.__mesCasa || mes);
+  const mesesAbrevCasa = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  const anoCasa = mesesAbrevCasa.map((rotulo, i) => {
+    const lista = resumoCache.filter(l => l.casa && noMes(l, anoCasaSel, i + 1));
+    return { rotulo, mes: i + 1,
+      rec: soma(lista, l => !l.interna && l.tipo === "receita"),
+      des: soma(lista, l => !l.interna && l.tipo === "despesa") };
+  });
+  const maiorCasa = Math.max(...anoCasa.flatMap(m => [m.rec, m.des]), 1);
+  const graficoCasa = `<h3 style="margin:18px 0 4px">📈 Casa no ano (Receitas x Despesas)</h3>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin:6px 0"><div style="width:160px"><label>Mês</label><select id="casa-mes">${["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].map((n,i) => `<option value="${i+1}" ${i+1 === mesCasaSel ? "selected" : ""}>${n}</option>`).join("")}</select></div><div style="width:120px"><label>Ano</label><select id="casa-ano">${[...new Set([ano + 1, ano, ...resumoCache.map(l => Number((l.data || "").slice(0,4))).filter(Boolean)])].sort((a,b) => b - a).map(a => `<option ${a === anoCasaSel ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
+    <div class="kpis" style="margin:8px 0">${kpisHtml(soma(resumoCache.filter(l => l.casa && noMes(l, anoCasaSel, mesCasaSel)), l => !l.interna && l.tipo === "receita"), soma(resumoCache.filter(l => l.casa && noMes(l, anoCasaSel, mesCasaSel)), l => !l.interna && l.tipo === "despesa"), 0, "do mês")}</div>
+    <p class="muted" style="margin:0 0 8px">Só lançamentos marcados Casa · Clique em uma barra para detalhar o mês · <span style="color:#2e9e6b">■ Receitas</span> <span style="color:#e5484d">■ Despesas</span></p>
+    <div class="grafico-barras">` + anoCasa.map(m => `
+      <div class="grafico-mes">
+        <div class="grafico-barra casa-barra" data-mes="${m.mes}" data-tipo="receita" data-valor="${m.rotulo}/${anoCasaSel} · ${brl(m.rec)}" style="height:${Math.max(1, m.rec / maiorCasa * 100)}%;background:#2e9e6b"></div>
+        <div class="grafico-barra casa-barra" data-mes="${m.mes}" data-tipo="despesa" data-valor="${m.rotulo}/${anoCasaSel} · ${brl(m.des)}" style="height:${Math.max(1, m.des / maiorCasa * 100)}%;background:#e5484d"></div>
+      </div>`).join("") + `</div>
+    <div class="grafico-rotulos">${anoCasa.map(m => `<span>${m.rotulo}</span>`).join("")}</div>
+    <p style="margin:10px 0 4px"><strong>⚖️ SALDO LÍQUIDO MENSAL DA CASA</strong></p>
+    <div style="display:flex;gap:4px">` + anoCasa.map(m => {
+      const saldo = m.rec - m.des;
+      return `<div class="saldo-mes ${saldo < 0 ? "negativo" : ""}" style="flex:1;min-width:0;text-align:center;padding:4px 0">
+        <div class="valor" style="font-size:8.5px;white-space:nowrap">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div></div>`;
+    }).join("") + `</div>`;
   alvo.innerHTML = `
     <p class="muted">Regra: <strong>${pct}% da renda para a casa</strong> · contabilização mensal, fechando no último dia do mês.</p>
     ${proposta}
     ${blocos}
     <p><strong>Casa gastou no mês: ${brl(gastou)}</strong></p>
+    ${graficoCasa}
     ${perfilCasa && perfilCasa.conta_casa_id ? (() => { const cc = contasCache.find(c => c.id === perfilCasa.conta_casa_id); return cc ? `<p>Saldo da Conta da Casa (${esc(cc.nome)}): <strong style="font-size:20px;color:#6d28d9">${brl(saldoConta(cc))}</strong></p>` : ""; })() : ""}
     <form id="form-perfil-casa" style="margin-top:14px">
       <div><label>Porcentagem da casa (%)</label>
@@ -3533,6 +3560,13 @@ async function renderPerfilCasa() {
     await db.from("perfil_casa").update(dados).eq("id", perfilCasa.id);
     renderPerfilCasa();
   };
+  if ($("casa-ano")) $("casa-ano").addEventListener("change", e => { window.__anoCasa = e.target.value; renderPerfilCasa(); });
+  if ($("casa-mes")) $("casa-mes").addEventListener("change", e => { window.__mesCasa = e.target.value; renderPerfilCasa(); });
+  document.querySelectorAll(".casa-barra").forEach(barra => barra.addEventListener("click", () => {
+    const mm = Number(barra.dataset.mes), tt = barra.dataset.tipo;
+    detalharLista(`Casa · ${tt === "receita" ? "Receitas" : "Despesas"} · ${mesesAbrevCasa[mm-1]}/${anoCasaSel}`,
+      resumoCache.filter(l => l.casa && !l.interna && l.tipo === tt && noMes(l, anoCasaSel, mm)), tt);
+  }));
   if ($("casa-aprovar")) $("casa-aprovar").addEventListener("click", () => decidir(true));
   if ($("casa-recusar")) $("casa-recusar").addEventListener("click", () => decidir(false));
   $("form-perfil-casa").addEventListener("submit", async ev => {
