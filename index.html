@@ -4501,14 +4501,17 @@ function renderInicio() {
   const nomeProx = MESES[prox.getMonth()];
   const tituloProj = $("inicio-projetado-titulo");
   if (tituloProj) tituloProj.textContent = "Saldo Projetado";
-  const receitasPrevistas = soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "receita" && (l.data || "").startsWith(proxRef));
+  // Projetado considera até o último dia do mês atual (e o mês seguinte):
+  // pendência deste mês, recorrente ou prestação, não fica fora da conta.
+  const receitasPrevistas = soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "receita" && (l.data || "").slice(0, 7) <= proxRef);
   const vencimentosPrevistos = Math.max(0, soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "despesa" &&
-    ((l.cartao_id && l.fatura === proxRef) || (l.conta_id && (l.data || "").startsWith(proxRef)))) - pagoParcialEmAberto(null, proxRef));
+    ((l.cartao_id && (l.fatura || "") <= proxRef) || (l.conta_id && (l.data || "").slice(0, 7) <= proxRef)))
+    - pagoParcialEmAberto(null, proxRef) - pagoParcialEmAberto(null, `${ano}-${String(mes).padStart(2,"0")}`));
   const projetado = saldoContas + receitasPrevistas - vencimentosPrevistos;
   $("inicio-posso-gastar").innerHTML =
     `<div class="linha-fina" style="background:#ede9fe;border-radius:10px;padding:10px 12px"><span class="desc">Projeção para ${nomeProx[0].toUpperCase() + nomeProx.slice(1)}</span>
        <span class="valor" style="color:${projetado >= 0 ? "#2e7d4f" : "#b3261e"};font-weight:800;font-size:26px">${brl(projetado)}</span></div>
-     <p class="muted" style="margin:4px 0 0">Saldo atual ${brl(saldoContas)} + receitas previstas de ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos ${brl(vencimentosPrevistos)}</p>`;
+     <p class="muted" style="margin:4px 0 0">Saldo atual ${brl(saldoContas)} + receitas previstas até ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos até o fim de ${nomeProx} ${brl(vencimentosPrevistos)} (inclui o restante deste mês)</p>`;
   document.querySelectorAll("[data-gerenciar-cartao]").forEach(btn =>
     btn.addEventListener("click", () => abrirGerenciarCartoes(btn.dataset.gerenciarCartao)));
   document.querySelectorAll(".fatura-link[data-cartao]").forEach(btn =>
