@@ -3485,7 +3485,7 @@ async function consultar() {
   $("consulta-resumo").innerHTML = `<div class="item" style="text-align:center">${resumoHtml}</div>`;
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
     <div class="consulta-linha" data-id="${esc(l.id)}">
-      <div class="linha-fina" title="${esc(l.descricao)}" style="cursor:pointer">
+      <div class="linha-fina" style="cursor:pointer">
         <span><input type="checkbox" class="consulta-sel" data-id="${esc(l.id)}" aria-label="Selecionar lançamento"></span>
         <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
         <span class="desc">${esc(l.descricao)}${rotuloCasa(l)}</span>
