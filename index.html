@@ -3491,7 +3491,7 @@ async function consultar() {
   } else {
     if (tipoFiltro !== "despesa") resumoHtml += ` · Receitas <strong style="color:#2e7d4f">${brl(rec)}</strong>`;
     if (tipoFiltro !== "receita") resumoHtml += ` · Despesas <strong style="color:#b3261e">${brl(des)}</strong>`;
-    if (!tipoFiltro) resumoHtml += ` · Resultado <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong>`;
+    // Consulta soma receitas e despesas; resultado/balanço é no Painel.
   }
   $("consulta-resumo").innerHTML = `<div class="item" style="text-align:center">${resumoHtml}</div>`;
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
