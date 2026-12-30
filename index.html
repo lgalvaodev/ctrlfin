@@ -47,6 +47,13 @@
   .consulta-linha:nth-child(even) .linha-fina{background:#f1f1f4}
   body.escuro .consulta-linha:nth-child(even) .linha-fina{background:#2e1b4d}
   .linha-fina .valor{font-weight:700;min-width:92px;text-align:right;white-space:nowrap}
+  .icone-acao-linha{margin:0 0 0 4px;padding:5px;background:transparent;border:none;border-radius:8px;cursor:pointer;color:#7c3aed;line-height:0;vertical-align:middle}
+  .icone-acao-linha svg{width:20px;height:20px;display:block}
+  .acoes-linha{display:flex;gap:7px;justify-content:center;align-items:center}
+  .icone-acao-linha:hover{background:#ede9fe;color:#6d28d9}
+  body.escuro .icone-acao-linha{color:#c4b5fd}
+  body.escuro .icone-acao-linha:hover{background:#2e1b4d;color:#fff}
+
   .fatura-link{transition:opacity .15s}
   .fatura-link:hover{color:#6d28d9 !important}
   body.escuro .fatura-link:hover{color:#c4b5fd !important}
@@ -247,10 +254,10 @@
     body.escuro .pill-status:focus::after,body.escuro .pill-status:active::after{background:#ede9fe;color:#2e1065}
   }
   @media(min-width:900px){
-    .consulta-cabecalho{display:grid;grid-template-columns:34px 104px 1fr 150px 110px 206px 96px 132px;gap:7px;
+    .consulta-cabecalho{display:grid;grid-template-columns:34px 104px 1fr 150px 110px 206px 96px 118px 76px;gap:7px;
       padding:6px 8px;border-bottom:2px solid var(--roxo-200);margin-top:12px;
       font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-    #lista-consulta .linha-fina{display:grid;grid-template-columns:34px 104px 1fr 150px 110px 206px 96px 132px;
+    #lista-consulta .linha-fina{display:grid;grid-template-columns:34px 104px 1fr 150px 110px 206px 96px 118px 76px;
       gap:7px;padding:4px 8px;font-size:13px;align-items:center}
     #lista-consulta .linha-fina .desc{font-weight:600}
     #lista-consulta .linha-fina .cat{color:var(--ink)}
@@ -288,7 +295,9 @@
   .uma-linha-grade{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
   .uma-linha-grade input{font-size:15px;padding:10px 12px}
   main>*{width:100%;box-sizing:border-box}
-  .card{width:100%;box-sizing:border-box;min-width:0;overflow:hidden}.consulta-rolagem{overflow-x:auto;max-width:100%}
+  .card{width:100%;box-sizing:border-box;min-width:0;overflow:hidden}
+  /* listas suspensas (tags, caixas) abrem por cima do card, sem corte */
+  #pagina-lancamentos .card{overflow:visible}.consulta-rolagem{overflow-x:auto;max-width:100%}
   .topo-marca{display:flex;align-items:center;gap:12px}
   .logo-topo{width:46px;height:46px;flex:0 0 auto}
   html{scrollbar-gutter:stable;overflow-y:scroll;overflow-x:hidden}body{overflow-x:hidden}
@@ -348,11 +357,11 @@
   @media(max-width:899px){
     #lista-consulta{overflow-x:auto;-webkit-overflow-scrolling:touch}
     #lista-consulta .linha-fina{display:grid;min-width:856px;
-      grid-template-columns:34px 84px 240px 110px 90px 120px 96px 100px;gap:7px;align-items:center}
+      grid-template-columns:34px 84px 240px 110px 90px 120px 96px 100px 76px;gap:7px;align-items:center}
     #lista-consulta .linha-fina .cat{display:block}
   }
   @media(max-width:899px){
-    .consulta-cabecalho{display:grid;min-width:856px;grid-template-columns:34px 84px 240px 110px 90px 120px 96px 100px;
+    .consulta-cabecalho{display:grid;min-width:856px;grid-template-columns:34px 84px 240px 110px 90px 120px 96px 100px 76px;
       gap:7px;padding:6px 8px;border-bottom:2px solid var(--roxo-200);margin-top:12px;
       font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   }
@@ -1608,7 +1617,7 @@
           <span class="muted" id="barra-selecao-msg"></span>
         </div>
         <div class="consulta-rolagem">
-        <div class="consulta-cabecalho"><span></span><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Conta / Cartão</span><span>Situação</span><span style="text-align:right">Valor</span></div>
+        <div class="consulta-cabecalho"><span></span><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Conta / Cartão</span><span>Situação</span><span style="text-align:right">Valor</span><span style="text-align:center">Ação</span></div>
         <div id="lista-consulta"></div>
         </div>
       </div>
@@ -3456,9 +3465,13 @@ async function consultar() {
         <span class="cat tag-celula">${(l.tags && l.tags.length) ? l.tags.map(t => `<span class="pill-tag-consulta">${esc(t)}</span>`).join(" ") : ""}</span>
         <span class="cat">${l.cartao_id ? "💳 " + esc(nomeDe(cartoesCache, l.cartao_id)) + (l.fatura ? ` <small style="font-size:10.5px;color:var(--muted)">${["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"][parseInt(l.fatura.split("-")[1]) - 1]}/${l.fatura.slice(2, 4)}</small>` : "") : (l.conta_id ? "🏦 " + esc(nomeDe(contasCache, l.conta_id)) : "")}</span>
         <span class="status-celula">${seloSituacao(l)}</span>
-        <span class="valor" style="color:${l.tipo === "receita" || Number(l.valor) < 0 ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" || Number(l.valor) < 0 ? "+" : "−"} ${brl(Math.abs(l.valor))}</span>
+        <span class="valor" style="color:${l.tipo === "receita" || Number(l.valor) < 0 ? "#2e7d4f" : "#b3261e"}">${l.tipo === "receita" || Number(l.valor) < 0 ? "+" : "−"} ${brl(Math.abs(l.valor))}
+          </span>
+        <span class="acoes-linha"><button type="button" class="btn-editar-linha icone-acao-linha" title="Alterar lançamento" aria-label="Alterar lançamento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h9M20 12v7a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3 19V5.5A1.5 1.5 0 0 1 4.5 4H13" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/><g stroke="#111" stroke-width="1.7" stroke-linejoin="round"><path d="M13.2 5.4l5.4 5.4-8.2 8.2-4.9 1.3 1.3-4.9z" fill="#f5a623"/><path d="M16.6 2.6a1.8 1.8 0 0 1 2.5 0l2.3 2.3a1.8 1.8 0 0 1 0 2.5l-2.8 3.4-5.4-5.4z" fill="#ef4444"/><path d="M6.8 15.4l3.6 3.6-4.9 1.3z" fill="#fde68a"/></g></svg></button><button type="button" class="btn-clonar-linha icone-acao-linha" title="Clonar lançamento" aria-label="Clonar lançamento"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="16" rx="2" fill="#bfdbfe" stroke="#2563eb" stroke-width="1.4"/><rect x="8" y="6" width="13" height="16" rx="2" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/><path d="M11.5 11h6M11.5 14.5h6M11.5 18h4" stroke="#93c5fd" stroke-width="1.6" stroke-linecap="round"/></svg></button></span>
+
       </div>
       <form class="consulta-item oculto" data-id="${esc(l.id)}">
+        <div class="banner-copia oculto" style="background:#d1fae5;border:2px solid #047857;border-radius:12px;padding:10px 14px;color:#065f46;font-weight:600;margin-bottom:12px">Cópia de ${esc(l.descricao)} (${esc((l.data || "").split("-").reverse().join("/"))}). O original fica como está.</div>
         <div class="grade2">
           <div><label>Tipo *</label><select name="tipo">
             <option value="despesa" ${l.tipo === "despesa" && Number(l.valor) >= 0 ? "selected" : ""}>Despesa</option>
@@ -3493,15 +3506,28 @@ async function consultar() {
           <div class="fatura-edit ${l.cartao_id ? "" : "oculto"}"><label>Fatura</label>
             <select name="fatura">${opcoesFatura(l.fatura)}</select></div>
         </div>
-        <label style="font-weight:400"><input type="checkbox" name="casa_edit" ${(l.tipo === "receita" ? l.faz_parte_porcentagem !== false : l.casa) ? "checked" : ""} style="width:auto"> ${l.tipo === "receita" ? "Conta para a cota da Casa" : "Despesa da Casa"}</label>
-        <label style="font-weight:400"><input type="checkbox" name="recorrente" ${l.recorrente ? "checked" : ""} style="width:auto"> Recorrente (repete todo mês)</label>
-        <label>Tags (pode marcar mais de uma)</label>
-        <div>${TAGS.map(t => `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
-          <input type="checkbox" name="tag" value="${esc(t)}" ${(l.tags || []).includes(t) ? "checked" : ""} style="width:auto"> ${esc(t)}</label>`).join("")}</div>
+        <div class="grade2">
+          <div><label class="casa-edit-rotulo">${l.tipo === "receita" ? "🏠 Conta para a cota da Casa?" : "🏠 Despesa da Casa?"}</label>
+            <input type="checkbox" name="casa_edit" class="oculto" ${(l.tipo === "receita" ? l.faz_parte_porcentagem !== false : l.casa) ? "checked" : ""}>
+            <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:30px;box-sizing:border-box;align-items:stretch">
+              <button type="button" class="casa-edit-nao" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px">${l.tipo === "receita" ? "Não" : "Pessoal"}</button>
+              <button type="button" class="casa-edit-sim" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px">${l.tipo === "receita" ? "Sim" : "Casa"}</button>
+            </div><div class="muted casa-edit-ajuda" style="font-size:11px;margin-top:3px">${l.tipo === "receita" ? "Esta receita entra na cota do mês. O lançamento continua privado." : "Entra no balanço da Casa e fica visível para o parceiro."}</div></div>
+          <div><label>🔁 Recorrente</label>
+            <input type="checkbox" name="recorrente" class="oculto" ${l.recorrente ? "checked" : ""}>
+            <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:30px;box-sizing:border-box;align-items:stretch">
+              <button type="button" class="rec-edit-nao" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px">Não</button>
+              <button type="button" class="rec-edit-sim" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px">Sim</button>
+            </div></div>
+        </div>
+        ${l.parcelamento_id ? `<p class="muted" style="margin:8px 0">🧾 Parcelado: parcela ${l.parcela_numero} de ${l.parcela_total}${l.parcelamento_total ? ` · compra de ${brl(l.parcelamento_total)}` : ""}. Para mudar o parcelamento, exclua esta e as seguintes e lance de novo.</p>` : ""}
+        <label>Tags — toque para marcar</label>
+        <div>${TAGS.map(t => `<label style="display:inline-block;margin:4px 6px 4px 0;font-weight:400">
+          <input type="checkbox" name="tag" class="oculto" value="${esc(t)}" ${(l.tags || []).includes(t) ? "checked" : ""}>
+          <button type="button" class="tag-edit-pill" data-tag="${esc(t)}" style="margin:0;border-radius:999px;padding:5px 14px;font-size:13px;cursor:pointer;${(l.tags || []).includes(t) ? "background:#ede9fe;border:2px solid #c4b5fd;color:#6d28d9;font-weight:700" : "background:transparent;border:1px solid #c4b5fd;color:#6d28d9"}">${esc(t)}${(l.tags || []).includes(t) ? " ×" : ""}</button></label>`).join("")}</div>
         <label>Observações</label><textarea name="observacoes" rows="2">${esc(l.observacoes || "")}</textarea>
         <div class="auditoria-lanc muted" style="font-size:12px;margin:8px 0"></div>
-        <button type="submit">Salvar alterações</button>
-        <button type="button" class="secundario btn-duplicar">Duplicar lançamento</button>
+        <button type="submit" class="btn-salvar-edit">Salvar alterações</button>
         <button type="button" class="secundario btn-excluir-modal">🗑️ Excluir</button>
         <span class="muted msg"></span>
       </form>
@@ -3509,11 +3535,19 @@ async function consultar() {
     : `<p class="muted">Nenhum lançamento encontrado com esses filtros.</p>`;
 
   document.querySelectorAll(".consulta-linha").forEach(linha => {
+    const abrirEdicao = modo => {
+      const formEd = linha.querySelector("form.consulta-item");
+      formEd.dataset.modo = modo;
+      formEd.querySelector(".banner-copia").classList.toggle("oculto", modo !== "copia");
+      formEd.querySelector(".btn-salvar-edit").textContent = modo === "copia" ? "Salvar cópia" : "Salvar alterações";
+      formEd.querySelector(".btn-excluir-modal").classList.toggle("oculto", modo === "copia");
+      abrirModal(modo === "copia" ? "⧉ Clonar lançamento" : "✏️ Alterar lançamento", formEd, null, true);
+      if (modo !== "copia") carregarAuditoriaLancamento(formEd);
+    };
     linha.querySelector(".linha-fina").addEventListener("click", ev => {
       if (ev.target.classList.contains("consulta-sel")) return;
-      const formEd = linha.querySelector("form.consulta-item");
-      abrirModal("✏️ Lançamento", formEd);
-      carregarAuditoriaLancamento(formEd);
+      if (ev.target.closest(".btn-clonar-linha")) { abrirEdicao("copia"); return; }
+      abrirEdicao("alterar");
     });
   });
   document.querySelectorAll(".consulta-sel").forEach(cb =>
@@ -3522,6 +3556,38 @@ async function consultar() {
 
   document.querySelectorAll("form.consulta-item").forEach(form => {
     const id = form.dataset.id;
+    const pintarEdit = () => {
+      const receita = form.elements.tipo.value === "receita";
+      const casaLigado = form.elements.casa_edit.checked;
+      form.querySelector(".casa-edit-rotulo").textContent = receita ? "🏠 Conta para a cota da Casa?" : "🏠 Despesa da Casa?";
+      form.querySelector(".casa-edit-nao").textContent = receita ? "Não" : "Pessoal";
+      form.querySelector(".casa-edit-sim").textContent = receita ? "Sim" : "Casa";
+      form.querySelector(".casa-edit-ajuda").textContent = receita
+        ? "Esta receita entra na cota do mês. O lançamento continua privado."
+        : "Entra no balanço da Casa e fica visível para o parceiro.";
+      const pintarPar = (nao, sim, ligado) => {
+        nao.style.background = ligado ? "transparent" : "#6d28d9";
+        nao.style.color = ligado ? "#6d28d9" : "#fff";
+        sim.style.background = ligado ? "#6d28d9" : "transparent";
+        sim.style.color = ligado ? "#fff" : "#6d28d9";
+      };
+      pintarPar(form.querySelector(".casa-edit-nao"), form.querySelector(".casa-edit-sim"), casaLigado);
+      pintarPar(form.querySelector(".rec-edit-nao"), form.querySelector(".rec-edit-sim"), form.elements.recorrente.checked);
+    };
+    form.querySelector(".casa-edit-nao").addEventListener("click", () => { form.elements.casa_edit.checked = false; pintarEdit(); });
+    form.querySelector(".casa-edit-sim").addEventListener("click", () => { form.elements.casa_edit.checked = true; pintarEdit(); });
+    form.querySelector(".rec-edit-nao").addEventListener("click", () => { form.elements.recorrente.checked = false; pintarEdit(); });
+    form.querySelector(".rec-edit-sim").addEventListener("click", () => { form.elements.recorrente.checked = true; pintarEdit(); });
+    form.querySelectorAll(".tag-edit-pill").forEach(pill => pill.addEventListener("click", () => {
+      const cb = [...form.querySelectorAll('input[name="tag"]')].find(x => x.value === pill.dataset.tag);
+      if (!cb) return;
+      cb.checked = !cb.checked;
+      pill.textContent = pill.dataset.tag + (cb.checked ? " ×" : "");
+      pill.style.background = cb.checked ? "#ede9fe" : "transparent";
+      pill.style.border = cb.checked ? "2px solid #c4b5fd" : "1px solid #c4b5fd";
+      pill.style.fontWeight = cb.checked ? "700" : "400";
+    }));
+    pintarEdit();
     form.querySelector(".cartao-edit").addEventListener("change", e => {
       if (e.target.value) form.elements.conta_id.value = "";
       form.querySelector(".fatura-edit").classList.toggle("oculto", !e.target.value);
@@ -3541,6 +3607,8 @@ async function consultar() {
       form.elements.categoria_id.innerHTML = `<option value="">Sem categoria</option>` +
         lista.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("");
       if (lista.some(c => c.id === atual)) form.elements.categoria_id.value = atual;
+      form.elements.casa_edit.checked = form.elements.tipo.value === "receita";
+      pintarEdit();
     });
     form.querySelector(".valor-edit").addEventListener("blur", e => {
       e.target.value = formatarValor(e.target.value);
@@ -3559,6 +3627,48 @@ async function consultar() {
       }
       if (form.elements.situacao.value === "na_fatura" && !form.elements.cartao_id.value) {
         await avisar("Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.");
+        return;
+      }
+      if (tipoEdit === "receita" && form.elements.casa_edit.checked) {
+        const padrao = resumoCache
+          .filter(l => l.id !== id && l.tipo === "receita" && l.pago && !l.interna && l.faz_parte_porcentagem !== false)
+          .map(l => Number(l.valor)).sort((a, b) => a - b);
+        if (padrao.length >= 3) {
+          const mediana = padrao[Math.floor(padrao.length / 2)];
+          if (mediana > 0 && Math.abs(valorEdit) > mediana * 2.5) {
+            const seguir = await confirmar(
+              `Esta receita de ${brl(Math.abs(valorEdit))} está bem acima do seu padrão (${brl(mediana)}).\n\nEla conta mesmo para a cota da Casa? Se for venda de bem, empréstimo ou resgate, volte e marque Não no interruptor.`,
+              "Conta para a cota");
+            if (!seguir) return;
+          }
+        }
+      }
+      if (form.dataset.modo === "copia") {
+        const orig = consultaCache.find(x => x.id === id);
+        const copia = { ...orig };
+        delete copia.id; delete copia.criado_em; delete copia.atualizado_em;
+        copia.descricao = form.elements.descricao.value.trim() || orig.descricao;
+        copia.tipo = tipoEdit === "estorno" ? "despesa" : tipoEdit;
+        copia.valor = tipoEdit === "estorno" ? -Math.abs(valorEdit) : Math.abs(valorEdit);
+        copia.data = form.elements.data.value || orig.data;
+        copia.categoria_id = form.elements.categoria_id.value || null;
+        copia.conta_id = form.elements.conta_id.value || null;
+        copia.cartao_id = form.elements.cartao_id.value || null;
+        copia.fatura = form.elements.cartao_id.value ? form.elements.fatura.value : null;
+        copia.tags = [...form.querySelectorAll('input[name="tag"]')].filter(c => c.checked).map(c => c.value);
+        copia.pago = form.elements.situacao.value === "pago";
+        copia.recorrente = form.elements.recorrente.checked;
+        copia.casa = tipoEdit === "receita" ? false : form.elements.casa_edit.checked;
+        copia.faz_parte_porcentagem = tipoEdit === "receita" ? form.elements.casa_edit.checked : null;
+        copia.observacoes = form.elements.observacoes.value.trim() || null;
+        copia.parcelamento_id = null; copia.parcela_numero = null;
+        copia.parcela_total = null; copia.parcelamento_total = null;
+        copia.origem = "duplicado"; copia.identificador_externo = null;
+        copia.criado_por = perfil?.id; copia.dono_id = perfil?.id;
+        const { error } = await db.from("lancamentos").insert([copia]);
+        if (error) { await avisar("Erro: " + error.message); return; }
+        fecharTodosModais(); consultar(); carregarLancamentos();
+        await avisar("Cópia salva ✓ O lançamento original ficou como estava.");
         return;
       }
       const { error } = await db.from("lancamentos").update({
@@ -3600,35 +3710,6 @@ async function consultar() {
       const { error } = await qEx;
       if (error) { await avisar("Erro: " + error.message); return; }
       else { fecharTodosModais(); consultar(); carregarLancamentos(); }
-    });
-    form.querySelector(".btn-duplicar").addEventListener("click", async () => {
-      if (form.elements.situacao.value === "na_fatura" && !form.elements.cartao_id.value) {
-        await avisar("Situação Na fatura é só para lançamento no cartão. Selecione um cartão ou mude a situação.");
-        return;
-      }
-      const orig = consultaCache.find(x => x.id === id);
-      const copia = { ...orig };
-      delete copia.id; delete copia.criado_em; delete copia.atualizado_em;
-      copia.descricao = form.elements.descricao.value.trim() || orig.descricao;
-      const tipoDup = form.elements.tipo.value;
-      const valorDup = parseValorBR(form.elements.valor.value);
-      copia.tipo = tipoDup === "estorno" ? "despesa" : tipoDup;
-      copia.valor = valorDup !== 0 && isFinite(valorDup)
-        ? (tipoDup === "estorno" ? -Math.abs(valorDup) : Math.abs(valorDup)) : orig.valor;
-      copia.data = form.elements.data.value || orig.data;
-      copia.categoria_id = form.elements.categoria_id.value || null;
-      copia.conta_id = form.elements.conta_id.value || null;
-      copia.cartao_id = form.elements.cartao_id.value || null;
-      copia.fatura = form.elements.cartao_id.value ? form.elements.fatura.value : null;
-      copia.tags = [...form.querySelectorAll('input[name="tag"]')].filter(c => c.checked).map(c => c.value);
-      copia.pago = form.elements.situacao.value === "pago";
-      copia.recorrente = form.elements.recorrente.checked;
-      copia.observacoes = form.elements.observacoes.value.trim() || null;
-      copia.origem = "duplicado"; copia.identificador_externo = null; copia.criado_por = perfil?.id; copia.dono_id = perfil?.id;
-      const { error } = await db.from("lancamentos").insert([copia]);
-      if (error) { await avisar("Erro: " + error.message); return; }
-      form.querySelector(".msg").textContent = "Duplicado ✓";
-      if (!error) { consultar(); carregarLancamentos(); }
     });
   });
 }
