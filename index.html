@@ -3914,7 +3914,7 @@ const TONS_ROXO = ["#4c1d95","#6d28d9","#7c3aed","#8b5cf6","#a78bfa","#c4b5fd"];
 const soma = (lista, filtro) => lista.filter(filtro).reduce((a,l) => a + Number(l.valor || 0), 0);
 const noMes = (l, ano, mes) => (l.data || "").slice(0,7) === `${ano}-${String(mes).padStart(2,"0")}`;
 
-function kpisHtml(rec, des, pendente, periodo) {
+function kpisHtml(rec, des, pendente, periodo, rotulos) {
   const sufixo = periodo || "do mês";
   const saldo = rec - des;
   const classeSaldo = saldo > 0 ? "kpi-saldo-positivo" : saldo < 0 ? "kpi-saldo-negativo" : "kpi-saldo-zero";
@@ -3922,9 +3922,9 @@ function kpisHtml(rec, des, pendente, periodo) {
   const iconeSaldo = saldo > 0 ? joinha : saldo < 0 ? joinha.replace("<svg", '<svg class="joinha-baixo"') : "=";
   const corSaldo = saldo > 0 ? "#047857" : saldo < 0 ? "#be123c" : "#7c3aed";
   return `
-    <div class="kpi kpi-receita"><div class="kpi-topo"><span class="kpi-icone">↑</span><div class="rotulo">Receitas ${sufixo}</div></div><div class="numero" style="color:#047857">${brl(rec)}</div></div>
-    <div class="kpi kpi-despesa"><div class="kpi-topo"><span class="kpi-icone">↓</span><div class="rotulo">Despesas ${sufixo}</div></div><div class="numero" style="color:#be123c">${brl(des)}</div></div>
-    <div class="kpi ${classeSaldo}"><div class="kpi-topo"><span class="kpi-icone">${iconeSaldo}</span><div class="rotulo">Saldo ${sufixo}</div></div><div class="numero" style="color:${corSaldo}">${brl(saldo)}</div></div>
+    <div class="kpi kpi-receita"><div class="kpi-topo"><span class="kpi-icone">↑</span><div class="rotulo">${rotulos ? rotulos[0] : "Receitas " + sufixo}</div></div><div class="numero" style="color:#047857">${brl(rec)}</div></div>
+    <div class="kpi kpi-despesa"><div class="kpi-topo"><span class="kpi-icone">↓</span><div class="rotulo">${rotulos ? rotulos[1] : "Despesas " + sufixo}</div></div><div class="numero" style="color:#be123c">${brl(des)}</div></div>
+    <div class="kpi ${classeSaldo}"><div class="kpi-topo"><span class="kpi-icone">${iconeSaldo}</span><div class="rotulo">${rotulos ? rotulos[2] : "Saldo " + sufixo}</div></div><div class="numero" style="color:${corSaldo}">${brl(saldo)}</div></div>
 `;
 }
 
@@ -4184,7 +4184,7 @@ async function renderPerfilCasa() {
   const maiorCasa = Math.max(...anoCasa.flatMap(m => [m.rec, m.des]), 1);
   const graficoCasa = `<h3 style="margin:18px 0 4px">📈 Casa no ano (Cotas x Despesas)</h3>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin:6px 0;flex-wrap:wrap;max-width:100%;box-sizing:border-box;padding-right:2px"><div style="flex:0 1 150px;min-width:0"><label>Mês</label><select id="casa-mes"><option value="0" ${mesCasaSel === 0 ? "selected" : ""}>Ano inteiro</option>${["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].map((n,i) => `<option value="${i+1}" ${i+1 === mesCasaSel ? "selected" : ""}>${n}</option>`).join("")}</select></div><div style="flex:0 1 110px;min-width:0"><label>Ano</label><select id="casa-ano">${[...new Set([ano + 1, ano, ...resumoCache.map(l => Number((l.data || "").slice(0,4))).filter(Boolean)])].sort((a,b) => b - a).map(a => `<option ${a === anoCasaSel ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
-    <div class="kpis" style="margin:8px 0">${kpisHtml(cotasGrafico ? cotasGrafico.filter(c => mesCasaSel === 0 || c.mes === mesCasaSel).reduce((t, c) => t + Number(c.cota || 0), 0) : soma((lancsAno || []).filter(l => mesCasaSel === 0 || noMes(l, anoCasaSel, mesCasaSel)), l => l.tipo === "receita" && l.pago && fazParte(l)) * pct / 100, soma(casaAno.filter(l => mesCasaSel === 0 || noMes(l, anoCasaSel, mesCasaSel)), l => !l.interna && l.tipo === "despesa"), 0, mesCasaSel === 0 ? "do ano" : "do mês")}</div>
+    <div class="kpis" style="margin:8px 0">${kpisHtml(cotasGrafico ? cotasGrafico.filter(c => mesCasaSel === 0 || c.mes === mesCasaSel).reduce((t, c) => t + Number(c.cota || 0), 0) : soma((lancsAno || []).filter(l => mesCasaSel === 0 || noMes(l, anoCasaSel, mesCasaSel)), l => l.tipo === "receita" && l.pago && fazParte(l)) * pct / 100, soma(casaAno.filter(l => mesCasaSel === 0 || noMes(l, anoCasaSel, mesCasaSel)), l => !l.interna && l.tipo === "despesa"), 0, mesCasaSel === 0 ? "do ano" : "do mês", mesCasaSel === 0 ? ["Cotas da casa no ano", "Despesas assumidas no ano", "Resultado apurado do ano"] : ["Cotas da casa no mês", "Despesas assumidas no mês", "Resultado apurado do mês"])}</div>
     <p class="muted" style="margin:0 0 8px">Só lançamentos marcados Casa · Clique em uma barra para detalhar o mês · <span style="color:#2e9e6b">■ Cotas da casa</span> <span style="color:#e5484d">■ Despesas</span></p>
     <div class="grafico-barras">` + anoCasa.map(m => `
       <div class="grafico-mes">
