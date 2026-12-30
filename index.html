@@ -1459,6 +1459,12 @@
         <h3 id="cat-nova-titulo">Nova categoria de despesa</h3>
         <form id="form-categoria">
           <div><label>Nome *</label><input name="nome" id="cat-nova-nome" required placeholder="Ex.: Mercado, Transporte, Saúde"></div>
+          <div id="cat-nova-cota-wrap" class="oculto"><label>Conta para a cota da Casa? (padrão ao lançar)</label>
+            <select name="faz_parte_porcentagem" id="cat-nova-cota">
+              <option value="">Sem padrão (nasce Sim)</option>
+              <option value="true">Sim, conta para a cota</option>
+              <option value="false">Não, fica fora da regra</option>
+            </select></div>
           <button type="submit">Adicionar</button> <span class="muted msg"></span>
         </form>
       </div>
@@ -1512,12 +1518,12 @@
             <div id="lanc-tags-escolhidas"></div><div id="lanc-tags-lista" class="oculto"></div></div>
             <div id="lanc-tags"></div></div>
           <div class="lanc-obs"><label>Observações</label><textarea name="observacoes" rows="1"></textarea></div>
-          <div><label>🏠 Casa ou Pessoal</label>
+          <div><label id="casa-rotulo">🏠 Despesa da Casa?</label>
             <input type="checkbox" name="casa" id="lanc-casa" class="oculto">
             <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:30px;box-sizing:border-box;align-items:stretch">
               <button type="button" id="casa-pessoal" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:#6d28d9;color:#fff">Pessoal</button>
               <button type="button" id="casa-casa" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px;background:transparent;color:#6d28d9">Casa</button>
-            </div></div>
+            </div><div class="muted" id="casa-ajuda" style="font-size:11px;margin-top:3px">Entra no balanço da Casa e fica visível para o parceiro.</div></div>
           <div class="lanc-recorrente"><label>🔁 Recorrente</label>
             <input type="checkbox" name="recorrente" id="lanc-recorrente" class="oculto">
             <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:30px;box-sizing:border-box;align-items:stretch">
@@ -2022,6 +2028,12 @@ function renderCategorias() {
         <strong>${esc(c.nome)}</strong>
         <form class="form-editar oculto">
           <div><label>Nome *</label><input name="nome" value="${esc(c.nome)}" required></div>
+          ${c.tipo === "receita" ? `<div><label>Conta para a cota da Casa? (padrão ao lançar)</label>
+            <select name="faz_parte_porcentagem">
+              <option value="" ${c.faz_parte_porcentagem === null || c.faz_parte_porcentagem === undefined ? "selected" : ""}>Sem padrão (nasce Sim)</option>
+              <option value="true" ${c.faz_parte_porcentagem === true ? "selected" : ""}>Sim, conta para a cota</option>
+              <option value="false" ${c.faz_parte_porcentagem === false ? "selected" : ""}>Não, fica fora da regra</option>
+            </select></div>` : ""}
           <button type="submit">Salvar</button> <span class="muted msg"></span>
         </form></div>`).join("")
     : `<p class="muted">Nenhuma categoria de ${abaCategoria} cadastrada ainda.</p>`;
@@ -2311,12 +2323,18 @@ document.querySelectorAll(".cat-aba").forEach(aba =>
     document.querySelectorAll(".cat-aba").forEach(a =>
       a.classList.toggle("ativa", a.dataset.catTipo === abaCategoria));
     $("cat-nova-titulo").textContent = `Nova categoria de ${abaCategoria}`;
+    $("cat-nova-cota-wrap").classList.toggle("oculto", abaCategoria !== "receita");
     $("cat-nova-nome").placeholder = abaCategoria === "receita"
       ? "Ex.: Salário, Rendimentos, Reembolso"
       : "Ex.: Mercado, Transporte, Saúde";
     renderCategorias();
   }));
-ligar("form-categoria", "categorias", d => { d.tipo = abaCategoria; return d; });
+ligar("form-categoria", "categorias", d => {
+  d.tipo = abaCategoria;
+  d.faz_parte_porcentagem = abaCategoria === "receita" && d.faz_parte_porcentagem !== null
+    ? d.faz_parte_porcentagem === "true" : null;
+  return d;
+});
 ligar("form-tag", "tags");
 
 
@@ -2340,6 +2358,7 @@ async function carregarLancamentos() {
   $("lanc-conta").innerHTML = op(contasCache, "Sem conta");
   $("lanc-cartao").innerHTML = op(cartoesCache, "Sem cartão");
   atualizarDestinoImportacao();
+  atualizarPctCasa();
   carregarResumo();
 }
 
@@ -2352,7 +2371,12 @@ function filtrarCategoriasLancamento() {
     lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
   if (lista.some(x => x.id === atual)) $("lanc-categoria").value = atual;
 }
-$("lanc-tipo").addEventListener("change", () => { filtrarCategoriasLancamento(); atualizarSituacaoNovoLancamento(); });
+$("lanc-tipo").addEventListener("change", () => {
+  filtrarCategoriasLancamento(); atualizarSituacaoNovoLancamento();
+  $("lanc-casa").dataset.manual = "";
+  $("lanc-casa").checked = padraoInterruptorCasa();
+  pintarCasaPessoal();
+});
 
 const parseValorBR = v => {
   const t = String(v ?? "").trim().replace(/R\$/g, "").replace(/\s/g, "");
@@ -2683,7 +2707,13 @@ $("form-lancamento").addEventListener("submit", async ev => {
   delete dados.situacao;
   if (!dados.cartao_id || !dados.fatura) dados.fatura = null;
   dados.recorrente = ev.target.elements.recorrente.checked;
-  dados.casa = ev.target.elements.casa.checked;
+  if (dados.tipo === "receita") {
+    dados.faz_parte_porcentagem = ev.target.elements.casa.checked;
+    dados.casa = false;
+  } else {
+    dados.casa = ev.target.elements.casa.checked;
+    dados.faz_parte_porcentagem = null;
+  }
   dados.valor = parseValorBR(dados.valor);
   if (!isFinite(dados.valor) || dados.valor <= 0) {
     await avisar("Valor inválido: informe um valor maior que zero. Para crédito na fatura, escolha o tipo Crédito/estorno.");
@@ -2708,6 +2738,20 @@ $("form-lancamento").addEventListener("submit", async ev => {
   if (parcelado && dados.tipo !== "despesa") {
     await avisar("Parcelado é para despesa. Para receita ou estorno, desligue o Parcelado.");
     return;
+  }
+  if (dados.tipo === "receita" && dados.faz_parte_porcentagem) {
+    const padrao = resumoCache
+      .filter(l => l.tipo === "receita" && l.pago && !l.interna && l.faz_parte_porcentagem !== false)
+      .map(l => Number(l.valor)).sort((a, b) => a - b);
+    if (padrao.length >= 3) {
+      const mediana = padrao[Math.floor(padrao.length / 2)];
+      if (mediana > 0 && dados.valor > mediana * 2.5) {
+        const seguir = await confirmar(
+          `Esta receita de ${brl(dados.valor)} está bem acima do seu padrão (${brl(mediana)}).\n\nEla conta mesmo para a cota da Casa? Se for venda de bem, empréstimo ou resgate, volte e marque Não no interruptor.`,
+          "Conta para a cota");
+        if (!seguir) return;
+      }
+    }
   }
   let lote = [dados];
   if (parcelado) {
@@ -2753,7 +2797,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
     : lote.length > 1
     ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
     : "Lançamento salvo ✓";
-  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); pintarCasaPessoal(); pintarRecorrente(); $("lanc-parcelado").checked = false; valorParceladoEhParcela = false; pintarParcelado(); atualizarParcelado(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
+  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); $("lanc-casa").dataset.manual = ""; $("lanc-casa").checked = padraoInterruptorCasa(); pintarCasaPessoal(); pintarRecorrente(); $("lanc-parcelado").checked = false; valorParceladoEhParcela = false; pintarParcelado(); atualizarParcelado(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
 
 
@@ -3445,6 +3489,7 @@ async function consultar() {
           <div class="fatura-edit ${l.cartao_id ? "" : "oculto"}"><label>Fatura</label>
             <select name="fatura">${opcoesFatura(l.fatura)}</select></div>
         </div>
+        <label style="font-weight:400"><input type="checkbox" name="casa_edit" ${(l.tipo === "receita" ? l.faz_parte_porcentagem !== false : l.casa) ? "checked" : ""} style="width:auto"> ${l.tipo === "receita" ? "Conta para a cota da Casa" : "Despesa da Casa"}</label>
         <label style="font-weight:400"><input type="checkbox" name="recorrente" ${l.recorrente ? "checked" : ""} style="width:auto"> Recorrente (repete todo mês)</label>
         <label>Tags (pode marcar mais de uma)</label>
         <div>${TAGS.map(t => `<label style="display:inline-block;margin:4px 10px 4px 0;font-weight:400">
@@ -3524,6 +3569,8 @@ async function consultar() {
         tags: [...form.querySelectorAll('input[name="tag"]')].filter(c => c.checked).map(c => c.value),
         pago: form.elements.situacao.value === "pago",
         recorrente: form.elements.recorrente.checked,
+        casa: tipoEdit === "receita" ? false : form.elements.casa_edit.checked,
+        faz_parte_porcentagem: tipoEdit === "receita" ? form.elements.casa_edit.checked : null,
         observacoes: form.elements.observacoes.value.trim() || null,
         atualizado_em: new Date().toISOString(),
       }).eq("id", id);
@@ -3712,6 +3759,11 @@ async function renderPerfilCasa() {
     const renda = soma(meus, l => l.tipo === "receita" && l.pago && fazParte(l));
     const cotaBanco = cotaDe(cotasAnoAtual, mes, pid);
     const cota = cotaBanco !== null ? cotaBanco : renda * pct / 100;
+    const foraBanco = cotasAnoAtual
+      ? Number((cotasAnoAtual.find(c => c.mes === mes && c.pessoa === pid) || {}).fora_regra || 0)
+      : null;
+    const foraRegra = foraBanco !== null ? foraBanco
+      : soma(meus, l => l.tipo === "receita" && l.pago && !fazParte(l));
     const pagou = soma(meus, l => l.tipo === "despesa" && l.casa);
     const acerto = cota - pagou;
     const nome = pid === perfil.id ? (perfil.nome || "Você") : "Parceiro(a)";
@@ -3720,6 +3772,7 @@ async function renderPerfilCasa() {
       : `<strong style="color:#047857">A casa te deve: ${brl(-acerto)}</strong>`;
     return `<div class="item"><strong>${esc(nome)}</strong><br>
       ${pid === perfil.id ? `Receitas na regra: ${brl(renda)} · ` : ""}Cota (${pct}%): ${brl(cota)}<br>
+      ${foraRegra > 0.005 ? `Fora da regra no mês: ${brl(foraRegra)}<br>` : ""}
       Já pagou pela casa: ${brl(pagou)}<br>
       ${linhaAcerto}</div>`;
   }).join("");
@@ -3900,15 +3953,48 @@ function abrirTransferencia() {
     fecharModal(); carregarLancamentos(); consultar();
   });
 }
+let pctCasaAtual = null;
+async function atualizarPctCasa() {
+  try {
+    const { data } = await db.from("perfil_casa").select("porcentagem").limit(1);
+    pctCasaAtual = data && data[0] ? Number(data[0].porcentagem) : null;
+  } catch (e) { pctCasaAtual = null; }
+  pintarCasaPessoal();
+}
+function sugestaoForaDaRegra(texto) {
+  return /reembolso|venda de|vendi|empr[eé]stimo|resgate|fgts|heran[çc]a|doa[çc][aã]o|restitui/i.test(texto || "");
+}
+function padraoInterruptorCasa() {
+  const tipo = $("lanc-tipo").value;
+  if (tipo !== "receita") return false;
+  const cat = categoriasCache.find(c => c.id === $("lanc-categoria").value);
+  if (cat && (cat.faz_parte_porcentagem === true || cat.faz_parte_porcentagem === false))
+    return cat.faz_parte_porcentagem;
+  const desc = document.querySelector('#form-lancamento [name="descricao"]').value;
+  if (sugestaoForaDaRegra((cat ? cat.nome : "") + " " + desc)) return false;
+  return true;
+}
 function pintarCasaPessoal() {
   const casa = $("lanc-casa").checked;
+  const receita = $("lanc-tipo").value === "receita";
+  $("casa-rotulo").textContent = receita ? "🏠 Conta para a cota da Casa?" : "🏠 Despesa da Casa?";
+  $("casa-pessoal").textContent = receita ? "Não" : "Pessoal";
+  $("casa-casa").textContent = receita ? "Sim" : "Casa";
+  $("casa-ajuda").textContent = receita
+    ? `${pctCasaAtual !== null ? pctCasaAtual + "%" : "A porcentagem combinada"} desta receita entra na cota do mês. O lançamento continua privado.`
+    : "Entra no balanço da Casa e fica visível para o parceiro.";
   $("casa-pessoal").style.background = casa ? "transparent" : "#6d28d9";
   $("casa-pessoal").style.color = casa ? "#6d28d9" : "#fff";
   $("casa-casa").style.background = casa ? "#6d28d9" : "transparent";
   $("casa-casa").style.color = casa ? "#fff" : "#6d28d9";
 }
-$("casa-pessoal").addEventListener("click", () => { $("lanc-casa").checked = false; pintarCasaPessoal(); });
-$("casa-casa").addEventListener("click", () => { $("lanc-casa").checked = true; pintarCasaPessoal(); });
+$("casa-pessoal").addEventListener("click", () => { $("lanc-casa").checked = false; $("lanc-casa").dataset.manual = "1"; pintarCasaPessoal(); });
+$("casa-casa").addEventListener("click", () => { $("lanc-casa").checked = true; $("lanc-casa").dataset.manual = "1"; pintarCasaPessoal(); });
+$("lanc-categoria").addEventListener("change", () => {
+  if ($("lanc-casa").dataset.manual) return;
+  $("lanc-casa").checked = padraoInterruptorCasa();
+  pintarCasaPessoal();
+});
 $("btn-transferir").addEventListener("click", abrirTransferencia);
 
 // ===== Gerenciar cartões: fatura do mês, limite usado e pagamento =====
