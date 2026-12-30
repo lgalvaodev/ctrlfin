@@ -3551,8 +3551,21 @@ async function consultar() {
             <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:30px;box-sizing:border-box;align-items:stretch">
               <button type="button" class="rec-edit-nao" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px">Não</button>
               <button type="button" class="rec-edit-sim" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px">Sim</button>
-            </div></div>
+            </div>
+            <div class="repetir-ate-edit ${l.recorrente ? "" : "oculto"}" style="margin-top:8px"><label>Repetir até</label>
+              <input type="month" name="repetir_ate" style="max-width:200px">
+              <div class="muted" style="font-size:11px;margin-top:3px">Ao salvar, cria os meses seguintes que ainda não existem.</div></div></div>
         </div>
+        ${!l.parcelamento_id && l.tipo === "despesa" ? `<div class="grade2"><div><label>🧾 Parcelado</label>
+            <input type="checkbox" name="parcelado_edit" class="oculto">
+            <div style="display:flex;background:#ede9fe;border:1px solid #c4b5fd;border-radius:999px;padding:3px;max-width:260px;height:30px;box-sizing:border-box;align-items:stretch">
+              <button type="button" class="parc-edit-nao" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px">Não</button>
+              <button type="button" class="parc-edit-sim" style="flex:1;margin:0;height:100%;padding:0;box-sizing:border-box;font-size:13px;border-radius:999px">Sim</button>
+            </div></div>
+          <div class="parc-edit-campos oculto"><label>Número de parcelas</label>
+            <div style="display:flex;gap:8px;align-items:center"><input type="number" name="parc_n" min="2" max="60" value="10" style="max-width:90px">
+            <select name="parc_tipo_valor" style="max-width:190px"><option value="total">Valor digitado é o total</option><option value="parcela">Valor digitado é a parcela</option></select></div>
+            <div class="muted" style="font-size:11px;margin-top:3px">Este lançamento vira a parcela 1 e as seguintes são criadas.</div></div></div>` : ""}
         ${l.parcelamento_id ? `<p class="muted" style="margin:8px 0">🧾 Parcelado: parcela ${l.parcela_numero} de ${l.parcela_total}${l.parcelamento_total ? ` · compra de ${brl(l.parcelamento_total)}` : ""}. Para mudar o parcelamento, exclua esta e as seguintes e lance de novo.</p>` : ""}
         <label>Tags — toque para marcar</label>
         <div>${TAGS.map(t => `<label style="display:inline-block;margin:4px 6px 4px 0;font-weight:400">
@@ -3593,6 +3606,12 @@ async function consultar() {
     if (form.dataset.ligado) return; // redesenhar a Consulta não religa o Salvar
     form.dataset.ligado = "1";
     const id = form.dataset.id;
+    const pintarPar = (nao, sim, ligado) => {
+      nao.style.background = ligado ? "transparent" : "#6d28d9";
+      nao.style.color = ligado ? "#6d28d9" : "#fff";
+      sim.style.background = ligado ? "#6d28d9" : "transparent";
+      sim.style.color = ligado ? "#fff" : "#6d28d9";
+    };
     const pintarEdit = () => {
       const receita = form.elements.tipo.value === "receita";
       const casaLigado = form.elements.casa_edit.checked;
@@ -3602,19 +3621,25 @@ async function consultar() {
       form.querySelector(".casa-edit-ajuda").textContent = receita
         ? "Esta receita entra na cota do mês. O lançamento continua privado."
         : "Entra no balanço da Casa e fica visível para o parceiro.";
-      const pintarPar = (nao, sim, ligado) => {
-        nao.style.background = ligado ? "transparent" : "#6d28d9";
-        nao.style.color = ligado ? "#6d28d9" : "#fff";
-        sim.style.background = ligado ? "#6d28d9" : "transparent";
-        sim.style.color = ligado ? "#fff" : "#6d28d9";
-      };
       pintarPar(form.querySelector(".casa-edit-nao"), form.querySelector(".casa-edit-sim"), casaLigado);
       pintarPar(form.querySelector(".rec-edit-nao"), form.querySelector(".rec-edit-sim"), form.elements.recorrente.checked);
+      const repAte = form.querySelector(".repetir-ate-edit");
+      if (repAte) repAte.classList.toggle("oculto", !form.elements.recorrente.checked);
     };
     form.querySelector(".casa-edit-nao").addEventListener("click", () => { form.elements.casa_edit.checked = false; pintarEdit(); });
     form.querySelector(".casa-edit-sim").addEventListener("click", () => { form.elements.casa_edit.checked = true; pintarEdit(); });
     form.querySelector(".rec-edit-nao").addEventListener("click", () => { form.elements.recorrente.checked = false; pintarEdit(); });
     form.querySelector(".rec-edit-sim").addEventListener("click", () => { form.elements.recorrente.checked = true; pintarEdit(); });
+    const parcNao = form.querySelector(".parc-edit-nao"), parcSim = form.querySelector(".parc-edit-sim");
+    if (parcNao && parcSim) {
+      const pintarParc = () => {
+        pintarPar(parcNao, parcSim, form.elements.parcelado_edit.checked);
+        form.querySelector(".parc-edit-campos").classList.toggle("oculto", !form.elements.parcelado_edit.checked);
+      };
+      parcNao.addEventListener("click", () => { form.elements.parcelado_edit.checked = false; pintarParc(); });
+      parcSim.addEventListener("click", () => { form.elements.parcelado_edit.checked = true; form.elements.recorrente.checked = false; pintarEdit(); pintarParc(); });
+      pintarParc();
+    }
     form.querySelectorAll(".tag-edit-pill").forEach(pill => pill.addEventListener("click", () => {
       const cb = [...form.querySelectorAll('input[name="tag"]')].find(x => x.value === pill.dataset.tag);
       if (!cb) return;
@@ -3731,8 +3756,73 @@ async function consultar() {
         atualizado_em: new Date().toISOString(),
       }).eq("id", id);
       if (error) { await avisar("Erro: " + error.message); return; }
-      form.querySelector(".msg").textContent = "Salvo ✓";
-      if (!error) { fecharTodosModais(); consultar(); carregarLancamentos(); }
+      let criados = 0;
+      const origEdit = consultaCache.find(x => x.id === id) || {};
+      const baseEdit = { interna: !!origEdit.interna, origem: "manual",
+        descricao: form.elements.descricao.value.trim(), tipo: tipoEdit === "estorno" ? "despesa" : tipoEdit,
+        valor: tipoEdit === "estorno" ? -Math.abs(valorEdit) : Math.abs(valorEdit),
+        data: form.elements.data.value, categoria_id: form.elements.categoria_id.value || null,
+        conta_id: form.elements.conta_id.value || null, cartao_id: form.elements.cartao_id.value || null,
+        tags: [...form.querySelectorAll('input[name="tag"]')].filter(c => c.checked).map(c => c.value),
+        casa: tipoEdit === "receita" ? false : form.elements.casa_edit.checked,
+        faz_parte_porcentagem: tipoEdit === "receita" ? form.elements.casa_edit.checked : null,
+        observacoes: form.elements.observacoes.value.trim() || null,
+        dono_id: perfil?.id, criado_por: perfil?.id };
+      baseEdit.identificador_externo = null;
+      if (form.elements.parcelado_edit && form.elements.parcelado_edit.checked && tipoEdit === "despesa") {
+        const n = Math.max(2, Math.min(60, parseInt(form.elements.parc_n.value) || 0));
+        const total = form.elements.parc_tipo_valor.value === "parcela" ? Math.abs(valorEdit) * n : Math.abs(valorEdit);
+        const valores = valoresParcelas(total, n);
+        if (!(await confirmar(`⚠️ Parcelar ao alterar é uma mudança grande.\n\n"${baseEdit.descricao}" vira ${n} parcelas de ${brl(valores[0])} (total ${brl(total)}), começando neste lançamento e criando ${n - 1} nos meses seguintes.\n\nCancelar = salvar só este lançamento, sem parcelar.`, "Parcelar", true))) {
+          fecharTodosModais(); consultar(); carregarLancamentos(); return;
+        }
+        const grupo = crypto.randomUUID ? crypto.randomUUID() : "grupo-" + Date.now();
+        const [anoP, mesP, diaP] = form.elements.data.value.split("-").map(Number);
+        await db.from("lancamentos").update({ valor: valores[0], parcelamento_id: grupo,
+          parcela_numero: 1, parcela_total: n, parcelamento_total: Math.round(total * 100) / 100,
+          descricao: baseEdit.descricao.replace(/ \(\d+\/\d+\)$/, "") + ` (1/${n})` }).eq("id", id);
+        const seguintes = [];
+        for (let i = 1; i < n; i++) {
+          const d = new Date(anoP, mesP - 1 + i, 1);
+          const ultimoDia = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+          const dataI = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(Math.min(diaP, ultimoDia)).padStart(2, "0")}`;
+          seguintes.push({ ...baseEdit, valor: valores[i], pago: false, recorrente: false,
+            descricao: baseEdit.descricao.replace(/ \(\d+\/\d+\)$/, "") + ` (${i + 1}/${n})`,
+            data: dataI, fatura: baseEdit.cartao_id ? dataI.slice(0, 7) : null,
+            parcelamento_id: grupo, parcela_numero: i + 1, parcela_total: n,
+            parcelamento_total: Math.round(total * 100) / 100 });
+        }
+        const { error: erroParc } = await db.from("lancamentos").insert(seguintes);
+        if (erroParc) { await avisar("Erro ao criar as parcelas: " + erroParc.message); return; }
+        criados = seguintes.length;
+      } else if (form.elements.recorrente.checked && form.elements.repetir_ate && form.elements.repetir_ate.value) {
+        const [anoR, mesR, diaR] = form.elements.data.value.split("-").map(Number);
+        const ate = form.elements.repetir_ate.value.split("-").map(Number);
+        const copias = []; let pulados = 0;
+        for (let a = anoR, m = mesR + 1; a < ate[0] || (a === ate[0] && m <= ate[1]); m++) {
+          if (m > 12) { m = 1; a++; }
+          const refMes = `${a}-${String(m).padStart(2, "0")}`;
+          const jaExiste = resumoCache.some(l => l.descricao === baseEdit.descricao &&
+            Number(l.valor) === Number(baseEdit.valor) && (l.data || "").startsWith(refMes));
+          if (jaExiste) { pulados++; continue; }
+          const ultimoDia = new Date(a, m, 0).getDate();
+          copias.push({ ...baseEdit, pago: false, recorrente: true,
+            data: `${refMes}-${String(Math.min(diaR, ultimoDia)).padStart(2, "0")}`,
+            fatura: baseEdit.cartao_id ? refMes : null,
+            parcelamento_id: null, parcela_numero: null, parcela_total: null, parcelamento_total: null });
+        }
+        if (copias.length) {
+          const primeiro = copias[0].data.slice(0, 7), ultimo = copias[copias.length - 1].data.slice(0, 7);
+          if (!(await confirmar(`⚠️ Repetir lançamento mexe em vários meses.\n\nIsso vai criar ${copias.length} lançamento(s) de ${brl(baseEdit.valor)}, de ${primeiro} até ${ultimo}, como pendente${baseEdit.cartao_id ? " na fatura" : ""}.${pulados ? `\n${pulados} mês(es) já tinham lançamento igual e serão pulados.` : ""}\n\nNada já pago ou de meses passados é alterado. Cancelar = salvar só este lançamento.`, "Criar repetições", true))) {
+            fecharTodosModais(); consultar(); carregarLancamentos(); return;
+          }
+          const { error: erroRep } = await db.from("lancamentos").insert(copias);
+          if (erroRep) { await avisar("Erro ao repetir: " + erroRep.message); return; }
+          criados = copias.length;
+        }
+      }
+      fecharTodosModais(); consultar(); carregarLancamentos();
+      if (criados) await avisar(`Lançamento atualizado ✓ e ${criados} lançamento(s) criado(s) nos meses seguintes`);
     });
     form.querySelector(".btn-excluir-modal").addEventListener("click", async () => {
       const lancEx = consultaCache.find(x => x.id === id);
