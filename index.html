@@ -48,13 +48,14 @@
   body.escuro .consulta-linha:nth-child(even) .linha-fina{background:#2e1b4d}
   .linha-fina .valor{font-weight:700;min-width:92px;text-align:right;white-space:nowrap}
   .icone-acao-linha{margin:0;padding:3px;width:23px;height:26px;min-width:23px;flex:0 0 23px;background:transparent;border:none;border-radius:8px;cursor:pointer;color:#7c3aed;line-height:0;vertical-align:middle}
-  .icone-acao-linha svg{width:20px;height:20px;display:block}
-  .acoes-linha{display:flex;gap:0;justify-content:center;align-items:center}
+  .icone-acao-linha svg{width:18px;height:18px;display:block}
+  .acoes-linha{display:flex;gap:3px;justify-content:center;align-items:center}
   .icone-massa svg{filter:brightness(0) invert(1);width:17px;height:17px;vertical-align:-4px;margin-right:2px}
   .icone-acao-linha:hover{background:#ede9fe;color:#6d28d9}
   .icone-acao-linha{position:relative}
   .icone-acao-linha::after{content:attr(data-dica);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#2e1065;color:#fff;font-size:11px;line-height:1.35;font-weight:600;padding:4px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:60}
   .icone-acao-linha:hover::after{opacity:1}
+  .acoes-linha .icone-acao-linha::after{left:auto;right:-6px;transform:none}
   .consulta-linha:hover{position:relative;z-index:20}
   #lista-consulta{overflow:visible}
   body.escuro .icone-acao-linha{color:#c4b5fd}
