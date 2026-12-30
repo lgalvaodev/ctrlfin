@@ -2714,8 +2714,8 @@ $("form-lancamento").addEventListener("submit", async ev => {
   ev.preventDefault();
   const dados = Object.fromEntries(new FormData(ev.target).entries());
   dados.situacao = ev.target.elements.situacao.value;
-  if (dados.tipo === "estorno" || (dados.tipo === "despesa" && dados.cartao_id))
-    dados.situacao = "na_fatura";
+  if (dados.tipo === "estorno" || dados.cartao_id)
+    dados.situacao = "na_fatura"; // cartão só vira Pago ao pagar a fatura
   if (dados.tipo === "estorno" && !dados.cartao_id) {
     await avisar("Crédito/estorno na fatura precisa de um cartão selecionado.");
     return;
@@ -3355,6 +3355,10 @@ $("btn-alterar-massa").addEventListener("click", async () => {
       await avisar("Situação Na fatura é só para lançamentos no cartão. Selecione só itens de cartão ou escolha um cartão acima.");
       return;
     }
+    if (sit && (cartao && sit === "pago" || consultaCache.some(l => ids.includes(l.id) && l.cartao_id && (sit === "pago") !== !!l.pago))) {
+      await avisar("Compra no cartão só vira Pago ao pagar a fatura — e só volta a Na fatura desfazendo o pagamento da fatura. Tire os itens de cartão da seleção para mudar a situação.");
+      return;
+    }
     if (sit) mudancas.pago = sit === "pago";
     if (conta && cartao) { await avisar("Escolha conta OU cartão, não os dois."); return; }
     if (conta) { mudancas.conta_id = conta; mudancas.cartao_id = null; mudancas.fatura = null; }
@@ -3539,9 +3543,10 @@ async function consultar() {
           </select></div>
         </div>
         <div class="grade2">
-          <div><label>Situação</label><select name="situacao">
+          <div><label>Situação</label><select name="situacao" ${l.cartao_id ? "disabled" : ""}>
             <option value="pago" ${situacaoLancamento(l) === "pago" ? "selected" : ""}>Pago</option>
-            ${l.cartao_id ? `<option value="na_fatura" ${situacaoLancamento(l) === "na_fatura" ? "selected" : ""}>Na fatura</option>` : `<option value="pendente" ${situacaoLancamento(l) === "pendente" ? "selected" : ""}>Pendente</option>`}</select></div>
+            ${l.cartao_id ? `<option value="na_fatura" ${situacaoLancamento(l) === "na_fatura" ? "selected" : ""}>Na fatura</option>` : `<option value="pendente" ${situacaoLancamento(l) === "pendente" ? "selected" : ""}>Pendente</option>`}</select>
+            <div class="muted situacao-ajuda" style="font-size:11px;margin-top:3px">${l.cartao_id ? (l.pago ? "Pago porque a fatura foi paga. Para desfazer, desfaça o pagamento da fatura." : "Compra no cartão só vira Pago ao pagar a fatura.") : ""}</div></div>
           <div class="fatura-edit ${l.cartao_id ? "" : "oculto"}"><label>Fatura</label>
             <select name="fatura">${opcoesFatura(l.fatura)}</select></div>
         </div>
@@ -3660,12 +3665,19 @@ async function consultar() {
       if (e.target.value) form.elements.conta_id.value = "";
       form.querySelector(".fatura-edit").classList.toggle("oculto", !e.target.value);
       ajustarOpcaoNaFatura(form.elements.situacao, !!e.target.value);
+      // Compra no cartão só vira Pago ao pagar a fatura: situação travada.
+      form.elements.situacao.disabled = !!e.target.value;
+      const aj = form.querySelector(".situacao-ajuda");
+      if (aj) aj.textContent = e.target.value ? "Compra no cartão só vira Pago ao pagar a fatura." : "";
     });
     form.querySelector(".conta-edit").addEventListener("change", e => {
       if (e.target.value) {
         form.elements.cartao_id.value = "";
         form.querySelector(".fatura-edit").classList.add("oculto");
         ajustarOpcaoNaFatura(form.elements.situacao, false);
+        form.elements.situacao.disabled = false;
+        const aj2 = form.querySelector(".situacao-ajuda");
+        if (aj2) aj2.textContent = "";
       }
     });
     form.elements.tipo.addEventListener("change", () => {
@@ -3729,7 +3741,7 @@ async function consultar() {
         copia.cartao_id = form.elements.cartao_id.value || null;
         copia.fatura = form.elements.cartao_id.value ? form.elements.fatura.value : null;
         copia.tags = [...form.querySelectorAll('input[name="tag"]')].filter(c => c.checked).map(c => c.value);
-        copia.pago = form.elements.situacao.value === "pago";
+        copia.pago = copia.cartao_id ? false : form.elements.situacao.value === "pago";
         copia.recorrente = form.elements.recorrente.checked;
         copia.casa = tipoEdit === "receita" ? false : form.elements.casa_edit.checked;
         copia.faz_parte_porcentagem = tipoEdit === "receita" ? form.elements.casa_edit.checked : null;
@@ -3754,7 +3766,10 @@ async function consultar() {
         cartao_id: form.elements.cartao_id.value || null,
         fatura: form.elements.cartao_id.value ? form.elements.fatura.value : null,
         tags: [...form.querySelectorAll('input[name="tag"]')].filter(c => c.checked).map(c => c.value),
-        pago: form.elements.situacao.value === "pago",
+        pago: (() => { const o = consultaCache.find(x => x.id === id) || {};
+          return form.elements.cartao_id.value
+            ? !!(o.pago && o.cartao_id === form.elements.cartao_id.value)
+            : form.elements.situacao.value === "pago"; })(),
         recorrente: form.elements.recorrente.checked,
         casa: tipoEdit === "receita" ? false : form.elements.casa_edit.checked,
         faz_parte_porcentagem: tipoEdit === "receita" ? form.elements.casa_edit.checked : null,
