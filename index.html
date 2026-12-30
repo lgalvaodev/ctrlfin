@@ -1805,7 +1805,12 @@ $("btn-olho").addEventListener("click", () => {
   valoresOcultos = !valoresOcultos;
   try { localStorage.setItem("ctrlfin-valores-ocultos", valoresOcultos ? "1" : "0"); } catch (e) {}
   atualizarBotaoOlho();
-  if (perfil) { renderInicio(); renderDashboard(); consultar(); renderPerfilCasa(); }
+  if (perfil) {
+    if (paginaAberta === "inicio") renderInicio();
+    else if (paginaAberta === "dashboard") renderDashboard();
+    else if (paginaAberta === "casa") renderPerfilCasa();
+    else if (paginaAberta === "lancamentos") consultar();
+  }
 });
 let perfil = null;
 let usuarioNaTela = null;
@@ -1977,12 +1982,14 @@ async function renderGestao() {
   $("gestao-ordem").addEventListener("change", desenharUsuarios);
 }
 let subabaLancamentos = "registrar";
+let paginaAberta = "inicio";
 function abrirPagina(pagina) {
   if (pagina === "consulta") { subabaLancamentos = "consultar"; pagina = "lancamentos"; }
   try { localStorage.setItem("ctrlfin-pagina", JSON.stringify({ pagina, subabaLancamentos })); } catch (e) {}
   let btn = document.querySelector(`#menu button[data-pagina="${pagina}"]`);
   if (!btn) { pagina = "inicio"; btn = document.querySelector('#menu button[data-pagina="inicio"]'); }
   if (!btn) return;
+  paginaAberta = pagina;
   document.querySelectorAll("#menu button").forEach(b => b.classList.toggle("ativo", b === btn));
   mostrar("pagina-inicio", pagina === "inicio");
   mostrar("pagina-dashboard", pagina === "dashboard");
@@ -1990,6 +1997,9 @@ function abrirPagina(pagina) {
   mostrar("pagina-gestao", pagina === "gestao");
   mostrar("pagina-casa", pagina === "casa");
   if (pagina === "casa") renderPerfilCasa();
+  if (pagina === "inicio" && perfil) renderInicio();
+  if (pagina === "dashboard" && perfil) renderDashboard();
+  if (pagina === "lancamentos" && subabaLancamentos === "consultar" && perfil) consultar();
   if (pagina === "gestao") renderGestao();
   $("pagina-config").style.display = pagina === "config" ? "block" : "none";
   mostrar("subabas-lancamentos", pagina === "lancamentos");
@@ -2415,6 +2425,7 @@ let pagamentosFaturaCache = [], pagamentosFaturaOk = true;
 const nomeDe = (lista, id) => (lista.find(x => x.id === id) || {}).nome || "";
 
 async function carregarLancamentos() {
+  window.__cacheAnoCasa = null;
   const op = (lista, vazio) => `<option value="">${vazio}</option>` + lista.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("");
   filtrarCategoriasLancamento();
   $("lanc-conta").innerHTML = op(contasCache, "Sem conta");
@@ -4174,15 +4185,19 @@ async function renderPerfilCasa() {
   const cotaMesGrafico = m => cotasGrafico
     ? cotasGrafico.filter(c => c.mes === m).reduce((t, c) => t + Number(c.cota || 0), 0)
     : null;
-  const lancsAno = [];
+  if (!window.__cacheAnoCasa || window.__cacheAnoCasa.ano !== anoCasaSel) {
+  const lancsAnoBusca = [];
   for (let paginaAno = 0; ; paginaAno++) {
     const { data: loteAno } = await db.from("lancamentos").select("*")
       .gte("data", `${anoCasaSel}-01-01`).lt("data", `${anoCasaSel + 1}-01-01`).eq("interna", false)
       .order("data", { ascending: true }).range(paginaAno * 1000, paginaAno * 1000 + 999);
     if (!loteAno || !loteAno.length) break;
-    lancsAno.push(...loteAno);
+    lancsAnoBusca.push(...loteAno);
     if (loteAno.length < 1000) break;
   }
+  window.__cacheAnoCasa = { ano: anoCasaSel, dados: lancsAnoBusca };
+  }
+  const lancsAno = window.__cacheAnoCasa.dados;
   const casaAno = (lancsAno || []).filter(l => l.casa);
   const mesesAbrevCasa = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
   const anoCasa = mesesAbrevCasa.map((rotulo, i) => {
