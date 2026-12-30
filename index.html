@@ -53,8 +53,10 @@
   .icone-massa svg{filter:brightness(0) invert(1);width:17px;height:17px;vertical-align:-4px;margin-right:2px}
   .icone-acao-linha:hover{background:#ede9fe;color:#6d28d9}
   .icone-acao-linha{position:relative}
-  .icone-acao-linha::after{content:attr(data-dica);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#2e1065;color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:60}
+  .icone-acao-linha::after{content:attr(data-dica);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#2e1065;color:#fff;font-size:11px;line-height:1.35;font-weight:600;padding:4px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:60}
   .icone-acao-linha:hover::after{opacity:1}
+  .consulta-linha:hover{position:relative;z-index:20}
+  #lista-consulta{overflow:visible}
   body.escuro .icone-acao-linha{color:#c4b5fd}
   body.escuro .icone-acao-linha:hover{background:#2e1b4d;color:#fff}
 
@@ -62,7 +64,7 @@
   .fatura-link:hover{color:#6d28d9 !important}
   body.escuro .fatura-link:hover{color:#c4b5fd !important}
   .fatura-link{position:relative}
-  .fatura-link::after{content:attr(data-dica);position:absolute;right:0;bottom:calc(100% + 6px);background:#241536;color:#fff;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:30}
+  .fatura-link::after{content:attr(data-dica);position:absolute;right:0;top:calc(100% + 6px);background:#241536;color:#fff;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:30}
   .fatura-link:hover::after{opacity:1}
   .dica-hover{position:relative}
   .dica-hover::after{content:attr(data-dica);position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 6px);background:#241536;color:#fff;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:60}
@@ -187,7 +189,7 @@
   body.escuro .tabela-consulta tbody tr:nth-child(even) td{background:#2a1a47}
   .tabela-consulta tbody tr:hover td{background:var(--roxo-200)}
   body.escuro .tabela-consulta tbody tr:hover td{background:#4c3480}
-  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;line-height:1.35;font-weight:600}
   .pill-tag{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
   .pill-conta{background:var(--roxo-50);color:var(--roxo-700);border:1px solid var(--roxo-200)}
   .pill-pago{background:#dcfce7;color:#166534}
@@ -243,7 +245,7 @@
   body.escuro .barra-selecao{background:#3b2566;border-color:#7c3aed}
   .barra-selecao button{margin:0;width:auto}
   .consulta-sel{width:20px;height:20px;cursor:pointer;accent-color:#7c3aed}
-  .pill-status{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:600;white-space:nowrap;position:relative}
+  .pill-status{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11px;line-height:1.35;font-weight:600;white-space:nowrap;position:relative}
   .pill-status .status-icone{display:none}
   @media(max-width:899px){
     .pill-status{padding:2px 7px;font-size:13px;line-height:1.15;cursor:pointer}
@@ -252,7 +254,7 @@
     .pill-status.pill-pago,.pill-status.pill-pendente{background:transparent;border:0;padding:0}
     body.escuro .pill-status.pill-pago,body.escuro .pill-status.pill-pendente{background:transparent;border:0}
     .pill-status:focus,.pill-status:active{outline:2px solid #7c3aed;outline-offset:1px}
-    .pill-status:focus::after,.pill-status:active::after{content:attr(data-status);position:absolute;bottom:calc(100% + 6px);left:50%;
+    .pill-status:focus::after,.pill-status:active::after{content:attr(data-status);position:absolute;top:calc(100% + 6px);left:50%;
       transform:translateX(-50%);background:#2e1065;color:#fff;font-size:11px;font-weight:700;
       padding:4px 9px;border-radius:8px;white-space:nowrap;z-index:20;pointer-events:none}
     body.escuro .pill-status:focus::after,body.escuro .pill-status:active::after{background:#ede9fe;color:#2e1065}
@@ -266,9 +268,9 @@
     #lista-consulta .linha-fina .desc{font-weight:600}
     #lista-consulta .linha-fina .cat{color:var(--ink)}
     .pill-tag-consulta{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fde68a;
-      border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+      border-radius:999px;padding:1px 8px;font-size:11px;line-height:1.35;font-weight:600}
     body.escuro .pill-tag-consulta{background:#453208;color:#fcd34d;border-color:#713f12}
-    .pill-status{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:600}
+    .pill-status{display:inline-block;border-radius:999px;padding:1px 9px;font-size:11px;line-height:1.35;font-weight:600}
     .consulta-cabecalho span:nth-child(7),#lista-consulta .status-celula{text-align:center}
     .pill-pago{background:#dcfce7;color:#166534}
     .pill-pendente{background:#fef3c7;color:#92400e}
@@ -631,7 +633,7 @@
 
   /* Valor ao passar o mouse nas barras */
   .grafico-barra{position:relative}
-  .grafico-barra::after{content:attr(data-valor);position:absolute;bottom:calc(100% + 6px);left:50%;
+  .grafico-barra::after{content:attr(data-valor);position:absolute;top:calc(100% + 6px);left:50%;
     transform:translateX(-50%);background:#2e1065;color:#fff;font-size:11px;font-weight:700;
     padding:4px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
   .grafico-barra:hover::after{opacity:1}
