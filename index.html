@@ -3490,7 +3490,7 @@ async function consultar() {
   $("consulta-resumo").innerHTML = `<div class="item" style="text-align:center">${resumoHtml}</div>`;
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
     <div class="consulta-linha" data-id="${esc(l.id)}">
-      <div class="linha-fina" style="cursor:pointer">
+      <div class="linha-fina">
         <span><input type="checkbox" class="consulta-sel" data-id="${esc(l.id)}" aria-label="Selecionar lançamento"></span>
         <span class="data">${esc((l.data || "").split("-").reverse().join("/"))}</span>
         <span class="desc">${esc(l.descricao)}${rotuloCasa(l)}</span>
@@ -3579,9 +3579,10 @@ async function consultar() {
     };
     linha.querySelector(".linha-fina").addEventListener("click", ev => {
       if (ev.target.classList.contains("consulta-sel")) return;
+      if (ev.target.closest(".btn-editar-linha")) { abrirEdicao("alterar"); return; }
       if (ev.target.closest(".btn-clonar-linha")) { abrirEdicao("copia"); return; }
       if (ev.target.closest(".btn-excluir-linha")) { excluirLancamentoIndividual(linha); return; }
-      abrirEdicao("alterar");
+      // clique na linha não altera mais: só os ícones de Ação
     });
   });
   document.querySelectorAll(".consulta-sel").forEach(cb =>
