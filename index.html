@@ -2962,11 +2962,15 @@ $("btn-previa").addEventListener("click", async () => {
   importacaoPendente.forEach(l => {
     l._parcela = detectarParcelaImp(l.descricao);
     l._sugestao = sugerirClassificacaoImp(l, historicoImp);
-    // Conciliação: parcela já pré-lançada no sistema não entra de novo.
-    l._conciliada = !!(l.cartao_id && l._parcela && historicoImp.some(x =>
-      x.parcelamento_id && x.cartao_id === l.cartao_id && x.fatura === l.fatura &&
-      x.parcela_numero === l._parcela.atual && x.parcela_total === l._parcela.total &&
-      Math.round(Math.abs(Number(x.valor)) * 100) === Math.round(Math.abs(Number(l.valor)) * 100)));
+    // Conciliação: parcela ou recorrente já pré-lançado no sistema não entra de novo.
+    const mesmoValorImp = x => Math.round(Math.abs(Number(x.valor)) * 100) === Math.round(Math.abs(Number(l.valor)) * 100);
+    const normDescImp = d => String(d || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    const descImp = normDescImp(l.descricao);
+    l._conciliada = !!(l.cartao_id && historicoImp.some(x =>
+      x.cartao_id === l.cartao_id && x.fatura === l.fatura && mesmoValorImp(x) && (
+        (l._parcela && x.parcelamento_id && x.parcela_numero === l._parcela.atual && x.parcela_total === l._parcela.total) ||
+        (x.recorrente && descImp && (normDescImp(x.descricao).includes(descImp) || descImp.includes(normDescImp(x.descricao))))
+      )));
   });
   $("imp-previa").innerHTML = importacaoPendente.length
     ? `<p><strong>${importacaoPendente.length} lançamento(s) encontrado(s).</strong>
@@ -3050,7 +3054,7 @@ $("btn-importar").addEventListener("click", async () => {
   if (!selecionados.length) { avisar("Nenhum lançamento selecionado para importar."); return; }
   const totalImp = selecionadosNovos.reduce((t, l) => t + Math.abs(Number(l.valor || 0)), 0);
   const casaImp = selecionadosNovos.filter(l => l.casa).length;
-  const okImp = await confirmar(`Importar ${selecionadosNovos.length} lançamento(s), total de ${brl(totalImp)}?\n${casaImp} da Casa e ${selecionadosNovos.length - casaImp} Pessoal.${conciliadasImp ? `\n${conciliadasImp} parcela(s) já lançada(s) serão conciliadas, sem duplicar.` : ""}\nDuplicados serão ignorados.`, "Importar");
+  const okImp = await confirmar(`Importar ${selecionadosNovos.length} lançamento(s), total de ${brl(totalImp)}?\n${casaImp} da Casa e ${selecionadosNovos.length - casaImp} Pessoal.${conciliadasImp ? `\n${conciliadasImp} lançamento(s) já lançado(s) serão conciliados, sem duplicar.` : ""}\nDuplicados serão ignorados.`, "Importar");
   if (!okImp) return;
   $("btn-importar").disabled = true;
   const idsImp = selecionadosNovos.map(l => l.identificador_externo).filter(Boolean);
@@ -3064,7 +3068,7 @@ $("btn-importar").addEventListener("click", async () => {
   $("btn-importar").disabled = false;
   if (error) { avisar("Erro: " + error.message); return; }
   const novos = data ? data.length : 0;
-  avisar(`Importação concluída: ${novos} lançamento(s) importado(s), total de ${brl(totalImp)}.\n${selecionadosNovos.length - novos} duplicado(s) ignorado(s), ${conciliadasImp} parcela(s) conciliada(s), ${Math.max(0, importacaoPendente.length - selecionados.length - conciliadasImp)} desconsiderado(s) por você ✓`);
+  avisar(`Importação concluída: ${novos} lançamento(s) importado(s), total de ${brl(totalImp)}.\n${selecionadosNovos.length - novos} duplicado(s) ignorado(s), ${conciliadasImp} lançamento(s) conciliado(s), ${Math.max(0, importacaoPendente.length - selecionados.length - conciliadasImp)} desconsiderado(s) por você ✓`);
   importacaoPendente = []; $("imp-previa").innerHTML = ""; $("imp-arquivo").value = "";
   mostrar("btn-importar", false); mostrar("btn-cancelar-importacao", false); carregarLancamentos();
 });
@@ -4208,7 +4212,13 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
     const situacao = d.total > 0 && d.restante <= 0.005 ? "paga"
       : d.pagoTotal > 0 ? "parcial"
       : refAtual < aberta ? "fechada" : refAtual === aberta ? "aberta" : "futura";
-    const usado = Math.max(0, soma(resumoCache, l => l.cartao_id === cartaoAtual && !l.pago && l.tipo === "despesa") - pagoParcialEmAberto(cartaoAtual));
+    const hojeLim = new Date(); const hojeIsoLim = `${hojeLim.getFullYear()}-${String(hojeLim.getMonth()+1).padStart(2,"0")}-${String(hojeLim.getDate()).padStart(2,"0")}`;
+    const em30 = new Date(hojeLim); em30.setDate(em30.getDate() + 30);
+    const em30Iso = `${em30.getFullYear()}-${String(em30.getMonth()+1).padStart(2,"0")}-${String(em30.getDate()).padStart(2,"0")}`;
+    // Recorrente futura é previsão, não dívida: não bloqueia limite até a data da cobrança.
+    const recorrenteFutura = l => l.recorrente && (l.data || "") > hojeIsoLim;
+    const usado = Math.max(0, soma(resumoCache, l => l.cartao_id === cartaoAtual && !l.pago && l.tipo === "despesa" && !recorrenteFutura(l)) - pagoParcialEmAberto(cartaoAtual));
+    const previstas30 = soma(resumoCache, l => l.cartao_id === cartaoAtual && !l.pago && l.tipo === "despesa" && recorrenteFutura(l) && (l.data || "") <= em30Iso);
     const limite = Number(cartao.limite || 0);
     const pct = limite > 0 ? Math.min(100, Math.round(usado / limite * 100)) : 0;
     const venc = cartao.dia_vencimento ? `${String(cartao.dia_vencimento).padStart(2,"0")}/${refAtual.slice(5,7)}/${refAtual.slice(0,4)}` : "";
@@ -4224,6 +4234,7 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
       </div>
       <p class="muted" style="margin:10px 0 4px">${cartao.dia_fechamento ? `<strong style="color:var(--ink)">Fecha dia ${cartao.dia_fechamento}</strong> · ` : ""}${venc ? `<strong style="color:var(--ink)">Vence ${venc}</strong> · ` : ""}${limite ? `<strong style="color:#b3261e">Limite usado: ${brl(usado)} (${pct}%)</strong> · <strong style="color:#1d4ed8">limite total ${brl(limite)}</strong> · <strong style="color:#2e7d4f">Disponível: ${brl(Math.max(0, limite - usado))}</strong>` : `Em aberto: <strong>${brl(usado)}</strong>`}</p>
       ${limite ? `<div style="height:10px;border-radius:6px;background:var(--roxo-100);overflow:hidden;margin-bottom:12px"><div style="height:100%;width:${pct}%;background:${pct >= 90 ? "#b3261e" : pct >= 70 ? "#d97706" : "#7c3aed"}"></div></div>` : ""}
+      ${previstas30 > 0.005 ? `<p class="muted" style="margin:-6px 0 12px">Recorrentes previstas, sem bloquear limite: <strong>${brl(previstas30)}</strong> nos próximos 30 dias.${limite && previstas30 > Math.max(0, limite - usado) + 0.005 ? ` <strong style="color:#b3261e">⚠️ Atenção: somam mais que o limite disponível atual.</strong>` : ""}</p>` : ""}
       ${!pagamentosFaturaOk ? `<p class="erro">Para pagar fatura, rode o SQL de pagamentos_fatura no Supabase primeiro.</p>` : ""}
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--roxo-50);border-radius:12px;padding:12px 14px;margin-bottom:12px">
         <div><strong>Fatura de ${esc(rotuloFatura(refAtual).toLowerCase())}</strong>
