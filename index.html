@@ -4072,7 +4072,11 @@ function abrirRegistrarAcerto(restante, refMes) {
 async function renderPerfilCasa() {
   const alvo = $("casa-conteudo");
   await carregarPerfilCasa();
-  const hoje = new Date(), ano = hoje.getFullYear(), mes = hoje.getMonth() + 1;
+  const hoje = new Date();
+  const anoAtualCasa = hoje.getFullYear(), mesAtualCasa = hoje.getMonth() + 1;
+  const ano = Number(window.__anoCasa || anoAtualCasa);
+  const mes = Number(window.__mesCasa || mesAtualCasa) || mesAtualCasa;
+  const mesCorrenteCasa = ano === anoAtualCasa && mes === mesAtualCasa;
   const ini = `${ano}-${String(mes).padStart(2,"0")}-01`;
   const fim = mes === 12 ? `${ano+1}-01-01` : `${ano}-${String(mes+1).padStart(2,"0")}-01`;
   const { data: lancs } = await db.from("lancamentos").select("*")
@@ -4152,7 +4156,7 @@ async function renderPerfilCasa() {
       Já pagou pela casa: ${brl(pagou)}<br>
       ${Math.abs(jaAcertado) > 0.005 ? `Já acertado: ${brl(jaAcertado)}<br>` : ""}
       ${linhaAcerto}
-      ${pid === perfil.id && perfilCasa && perfilCasa.conta_casa_id && Math.abs(acerto) > 0.005
+      ${mesCorrenteCasa && pid === perfil.id && perfilCasa && perfilCasa.conta_casa_id && Math.abs(acerto) > 0.005
         ? `<div style="margin-top:8px"><button type="button" class="btn-registrar-acerto" data-restante="${acerto}">${acerto > 0 ? "Registrar acerto" : "Registrar devolução"}</button></div>` : ""}
       </div>`;
   }).join("");
@@ -4164,14 +4168,21 @@ async function renderPerfilCasa() {
        <div style="margin-top:8px"><button type="button" id="casa-aprovar">Aprovar</button>
        <button type="button" id="casa-recusar" class="secundario">Recusar</button></div></div>` : "";
 
-  const anoCasaSel = Number(window.__anoCasa || ano); const mesCasaSel = Number(window.__mesCasa || mes);
+  const anoCasaSel = ano; const mesCasaSel = window.__mesCasa === undefined ? mes : Number(window.__mesCasa);
   const cotasGrafico = !perfilCasa ? null
     : anoCasaSel === ano ? cotasAnoAtual : await buscarCotas(anoCasaSel);
   const cotaMesGrafico = m => cotasGrafico
     ? cotasGrafico.filter(c => c.mes === m).reduce((t, c) => t + Number(c.cota || 0), 0)
     : null;
-  const { data: lancsAno } = await db.from("lancamentos").select("*")
-    .gte("data", `${anoCasaSel}-01-01`).lt("data", `${anoCasaSel + 1}-01-01`).eq("interna", false);
+  const lancsAno = [];
+  for (let paginaAno = 0; ; paginaAno++) {
+    const { data: loteAno } = await db.from("lancamentos").select("*")
+      .gte("data", `${anoCasaSel}-01-01`).lt("data", `${anoCasaSel + 1}-01-01`).eq("interna", false)
+      .order("data", { ascending: true }).range(paginaAno * 1000, paginaAno * 1000 + 999);
+    if (!loteAno || !loteAno.length) break;
+    lancsAno.push(...loteAno);
+    if (loteAno.length < 1000) break;
+  }
   const casaAno = (lancsAno || []).filter(l => l.casa);
   const mesesAbrevCasa = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
   const anoCasa = mesesAbrevCasa.map((rotulo, i) => {
@@ -4229,7 +4240,7 @@ async function renderPerfilCasa() {
     ${blocos}
     <p><strong>Casa gastou no mês: ${brl(gastou)}</strong></p>
     ${graficoCasa}
-    ${perfilCasa && perfilCasa.conta_casa_id ? (() => { const cc = contasCache.find(c => c.id === perfilCasa.conta_casa_id); return cc ? `<p>Saldo da Conta da Casa (${esc(cc.nome)}): <strong style="font-size:20px;color:#6d28d9">${brl(saldoConta(cc))}</strong></p>` : ""; })() : ""}
+    ${perfilCasa && perfilCasa.conta_casa_id ? (() => { const cc = contasCache.find(c => c.id === perfilCasa.conta_casa_id); return cc ? `<p>Saldo da Conta da Casa (${esc(cc.nome)}) no fim de ${MESES[mes-1]}/${ano}: <strong style="font-size:20px;color:#6d28d9">${brl(saldoConta(cc, fim))}</strong></p>` : ""; })() : ""}
     <form id="form-perfil-casa" style="margin-top:14px">
       <div><label>Porcentagem da casa (%)</label>
         <input name="porcentagem" type="number" min="1" max="99" step="0.5" value="${pct}"></div>
@@ -4339,10 +4350,11 @@ async function renderPerfilCasa() {
 }
 
 // ===== Transferência entre contas =====
-function saldoConta(c) {
+function saldoConta(c, ateData) {
+  const dentro = l => l.conta_id === c.id && l.pago && (!ateData || (l.data || "") < ateData);
   return Number(c.saldo_inicial || 0)
-    + soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "receita")
-    - soma(resumoCache, l => l.conta_id === c.id && l.pago && l.tipo === "despesa");
+    + soma(resumoCache, l => dentro(l) && l.tipo === "receita")
+    - soma(resumoCache, l => dentro(l) && l.tipo === "despesa");
 }
 function abrirTransferencia() {
   if (contasCache.length < 2) { avisar("Cadastre pelo menos duas contas para transferir, em Configurações."); return; }
