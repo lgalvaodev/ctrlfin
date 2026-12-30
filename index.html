@@ -1376,6 +1376,11 @@
         </div>
         <div id="dash-saldos" style="display:flex;gap:4px;padding:6px 2px 0"></div>
       </div>
+      <div class="card">
+        <h2>🧭 Comprometimento futuro</h2>
+        <p class="muted" style="margin:2px 0 8px">Quanto dos próximos meses já está comprometido com parcelas, recorrentes e faturas — antes de assumir uma compra nova.</p>
+        <div id="dash-comprometimento"></div>
+      </div>
       </div>
       <div id="subaba-por-item" class="oculto">
         <div class="card">
@@ -1753,6 +1758,42 @@ function atualizarSituacaoNovoLancamento() {
   }
   sel.dispatchEvent(new Event("change", { bubbles: true }));
 }
+function renderComprometimento() {
+  const el = $("dash-comprometimento");
+  if (!el) return;
+  const hoje = new Date();
+  const meses = [];
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
+    meses.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  const rotulo = ref => { const [a, m] = ref.split("-"); return `${MESES[parseInt(m) - 1]}/${a.slice(2)}`; };
+  const linhas = meses.map(ref => {
+    let parcelas = 0, recorrentes = 0, outras = 0;
+    resumoCache.forEach(l => {
+      if (l.interna || l.pago || l.tipo !== "despesa") return;
+      const mesRef = l.cartao_id ? (l.fatura || "") : (l.data || "").slice(0, 7);
+      if (mesRef !== ref) return;
+      if (l.parcelamento_id) parcelas += Number(l.valor);
+      else if (l.recorrente) recorrentes += Number(l.valor);
+      else outras += Number(l.valor);
+    });
+    return { ref, parcelas, recorrentes, outras, total: parcelas + recorrentes + outras };
+  });
+  const maior = Math.max(1, ...linhas.map(l => l.total));
+  el.innerHTML = linhas.map(l => `
+    <div style="display:grid;grid-template-columns:86px 1fr 110px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--borda,#e5e0f5)">
+      <span style="font-size:12.5px;font-weight:600;text-transform:capitalize">${rotulo(l.ref)}</span>
+      <span style="display:flex;height:14px;border-radius:7px;overflow:hidden;background:#ede9fe">
+        <span style="width:${l.parcelas / maior * 100}%;background:#6d28d9" title="Parcelas ${brl(l.parcelas)}"></span>
+        <span style="width:${l.recorrentes / maior * 100}%;background:#a78bfa" title="Recorrentes ${brl(l.recorrentes)}"></span>
+        <span style="width:${l.outras / maior * 100}%;background:#ddd6fe" title="Outras despesas previstas ${brl(l.outras)}"></span>
+      </span>
+      <span style="text-align:right;font-weight:700;color:#b3261e">${brl(l.total)}</span>
+    </div>`).join("") +
+    `<p class="muted" style="font-size:11.5px;margin:8px 0 0"><span style="color:#6d28d9">■</span> Parcelas &nbsp; <span style="color:#a78bfa">■</span> Recorrentes &nbsp; <span style="color:#c4b5fd">■</span> Outras despesas previstas · Cartão entra pelo mês da fatura.</p>`;
+}
+
 const iconeSituacao = s => s === "pago" ? "✓" : s === "na_fatura" ? "💳" : "!";
 const seloSituacao = l => { const s = situacaoLancamento(l); const rotulo = rotuloSituacao(s);
   return `<span class="pill-status pill-${s === "na_fatura" ? "na-fatura" : s}" title="${rotulo}" data-status="${rotulo}" role="img" aria-label="${rotulo}" tabindex="0"><span class="status-texto">${rotulo}</span><span class="status-icone ${s === "pago" ? "icone-pago" : s === "pendente" ? "icone-pendente" : ""}" aria-hidden="true">${iconeSituacao(s)}</span></span>`; };
@@ -4654,8 +4695,9 @@ function renderInicio() {
   if (tituloProj) tituloProj.textContent = "Saldo Projetado";
   // Projetado considera até o último dia do mês atual (e o mês seguinte):
   // pendência deste mês, recorrente ou prestação, não fica fora da conta.
-  const receitasPrevistas = soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "receita" && (l.data || "").slice(0, 7) <= proxRef);
-  const vencimentosPrevistos = Math.max(0, soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "despesa" &&
+  const contaCasaProj = perfilCasa && perfilCasa.conta_casa_id;
+  const receitasPrevistas = soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "receita" && l.conta_id !== contaCasaProj && (l.data || "").slice(0, 7) <= proxRef);
+  const vencimentosPrevistos = Math.max(0, soma(resumoCache, l => !l.interna && !l.pago && l.tipo === "despesa" && l.conta_id !== contaCasaProj &&
     ((l.cartao_id && (l.fatura || "") <= proxRef) || (l.conta_id && (l.data || "").slice(0, 7) <= proxRef)))
     - pagoParcialEmAberto(null, proxRef) - pagoParcialEmAberto(null, `${ano}-${String(mes).padStart(2,"0")}`));
   const projetado = saldoContas + receitasPrevistas - vencimentosPrevistos;
@@ -4668,6 +4710,7 @@ function renderInicio() {
   document.querySelectorAll(".fatura-link[data-cartao]").forEach(btn =>
     btn.addEventListener("click", () => abrirGerenciarCartoes(btn.dataset.cartao, btn.dataset.fatura)));
   renderCalendarioVencimentos();
+  renderComprometimento();
 
 }
 
