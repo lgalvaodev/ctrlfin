@@ -3589,6 +3589,8 @@ async function consultar() {
   atualizarBarraSelecao();
 
   document.querySelectorAll("form.consulta-item").forEach(form => {
+    if (form.dataset.ligado) return; // redesenhar a Consulta não religa o Salvar
+    form.dataset.ligado = "1";
     const id = form.dataset.id;
     const pintarEdit = () => {
       const receita = form.elements.tipo.value === "receita";
@@ -3649,6 +3651,11 @@ async function consultar() {
     });
     form.addEventListener("submit", async ev => {
       ev.preventDefault();
+      if (form.dataset.salvando) return;
+      form.dataset.salvando = "1";
+      const btnSalvar = form.querySelector(".btn-salvar-edit");
+      if (btnSalvar) btnSalvar.disabled = true;
+      setTimeout(() => { delete form.dataset.salvando; if (btnSalvar) btnSalvar.disabled = false; }, 800);
       const tipoEdit = form.elements.tipo.value;
       const valorEdit = parseValorBR(form.elements.valor.value);
       if (!isFinite(valorEdit) || valorEdit === 0) {
