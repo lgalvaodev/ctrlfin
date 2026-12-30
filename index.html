@@ -4704,7 +4704,7 @@ function renderInicio() {
   $("inicio-posso-gastar").innerHTML =
     `<div class="linha-fina" style="background:#ede9fe;border-radius:10px;padding:10px 12px"><span class="desc">Projeção para ${nomeProx[0].toUpperCase() + nomeProx.slice(1)}</span>
        <span class="valor" style="color:${projetado >= 0 ? "#2e7d4f" : "#b3261e"};font-weight:800;font-size:26px">${brl(projetado)}</span></div>
-     <p class="muted" style="margin:4px 0 0">Saldo atual ${brl(saldoContas)} + receitas previstas até ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos até o fim de ${nomeProx} ${brl(vencimentosPrevistos)} (inclui o restante deste mês) · Aqui vale o dinheiro previsto para entrar e sair.</p>`;
+     <p class="muted" style="margin:4px 0 0;font-size:11.5px">Saldo atual ${brl(saldoContas)} + receitas previstas até ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos até o fim de ${nomeProx} ${brl(vencimentosPrevistos)} (inclui o restante deste mês) · Aqui vale o dinheiro previsto para entrar e sair.</p>`;
   document.querySelectorAll("[data-gerenciar-cartao]").forEach(btn =>
     btn.addEventListener("click", () => abrirGerenciarCartoes(btn.dataset.gerenciarCartao)));
   document.querySelectorAll(".fatura-link[data-cartao]").forEach(btn =>
