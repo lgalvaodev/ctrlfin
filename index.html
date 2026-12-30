@@ -4406,6 +4406,7 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
   const no = document.createElement("div");
   let cartaoAtual = cartoesCache.some(c => c.id === cartaoId) ? cartaoId : cartoesCache[0].id;
   let refAtual = refInicial || null;
+  const filtrosGc = { de: "", ate: "", tag: "", casa: "", situacao: "" };
   function refsDoCartao(id) {
     const refs = new Set(resumoCache.filter(l => l.cartao_id === id && l.fatura).map(l => l.fatura));
     pagamentosFaturaCache.filter(pg => pg.cartao_id === id).forEach(pg => refs.add(pg.fatura));
@@ -4460,8 +4461,40 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
         <div class="linha-fina"><span class="desc">Pago em ${esc(pg.data.split("-").reverse().join("/"))}${pg.conta_id ? " · " + esc(nomeDe(contasCache, pg.conta_id)) : ""}</span>
         <span class="valor" style="color:#2e7d4f">${brl(pg.valor)}</span>
         <button type="button" class="secundario gc-desfazer" data-id="${esc(pg.id)}" style="margin:0">Desfazer</button></div>`).join("")}</div>` : ""}
-      ${d.compras.length ? tabelaListaPadrao(d.compras) : `<p class="muted">Nenhuma compra nessa fatura.</p>`}`;
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 10px">
+        <div><label>De</label><input type="date" id="gc-de" value="${esc(filtrosGc.de)}"></div>
+        <div><label>Até</label><input type="date" id="gc-ate" value="${esc(filtrosGc.ate)}"></div>
+        <div><label>Tag</label><select id="gc-tag"><option value="">Todas</option>${TAGS.map(t =>
+          `<option value="${esc(t)}" ${filtrosGc.tag === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>
+        <div><label>Pessoal / Casa</label><select id="gc-casa">
+          <option value="">Todos</option>
+          <option value="pessoal" ${filtrosGc.casa === "pessoal" ? "selected" : ""}>Pessoal</option>
+          <option value="casa" ${filtrosGc.casa === "casa" ? "selected" : ""}>Casa</option></select></div>
+        <div><label>Situação</label><select id="gc-situacao">
+          <option value="">Todas</option>
+          <option value="pago" ${filtrosGc.situacao === "pago" ? "selected" : ""}>Pago</option>
+          <option value="na_fatura" ${filtrosGc.situacao === "na_fatura" ? "selected" : ""}>Na fatura</option></select></div>
+      </div>
+      ${(() => {
+        const filtrando = filtrosGc.de || filtrosGc.ate || filtrosGc.tag || filtrosGc.casa || filtrosGc.situacao;
+        const base = (filtrosGc.de || filtrosGc.ate)
+          ? resumoCache.filter(l => l.cartao_id === cartaoAtual && l.tipo === "despesa" && !l.interna)
+          : d.compras;
+        const lista = base.filter(l =>
+          (!filtrosGc.de || (l.data || "") >= filtrosGc.de) &&
+          (!filtrosGc.ate || (l.data || "") <= filtrosGc.ate) &&
+          (!filtrosGc.tag || (l.tags || []).includes(filtrosGc.tag)) &&
+          (!filtrosGc.casa || (filtrosGc.casa === "casa" ? l.casa : !l.casa)) &&
+          (!filtrosGc.situacao || situacaoLancamento(l) === filtrosGc.situacao))
+          .sort((a, b) => (a.data || "").localeCompare(b.data || ""));
+        const totalFiltrado = lista.reduce((t, l) => t + Number(l.valor || 0), 0);
+        return (filtrando
+          ? `<p class="muted" style="margin:0 0 8px">${lista.length} lançamento(s) no filtro · total <strong style="color:#b3261e">${brl(totalFiltrado)}</strong>${(filtrosGc.de || filtrosGc.ate) ? " · período inteiro do cartão, não só esta fatura" : ""}</p>`
+          : "") + (lista.length ? tabelaListaPadrao(lista) : `<p class="muted">Nenhuma despesa com esses filtros.</p>`);
+      })()}`;
     no.querySelector("#gc-cartao").addEventListener("change", ev => { cartaoAtual = ev.target.value; refAtual = null; desenhar(); });
+    [["#gc-de", "de"], ["#gc-ate", "ate"], ["#gc-tag", "tag"], ["#gc-casa", "casa"], ["#gc-situacao", "situacao"]]
+      .forEach(([sel, chave]) => no.querySelector(sel).addEventListener("change", ev => { filtrosGc[chave] = ev.target.value; desenhar(); }));
     no.querySelector("#gc-fatura").addEventListener("change", ev => { refAtual = ev.target.value; desenhar(); });
     const btnPagar = no.querySelector("#gc-pagar");
     if (btnPagar) btnPagar.addEventListener("click", () => abrirPagarFatura(cartao, refAtual, d, desenhar));
