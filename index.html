@@ -268,6 +268,11 @@
       gap:7px;padding:4px 8px;font-size:13px;align-items:center}
     #lista-consulta .linha-fina .desc{font-weight:600}
     #lista-consulta .linha-fina .cat{color:var(--ink)}
+  }
+  @media(min-width:900px) and (max-width:1280px){
+    .consulta-cabecalho,#lista-consulta .linha-fina{grid-template-columns:30px 92px 1fr 118px 92px 138px 84px 104px 78px}
+  }
+  @media(min-width:900px){
     .pill-tag-consulta{display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fde68a;
       border-radius:999px;padding:1px 8px;font-size:11px;line-height:1.35;font-weight:600}
     body.escuro .pill-tag-consulta{background:#453208;color:#fcd34d;border-color:#713f12}
@@ -1624,7 +1629,7 @@
           <span class="muted" id="barra-selecao-msg"></span>
         </div>
         <div class="consulta-rolagem">
-        <div class="consulta-cabecalho"><span></span><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Conta / Cartão</span><span>Situação</span><span style="text-align:right">Valor</span><span style="text-align:center;padding-right:14px">Ação</span></div>
+        <div class="consulta-cabecalho"><span></span><span>Data</span><span>Descrição</span><span>Categoria</span><span>Tag</span><span>Conta / Cartão</span><span>Situação</span><span style="text-align:right">Valor</span><span style="text-align:center;padding-right:0">Ação</span></div>
         <div id="lista-consulta"></div>
         </div>
       </div>
