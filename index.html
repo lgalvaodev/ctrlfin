@@ -3483,10 +3483,16 @@ async function consultar() {
   const des = data.filter(l => !l.interna && l.tipo === "despesa").reduce((a,l) => a + Number(l.valor), 0);
   const saldoConsulta = rec - des;
   const tipoFiltro = $("f-tipo").value;
+  const casaFiltro = $("f-casa") ? $("f-casa").value : "";
   let resumoHtml = `<strong>${data.length} <span class="texto-curto">lanç.</span><span class="texto-longo">lançamentos</span></strong>` + (consultaLimitada ? ` <span class="muted">(100 mais recentes — filtre por mês para ver tudo)</span>` : "");
-  if (tipoFiltro !== "despesa") resumoHtml += ` · <strong style="color:#2e7d4f">${brl(rec)}</strong>`;
-  if (tipoFiltro !== "receita") resumoHtml += ` · <strong style="color:#b3261e">${brl(des)}</strong>`;
-  if (!tipoFiltro) resumoHtml += ` · Saldo <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong>`;
+  if (casaFiltro === "casa") {
+    // Receita nunca é Casa (conta para a cota, continua pessoal): aqui só despesa interessa.
+    resumoHtml += ` · Despesas da Casa <strong style="color:#b3261e">${brl(des)}</strong>`;
+  } else {
+    if (tipoFiltro !== "despesa") resumoHtml += ` · Receitas <strong style="color:#2e7d4f">${brl(rec)}</strong>`;
+    if (tipoFiltro !== "receita") resumoHtml += ` · Despesas <strong style="color:#b3261e">${brl(des)}</strong>`;
+    if (!tipoFiltro) resumoHtml += ` · Resultado <strong style="color:${saldoConsulta >= 0 ? "#2e7d4f" : "#b3261e"}">${brl(saldoConsulta)}</strong>`;
+  }
   $("consulta-resumo").innerHTML = `<div class="item" style="text-align:center">${resumoHtml}</div>`;
   $("lista-consulta").innerHTML = data.length ? data.map(l => `
     <div class="consulta-linha" data-id="${esc(l.id)}">
@@ -4487,7 +4493,7 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
           .sort((a, b) => (a.data || "").localeCompare(b.data || ""));
         const totalFiltrado = lista.reduce((t, l) => t + Number(l.valor || 0), 0);
         return (filtrando
-          ? `<p class="muted" style="margin:0 0 8px">${lista.length} lançamento(s) no filtro · total <strong style="color:#b3261e">${brl(totalFiltrado)}</strong></p>`
+          ? `<p class="muted" style="margin:0 0 8px">${lista.length} lançamento(s) no filtro · ${filtrosGc.casa === "casa" ? "Despesas da Casa" : filtrosGc.casa === "pessoal" ? "Despesas pessoais" : "total"} <strong style="color:#b3261e">${brl(totalFiltrado)}</strong></p>`
           : "") + (lista.length ? tabelaListaPadrao(lista) : `<p class="muted">Nenhuma despesa com esses filtros.</p>`);
       })()}`;
     no.querySelector("#gc-cartao").addEventListener("change", ev => { cartaoAtual = ev.target.value; refAtual = null; desenhar(); });
