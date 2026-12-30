@@ -1366,7 +1366,7 @@
       </div>
       <div class="card">
         <h2>📈 Evolução Anual (Receitas x Despesas)</h2>
-        <p class="muted" style="margin:2px 0 8px">Comparativo mensal ao longo do ano · Clique em uma barra para detalhar o mês</p>
+        <p class="muted" style="margin:2px 0 8px">Comparativo mensal ao longo do ano · Clique em uma barra para detalhar o mês · Aqui vale a data da compra: despesa no cartão conta no mês em que comprou.</p>
         <div style="text-align:center;font-size:12px;margin-bottom:6px">
           <span style="color:#2e9e6b">■</span> Receitas &nbsp; <span style="color:#e5484d">■</span> Despesas
         </div>
@@ -4152,6 +4152,7 @@ async function renderPerfilCasa() {
       </div>`).join("") + `</div>
     <div class="grafico-rotulos">${anoCasa.map(m => `<span>${m.rotulo}</span>`).join("")}</div>
     <p style="margin:10px 0 4px"><strong>⚖️ RESULTADO MENSAL APURADO DA CASA</strong></p>
+    <p class="muted" style="font-size:11.5px;margin:0 0 8px">Aqui vale a cota apurada e as despesas assumidas, mesmo antes de o dinheiro sair.</p>
     <div style="display:flex;gap:4px">` + anoCasa.map(m => {
       const saldo = m.rec - m.des;
       return `<div class="saldo-mes ${saldo < 0 ? "negativo" : ""}" style="flex:1;min-width:0;text-align:center;padding:4px 0">
@@ -4661,7 +4662,7 @@ function renderInicio() {
   $("inicio-posso-gastar").innerHTML =
     `<div class="linha-fina" style="background:#ede9fe;border-radius:10px;padding:10px 12px"><span class="desc">Projeção para ${nomeProx[0].toUpperCase() + nomeProx.slice(1)}</span>
        <span class="valor" style="color:${projetado >= 0 ? "#2e7d4f" : "#b3261e"};font-weight:800;font-size:26px">${brl(projetado)}</span></div>
-     <p class="muted" style="margin:4px 0 0">Saldo atual ${brl(saldoContas)} + receitas previstas até ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos até o fim de ${nomeProx} ${brl(vencimentosPrevistos)} (inclui o restante deste mês)</p>`;
+     <p class="muted" style="margin:4px 0 0">Saldo atual ${brl(saldoContas)} + receitas previstas até ${nomeProx} ${brl(receitasPrevistas)} − vencimentos previstos até o fim de ${nomeProx} ${brl(vencimentosPrevistos)} (inclui o restante deste mês) · Aqui vale o dinheiro previsto para entrar e sair.</p>`;
   document.querySelectorAll("[data-gerenciar-cartao]").forEach(btn =>
     btn.addEventListener("click", () => abrirGerenciarCartoes(btn.dataset.gerenciarCartao)));
   document.querySelectorAll(".fatura-link[data-cartao]").forEach(btn =>
