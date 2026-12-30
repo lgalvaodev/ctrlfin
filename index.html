@@ -3712,6 +3712,84 @@ async function carregarAuditoriaLancamento(form) {
     }).join(" · ");
   } catch (e) { alvo.textContent = ""; }
 }
+function abrirRegistrarAcerto(restante, refMes) {
+  const devolucao = restante < 0;
+  const valorSugerido = Math.abs(restante);
+  const contasPessoais = contasCache.filter(c => c.id !== (perfilCasa && perfilCasa.conta_casa_id));
+  const no = document.createElement("div");
+  no.innerHTML = `
+    <form id="form-acerto">
+      <p class="muted">${devolucao
+        ? "A casa te deve. A devolução sai da Conta da Casa e entra como Receita (Reembolso), fora da regra. Sem saldo na Conta da Casa, fica Pendente até ter saldo."
+        : "Transferência da sua conta pessoal para a Conta da Casa, sem virar despesa nova."}</p>
+      <div><label>Valor (R$) *</label>
+        <input name="valor" inputmode="decimal" required
+          value="${valorSugerido.toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2})}"></div>
+      <div><label>${devolucao ? "Conta pessoal que recebe" : "Conta pessoal de onde sai"} *</label>
+        <select name="conta_id" required>
+          ${contasPessoais.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}
+        </select></div>
+      <button type="submit">${devolucao ? "Registrar devolução" : "Registrar acerto"}</button>
+    </form>`;
+  abrirModal(devolucao ? "🏠 Devolução da Casa" : "🏠 Registrar acerto", no);
+  no.querySelector("#form-acerto").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const f = ev.target;
+    const valor = parseValorBR(f.elements.valor.value);
+    if (!isFinite(valor) || valor <= 0) { await avisar("Informe um valor maior que zero."); return; }
+    if (valor > valorSugerido + 0.005) {
+      await avisar(`O valor é maior que o restante (${brl(valorSugerido)}). Ajuste para não acertar a mais.`);
+      return;
+    }
+    const contaPessoal = f.elements.conta_id.value;
+    const contaCasa = perfilCasa.conta_casa_id;
+    const hojeIso = new Date().toLocaleDateString("en-CA");
+    const chave = `acerto-casa:${refMes}:` +
+      (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random());
+    const base = { dono_id: perfil.id, criado_por: perfil.id, valor, data: hojeIso,
+      cartao_id: null, fatura: null, recorrente: false, tags: [] };
+    let lote, msgOk;
+    if (!devolucao) {
+      lote = [
+        { ...base, tipo: "despesa", descricao: `Acerto da Casa ${refMes}`,
+          conta_id: contaPessoal, pago: true, interna: true, casa: false,
+          identificador_externo: chave + ":saida" },
+        { ...base, tipo: "receita", descricao: `Acerto da Casa ${refMes}`,
+          conta_id: contaCasa, pago: true, interna: true, casa: true,
+          identificador_externo: chave + ":entrada" },
+      ];
+      msgOk = "Acerto registrado ✓";
+    } else {
+      const cc = contasCache.find(c => c.id === contaCasa);
+      const saldo = cc ? saldoConta(cc) : 0;
+      if (saldo >= valor) {
+        lote = [
+          { ...base, tipo: "despesa", descricao: `Devolução do acerto da Casa ${refMes}`,
+            conta_id: contaCasa, pago: true, interna: true, casa: true,
+            identificador_externo: chave + ":devolucao" },
+          { ...base, tipo: "receita", descricao: `Devolução da Casa ${refMes}`,
+            conta_id: contaPessoal, pago: true, interna: false, casa: false,
+            faz_parte_porcentagem: false,
+            identificador_externo: chave + ":reembolso" },
+        ];
+        msgOk = "Devolução registrada ✓";
+      } else {
+        lote = [
+          { ...base, tipo: "receita", descricao: `Devolução da Casa ${refMes} (pendente)`,
+            conta_id: contaPessoal, pago: false, interna: false, casa: false,
+            faz_parte_porcentagem: false,
+            identificador_externo: chave + ":pendente" },
+        ];
+        msgOk = "Sem saldo na Conta da Casa: devolução ficou Pendente e o sistema avisa quando houver saldo.";
+      }
+    }
+    const { error } = await db.from("lancamentos").insert(lote);
+    if (error) { await avisar("Erro: " + error.message); return; }
+    fecharTodosModais();
+    await avisar(msgOk);
+    renderPerfilCasa(); carregarLancamentos();
+  });
+}
 async function renderPerfilCasa() {
   const alvo = $("casa-conteudo");
   await carregarPerfilCasa();
@@ -3721,6 +3799,20 @@ async function renderPerfilCasa() {
   const { data: lancs } = await db.from("lancamentos").select("*")
     .gte("data", ini).lt("data", fim).eq("interna", false);
   const todos = lancs || [];
+  const refMes = `${ano}-${String(mes).padStart(2, "0")}`;
+  const { data: acertosMes } = await db.from("lancamentos").select("*")
+    .like("identificador_externo", `acerto-casa:${refMes}:%`);
+  const acertos = acertosMes || [];
+  const { data: pendentesDev } = await db.from("lancamentos").select("*")
+    .eq("dono_id", perfil.id).eq("pago", false)
+    .like("identificador_externo", "acerto-casa:%:pendente");
+  let convitePendente = null;
+  if (!perfilCasa) {
+    try {
+      const { data: conv } = await db.rpc("convite_casa_pendente");
+      convitePendente = conv && conv[0] ? conv[0] : null;
+    } catch (e) { convitePendente = null; }
+  }
   let vigenciasCasa = [];
   if (perfilCasa) {
     try {
@@ -3764,9 +3856,14 @@ async function renderPerfilCasa() {
       : null;
     const foraRegra = foraBanco !== null ? foraBanco
       : soma(meus, l => l.tipo === "receita" && l.pago && !fazParte(l));
-    const pagou = soma(meus, l => l.tipo === "despesa" && l.casa);
-    const acerto = cota - pagou;
-    const nome = pid === perfil.id ? (perfil.nome || "Você") : "Parceiro(a)";
+    const pagou = soma(meus, l => l.tipo === "despesa" && l.casa && !l.interna);
+    const jaAcertado = soma(acertos.filter(l => l.dono_id === pid),
+      l => String(l.identificador_externo).endsWith(":entrada"))
+      - soma(acertos.filter(l => l.dono_id === pid),
+      l => String(l.identificador_externo).endsWith(":devolucao"));
+    const acerto = cota - pagou - jaAcertado;
+    const nome = pid === perfil.id ? (perfil.nome || "Você")
+      : (perfilCasa && perfilCasa.parceiro_nome) || "Parceiro(a)";
     const linhaAcerto = acerto >= 0
       ? `<strong style="color:#b3261e">Acerto para a conta da casa: ${brl(acerto)}</strong>`
       : `<strong style="color:#047857">A casa te deve: ${brl(-acerto)}</strong>`;
@@ -3774,9 +3871,13 @@ async function renderPerfilCasa() {
       ${pid === perfil.id ? `Receitas na regra: ${brl(renda)} · ` : ""}Cota (${pct}%): ${brl(cota)}<br>
       ${foraRegra > 0.005 ? `Fora da regra no mês: ${brl(foraRegra)}<br>` : ""}
       Já pagou pela casa: ${brl(pagou)}<br>
-      ${linhaAcerto}</div>`;
+      ${Math.abs(jaAcertado) > 0.005 ? `Já acertado: ${brl(jaAcertado)}<br>` : ""}
+      ${linhaAcerto}
+      ${pid === perfil.id && perfilCasa && perfilCasa.conta_casa_id && Math.abs(acerto) > 0.005
+        ? `<div style="margin-top:8px"><button type="button" class="btn-registrar-acerto" data-restante="${acerto}">${acerto > 0 ? "Registrar acerto" : "Registrar devolução"}</button></div>` : ""}
+      </div>`;
   }).join("");
-  const casaLancs = todos.filter(l => l.casa && l.tipo === "despesa");
+  const casaLancs = todos.filter(l => l.casa && l.tipo === "despesa" && !l.interna);
   const gastou = soma(casaLancs, () => true);
   const proposta = perfilCasa && perfilCasa.proposta_porcentagem && perfilCasa.proposta_por !== perfil.id
     ? `<div class="item" style="border:2px solid #f59e0b"><strong>🔔 Aprovação pendente:</strong>
@@ -3818,8 +3919,32 @@ async function renderPerfilCasa() {
       return `<div class="saldo-mes ${saldo < 0 ? "negativo" : ""}" style="flex:1;min-width:0;text-align:center;padding:4px 0">
         <div class="valor" style="font-size:8.5px;white-space:nowrap">${saldo < 0 ? "−" : ""}${brl(Math.abs(saldo))}</div></div>`;
     }).join("") + `</div>`;
+  const contaCasaObj = perfilCasa && perfilCasa.conta_casa_id
+    ? contasCache.find(c => c.id === perfilCasa.conta_casa_id) : null;
+  const saldoCasaAtual = contaCasaObj ? saldoConta(contaCasaObj) : 0;
+  const bannerConvite = convitePendente ? `
+    <div class="item" style="border:2px solid #7c3aed">
+      <strong>🏠 Convite para o Perfil Casa</strong><br>
+      ${esc(convitePendente.dono_nome)} convidou você para o Perfil Casa com a regra de
+      <strong>${convitePendente.porcentagem}% da renda de cada um para a casa</strong>.<br>
+      Ao aceitar, sua <strong>cota</strong> e o <strong>total fora da regra</strong> ficam visíveis
+      para o parceiro. Seus <strong>lançamentos pessoais continuam privados</strong>.
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button type="button" id="convite-aceitar">Aceitar convite</button>
+        <button type="button" id="convite-recusar" class="secundario">Recusar</button>
+      </div></div>` : "";
+  const bannerPendentes = (pendentesDev || []).map(pd => `
+    <div class="item" style="border:2px solid #f59e0b">
+      <strong>⏳ Devolução pendente de ${brl(pd.valor)}</strong>
+      ${saldoCasaAtual >= Number(pd.valor)
+        ? `— a Conta da Casa já tem saldo para pagar.
+           <div style="margin-top:8px"><button type="button" class="btn-baixar-devolucao" data-id="${esc(pd.id)}" data-valor="${pd.valor}" data-ref="${esc(String(pd.identificador_externo).split(":")[1])}">Baixar devolução</button></div>`
+        : `— aguardando saldo na Conta da Casa (saldo atual: ${brl(saldoCasaAtual)}).`}
+    </div>`).join("");
   alvo.innerHTML = `
     <p class="muted">Regra: <strong>${pct}% da renda para a casa</strong> · contabilização mensal, fechando no último dia do mês.</p>
+    ${bannerConvite}
+    ${bannerPendentes}
     ${proposta}
     ${blocos}
     <p><strong>Casa gastou no mês: ${brl(gastou)}</strong></p>
@@ -3867,6 +3992,38 @@ async function renderPerfilCasa() {
           + ` · Total: ${brl(cotaMesGrafico(mm))}`
         : `Cota da casa (${pct}%): ${brl(soma((lancsAno || []).filter(l => l.tipo === "receita" && l.pago && fazParte(l) && noMes(l, anoCasaSel, mm)), () => true) * pct / 100)}`) : "");
   });
+  if ($("convite-aceitar")) $("convite-aceitar").addEventListener("click", async () => {
+    const { error } = await db.rpc("aceitar_convite_casa");
+    if (error) { await avisar("Erro: " + error.message); return; }
+    await avisar("Convite aceito ✓ Vocês agora compartilham o Perfil Casa.");
+    renderPerfilCasa();
+  });
+  if ($("convite-recusar")) $("convite-recusar").addEventListener("click", async () => {
+    if (!(await confirmar("Recusar o convite para o Perfil Casa?", "Recusar"))) return;
+    const { error } = await db.rpc("recusar_convite_casa");
+    if (error) { await avisar("Erro: " + error.message); return; }
+    renderPerfilCasa();
+  });
+  document.querySelectorAll(".btn-registrar-acerto").forEach(btn =>
+    btn.addEventListener("click", () => abrirRegistrarAcerto(Number(btn.dataset.restante), refMes)));
+  document.querySelectorAll(".btn-baixar-devolucao").forEach(btn =>
+    btn.addEventListener("click", async () => {
+      const valor = Number(btn.dataset.valor);
+      const chave = `acerto-casa:${btn.dataset.ref}:` +
+        (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random());
+      const hojeIso = new Date().toLocaleDateString("en-CA");
+      const { error } = await db.from("lancamentos").insert([{
+        dono_id: perfil.id, criado_por: perfil.id, tipo: "despesa",
+        descricao: "Devolução do acerto da Casa", valor,
+        data: hojeIso, conta_id: perfilCasa.conta_casa_id, cartao_id: null,
+        pago: true, interna: true, casa: true, recorrente: false, tags: [],
+        identificador_externo: chave + ":devolucao",
+      }]);
+      if (error) { await avisar("Erro: " + error.message); return; }
+      await db.from("lancamentos").update({ pago: true }).eq("id", btn.dataset.id);
+      await avisar("Devolução baixada ✓");
+      renderPerfilCasa(); carregarLancamentos();
+    }));
   if ($("casa-aprovar")) $("casa-aprovar").addEventListener("click", () => decidir(true));
   if ($("casa-recusar")) $("casa-recusar").addEventListener("click", () => decidir(false));
   $("form-perfil-casa").addEventListener("submit", async ev => {
