@@ -224,6 +224,9 @@
   .config-bloco span{font-size:14px;font-weight:700}
   .config-bloco:hover{background:var(--roxo-100);transform:translateY(-2px)}
   .config-bloco.perigo-bloco{border-color:#f3c2c2}
+  #config-perfil button.perigo{background:#e5484d;color:#fff}
+  #menu .btn-perfil-menu{color:#6d28d9;display:inline-flex;align-items:center;justify-content:center}
+  #menu .btn-perfil-menu.ativo{color:#facc15}
   .cat-abas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
   .cat-aba{margin-top:0;padding:12px;font-size:16px;background:var(--roxo-100);color:var(--roxo-700)}
   .cat-aba.ativa{background:var(--roxo-600);color:#fff}
@@ -1285,8 +1288,7 @@
     <button data-pagina="lancamentos">Movimentos</button>
     <button data-pagina="dashboard">Painel</button>
     <button data-pagina="casa">Perfil Casa</button>
-    <button data-pagina="gestao" id="menu-gestao" class="oculto dica-hover" data-dica="Gestão" aria-label="Gestão" style="font-size:20px;line-height:1">👥</button>
-    <button data-pagina="config" class="dica-hover" data-dica="Configurações" aria-label="Configurações" style="font-size:19px;line-height:1">🛠️</button>
+    <button data-pagina="config" class="dica-hover btn-perfil-menu" data-dica="Perfil" aria-label="Perfil"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button id="btn-olho" class="dica-hover" data-dica="Mostrar/ocultar valores" aria-label="Mostrar ou ocultar valores"></button>
     <button id="btn-tema" class="dica-hover" data-dica="Modo escuro/claro" aria-label="Alternar modo escuro e claro">🌙</button>
   </nav>
@@ -1443,11 +1445,29 @@
     </div>
     <div id="pagina-config" class="oculto">
       <div class="config-blocos">
+        <button type="button" class="config-bloco" data-bloco="perfil">👤<span>Meu perfil</span></button>
         <button type="button" class="config-bloco" data-bloco="contas">🏦<span>Contas</span></button>
         <button type="button" class="config-bloco" data-bloco="cartoes">💳<span>Cartões</span></button>
         <button type="button" class="config-bloco" data-bloco="categorias">🏷️<span>Categorias</span></button>
         <button type="button" class="config-bloco" data-bloco="tags">🏷️<span>Tags</span></button>
-        <button type="button" class="config-bloco perigo-bloco" data-bloco="excluir">⚠️<span>Excluir lançamentos</span></button>
+        <button type="button" class="config-bloco" data-bloco="exportar">⬇️<span>Exportar dados</span></button>
+        <button type="button" class="config-bloco oculto" id="bloco-gestao" data-bloco="gestao">👥<span>Gestão</span></button>
+      </div>
+      <div class="card oculto" id="config-perfil">
+        <h2>👤 Meu perfil</h2>
+        <label>Nome</label><input id="perfil-nome">
+        <label>E-mail</label><input id="perfil-email" disabled>
+        <button type="button" id="perfil-salvar">Salvar nome</button>
+        <h3>Trocar senha</h3>
+        <label>Nova senha</label><input id="perfil-senha" type="password" autocomplete="new-password">
+        <button type="button" id="perfil-trocar-senha" class="secundario">Trocar senha</button>
+        <h3>⚠️ Área de perigo</h3>
+        <p class="muted">Apaga <strong>todos os seus lançamentos</strong> de uma vez, mantendo contas, cartões, categorias e tags. Sem desfazer.</p>
+        <button type="button" class="perigo" id="excluir-todos">Excluir todos os meus lançamentos</button>
+        <div id="excluir-todos-msg" style="margin-top:8px"></div>
+        <h3>Excluir minha conta</h3>
+        <p class="muted">Apaga sua conta e todos os seus dados para sempre. Baixe o backup antes, em Exportar dados.</p>
+        <button type="button" id="perfil-excluir-conta" class="perigo">Excluir minha conta</button>
       </div>
       <div class="card oculto" id="config-contas">
         <div id="lista-contas"></div>
@@ -1503,11 +1523,17 @@
           <button type="submit">Adicionar tag</button> <span class="muted msg"></span>
         </form>
       </div>
-      <div class="card card-perigo oculto" id="config-excluir" style="border:1px solid #f3c2c2">
-        <h2>⚠️ Excluir todos os lançamentos</h2>
-        <p class="muted" style="margin:4px 0 10px">Apaga <strong>todos os seus lançamentos</strong> de uma única vez, para zerar a base. Suas contas, cartões, categorias e tags são mantidos. Essa ação não tem desfazer.</p>
-        <button type="button" class="perigo" id="excluir-todos">Excluir todos os meus lançamentos</button>
-        <div id="excluir-todos-msg" style="margin-top:8px"></div>
+      <div class="card oculto" id="config-exportar">
+        <h2>⬇️ Exportar meus dados</h2>
+        <button type="button" id="exportar-csv">Baixar planilha para o Excel</button>
+        <p class="muted">Para abrir no Excel e conferir seus lançamentos.</p>
+        <button type="button" id="exportar-json" class="secundario">Baixar backup completo</button>
+        <p class="muted">Arquivo para guardar e restaurar depois aqui no Control Fin, com lançamentos, contas, cartões, categorias e tags.</p>
+        <h3>Restaurar backup</h3>
+        <p class="muted">Escolha o arquivo de backup que você baixou. O que já existe não é duplicado.</p>
+        <input type="file" id="restaurar-arquivo" accept=".json,application/json">
+        <button type="button" id="restaurar-backup" class="secundario">Restaurar este backup</button>
+      </div>
       </div>
     </div>
     <nav id="subabas-lancamentos" class="oculto" style="position:static;border-radius:12px;margin-top:10px">
@@ -1639,7 +1665,7 @@
         </div>
       </div>
     </div>
-    <div id="pagina-gestao" class="oculto">
+    <div id="config-gestao" class="card oculto">
       <div class="card">
         <h2>📊 Gestão do CTRL+FIN</h2>
         <p class="muted">Só números e datas de acesso. Nenhum lançamento, saldo ou categoria de outro usuário aparece aqui.</p>
@@ -1994,7 +2020,6 @@ function abrirPagina(pagina) {
   mostrar("pagina-inicio", pagina === "inicio");
   mostrar("pagina-dashboard", pagina === "dashboard");
   mostrar("pagina-config", pagina === "config");
-  mostrar("pagina-gestao", pagina === "gestao");
   mostrar("pagina-casa", pagina === "casa");
   if (pagina === "casa") renderPerfilCasa();
   if (pagina === "inicio" && perfil) renderInicio();
@@ -2209,7 +2234,7 @@ async function carregar() {
   mostrar("faixa-demo", ehDemo);
   if (ehDemo) await semearDemonstracao();
   $("quem").textContent = p ? "Olá, " + p.nome : session.user.email;
-  mostrar("menu-gestao", !!p && p.papel === "administrador");
+  mostrar("bloco-gestao", !!p && p.papel === "administrador");
   db.rpc("registrar_acesso").then(() => {}, () => {});
   if (primeiraEntrada) {
     let salva = null;
@@ -2341,10 +2366,50 @@ $("form-login").addEventListener("submit", async ev => {
   if (error) { await avisar("Não entrou: confira e-mail e senha."); }
   else carregar();
 });
+$("exportar-csv").addEventListener("click", () => exportarDados("csv"));
+$("exportar-json").addEventListener("click", () => exportarDados("json"));
+$("restaurar-backup").addEventListener("click", restaurarBackup);
+$("perfil-salvar").addEventListener("click", async () => {
+  const nome = $("perfil-nome").value.trim();
+  if (!nome) { await avisar("Informe seu nome."); return; }
+  const { error } = await db.from("perfis").update({ nome }).eq("id", perfil.id);
+  if (error) { await avisar("Erro ao salvar: " + error.message); return; }
+  perfil.nome = nome; await avisar("Nome salvo.");
+});
+$("perfil-trocar-senha").addEventListener("click", async () => {
+  const senha = $("perfil-senha").value;
+  if (senha.length < 6) { await avisar("A nova senha precisa ter pelo menos 6 caracteres."); return; }
+  const { error } = await db.auth.updateUser({ password: senha });
+  if (error) { await avisar("Erro ao trocar senha - " + error.message); return; }
+  $("perfil-senha").value = ""; await avisar("Senha trocada.");
+});
+$("perfil-excluir-conta").addEventListener("click", async () => {
+  if (perfil.papel === "administrador") { await avisar("A conta do administrador não pode ser excluída por aqui."); return; }
+  const { data: algum, error: erroContagem } = await db.from("lancamentos")
+    .select("id").eq("dono_id", perfil.id).limit(1);
+  if (erroContagem) { await avisar("Não foi possível conferir seus lançamentos agora."); return; }
+  if (algum && algum.length) {
+    await avisar("Você ainda tem lançamentos no sistema. Apague todos os registros antes de excluir a conta.");
+    return;
+  }
+  const ok1 = await confirmar("Excluir sua conta apaga todos os seus dados para sempre. Baixe o backup antes. Continuar?", "Continuar", true);
+  if (!ok1) return;
+  const ok2 = await confirmar("Você confirma que realmente quer excluir sua conta e todos os seus dados?", "Sim, quero excluir", true);
+  if (!ok2) return;
+  const frase = await pedirTexto("Para confirmar de verdade, digite exatamente: quero excluir minha conta");
+  if ((frase || "").trim().toLowerCase() !== "quero excluir minha conta") {
+    await avisar("A frase não confere. Sua conta não foi excluída."); return;
+  }
+  const { error } = await db.functions.invoke("excluir-usuario", { body: { usuario_id: perfil.id } });
+  if (error) { await avisar("Não foi possível excluir agora. Tente de novo em instantes."); return; }
+  await db.auth.signOut(); carregar();
+});
 document.querySelectorAll(".config-bloco").forEach(bloco =>
   bloco.addEventListener("click", () => {
     const titulos = { contas: "🏦 Contas", cartoes: "💳 Cartões",
-      categorias: "🏷️ Categorias", tags: "🏷️ Tags", excluir: "⚠️ Excluir lançamentos" };
+      perfil: "👤 Meu perfil", gestao: "👥 Gestão", categorias: "🏷️ Categorias", tags: "🏷️ Tags", exportar: "⬇️ Exportar dados", excluir: "⚠️ Excluir lançamentos" };
+    if (bloco.dataset.bloco === "perfil") preencherPerfil();
+    if (bloco.dataset.bloco === "gestao") renderGestao();
     abrirModal(titulos[bloco.dataset.bloco], $("config-" + bloco.dataset.bloco));
   }));
 
@@ -2361,6 +2426,10 @@ $("excluir-todos").addEventListener("click", async () => {
   }
   if (!(await confirmar(`🚨 Última chance! Confirma apagar agora, definitivamente, os ${total} lançamentos?\n\nDepois de confirmar, não existe desfazer.`, "Apagar agora", true))) {
     msg.innerHTML = ""; await avisar("Exclusão cancelada. Nada foi apagado."); return;
+  }
+  const frase = await pedirTexto("Para confirmar de verdade, digite exatamente: quero excluir meus lançamentos");
+  if ((frase || "").trim().toLowerCase() !== "quero excluir meus lançamentos") {
+    msg.innerHTML = ""; await avisar("A frase não confere. Nada foi apagado."); return;
   }
   if (!perfil) { msg.innerHTML = ""; await avisar("Sessão expirada. Entre de novo."); return; }
   const { error } = await db.from("lancamentos").delete().eq("dono_id", perfil.id);
@@ -3176,6 +3245,20 @@ function avisar(mensagem) {
     const concluir = () => { if (!resolvido) { resolvido = true; resolver(); } };
     abrirModal("⚠️ Atenção", no, concluir);
     no.querySelector(".btn-aviso-ok").addEventListener("click", () => { concluir(); fecharModal(); });
+  });
+}
+function pedirTexto(mensagem) {
+  return new Promise(resolve => {
+    const fundo = document.createElement("div"); fundo.className = "modal-fundo";
+    fundo.innerHTML = `<div class="modal-caixa"><p>${esc(mensagem)}</p>
+      <input id="pedir-texto-campo" style="width:100%">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button type="button" class="secundario" id="pedir-texto-cancelar">Cancelar</button>
+      <button type="button" id="pedir-texto-ok" style="background:#e5484d">Excluir minha conta</button></div></div>`;
+    document.body.appendChild(fundo);
+    const campo = fundo.querySelector("#pedir-texto-campo"); campo.focus();
+    fundo.querySelector("#pedir-texto-cancelar").onclick = () => { fundo.remove(); resolve(null); };
+    fundo.querySelector("#pedir-texto-ok").onclick = () => { const v = campo.value; fundo.remove(); resolve(v); };
   });
 }
 function confirmar(mensagem, textoBotao = "Confirmar", perigo = false) {
@@ -4365,6 +4448,82 @@ async function renderPerfilCasa() {
 }
 
 // ===== Transferência entre contas =====
+async function buscarTodosMeus(tabela) {
+  const todos = [];
+  for (let pagina = 0; ; pagina++) {
+    const { data, error } = await db.from(tabela).select("*").eq("dono_id", perfil.id)
+      .order("criado_em", { ascending: true }).range(pagina * 1000, pagina * 1000 + 999);
+    if (error) throw error;
+    if (!data || !data.length) break;
+    todos.push(...data);
+    if (data.length < 1000) break;
+  }
+  return todos;
+}
+function baixarArquivo(nome, conteudo, tipo) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  a.download = nome; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function exportarDados(formato) {
+  try {
+    const lancamentos = await buscarTodosMeus("lancamentos");
+    const hoje = new Date().toISOString().slice(0, 10);
+    if (formato === "csv") {
+      const nomeDe = (lista, id) => (lista.find(x => x.id === id) || {}).nome || "";
+      const cel = v => `"${String(v ?? "").replaceAll('"', '""')}"`;
+      const linhas = [["Data","Descricao","Tipo","Valor","Situacao","Conta","Cartao","Categoria","Casa ou Pessoal","Fatura","Observacao"].join(";")];
+      for (const l of lancamentos) linhas.push([
+        l.data, cel(l.descricao), l.tipo, String(Number(l.valor || 0)).replace(".", ","),
+        l.pago ? "Pago" : l.cartao_id ? "Na fatura" : "Pendente",
+        cel(nomeDe(contasCache, l.conta_id)), cel(nomeDe(cartoesCache, l.cartao_id)),
+        cel(nomeDe(categoriasCache, l.categoria_id)), l.casa ? "Casa" : "Pessoal",
+        l.fatura || "", cel(l.observacao || "")].join(";"));
+      baixarArquivo(`controlfin-lancamentos-${hoje}.csv`, "\ufeff" + linhas.join("\n"), "text/csv;charset=utf-8");
+    } else {
+      const [contas, cartoes, categorias, tags] = await Promise.all(
+        ["contas","cartoes","categorias","tags"].map(buscarTodosMeus));
+      baixarArquivo(`controlfin-backup-${hoje}.json`,
+        JSON.stringify({ exportado_em: new Date().toISOString(), lancamentos, contas, cartoes, categorias, tags }, null, 2),
+        "application/json");
+    }
+    await avisar("Exportação concluída. O arquivo foi baixado para o seu aparelho.");
+  } catch (e) { await avisar("Erro ao exportar: " + e.message); }
+}
+async function restaurarBackup() {
+  const arquivo = $("restaurar-arquivo").files[0];
+  if (!arquivo) { await avisar("Escolha primeiro o arquivo de backup."); return; }
+  let dados;
+  try { dados = JSON.parse(await arquivo.text()); }
+  catch { await avisar("Este arquivo não é um backup válido do Control Fin."); return; }
+  const tabelas = ["contas", "cartoes", "categorias", "tags", "lancamentos"];
+  if (!tabelas.some(t => Array.isArray(dados[t]))) {
+    await avisar("Este arquivo não é um backup válido do Control Fin."); return;
+  }
+  const total = tabelas.reduce((soma, t) => soma + (dados[t] || []).length, 0);
+  const ok = await confirmar(`Restaurar ${total} registros deste backup? O que já existe no sistema não será duplicado nem alterado.`);
+  if (!ok) return;
+  try {
+    let gravados = 0;
+    for (const tabela of tabelas) {
+      const registros = (dados[tabela] || []).map(r => ({ ...r, dono_id: perfil.id }));
+      for (let i = 0; i < registros.length; i += 500) {
+        const lote = registros.slice(i, i + 500);
+        const { error } = await db.from(tabela).upsert(lote, { onConflict: "id", ignoreDuplicates: true });
+        if (error) throw error;
+        gravados += lote.length;
+      }
+    }
+    await carregar();
+    await avisar(`Backup restaurado: ${gravados} registros conferidos, sem duplicar o que já existia.`);
+  } catch (e) { await avisar("Erro ao restaurar: " + e.message); }
+}
+function preencherPerfil() {
+  if (!perfil) return;
+  $("perfil-nome").value = perfil.nome || "";
+  $("perfil-email").value = perfil.email || "";
+}
 function saldoConta(c, ateData) {
   const dentro = l => l.conta_id === c.id && l.pago && (!ateData || (l.data || "") < ateData);
   return Number(c.saldo_inicial || 0)
@@ -4372,7 +4531,7 @@ function saldoConta(c, ateData) {
     - soma(resumoCache, l => dentro(l) && l.tipo === "despesa");
 }
 function abrirTransferencia() {
-  if (contasCache.length < 2) { avisar("Cadastre pelo menos duas contas para transferir, em Configurações."); return; }
+  if (contasCache.length < 2) { avisar("Cadastre pelo menos duas contas para transferir, em Perfil."); return; }
   const no = document.createElement("div");
   const hoje = new Date();
   const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,"0")}-${String(hoje.getDate()).padStart(2,"0")}`;
@@ -4492,7 +4651,7 @@ function pagoParcialEmAberto(cartaoId, ref) {
     .reduce((t, pg) => t + Number(pg.valor || 0), 0);
 }
 function abrirGerenciarCartoes(cartaoId, refInicial) {
-  if (!cartoesCache.length) { avisar("Cadastre um cartão primeiro, em Configurações."); return; }
+  if (!cartoesCache.length) { avisar("Cadastre um cartão primeiro, em Perfil."); return; }
   const no = document.createElement("div");
   let cartaoAtual = cartoesCache.some(c => c.id === cartaoId) ? cartaoId : cartoesCache[0].id;
   let refAtual = refInicial || null;
