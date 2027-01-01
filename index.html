@@ -1692,6 +1692,21 @@
 const SUPABASE_URL = "https://cfoynstddynogqqndgqy.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_-M-nto_i2WT-kk-b9BkzNQ_KYLNmWQq";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+/* Relógio do servidor: "hoje" vem do servidor (horário de Brasília),
+   nunca da data/hora do aparelho do usuário. */
+let desvioServidor = 0;
+async function sincronizarRelogio() {
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/", { method: "HEAD", cache: "no-store" });
+    const dataServidor = r.headers.get("date");
+    if (dataServidor) desvioServidor = new Date(dataServidor).getTime() - Date.now();
+  } catch (e) {}
+}
+function agoraServidor() {
+  const instante = Date.now() + desvioServidor;
+  return new Date(instante - 3 * 3600000 + new Date().getTimezoneOffset() * 60000);
+}
+function agoraReal() { return new Date(Date.now() + desvioServidor); }
 const $ = id => document.getElementById(id);
 const mostrar = (id, sim) => $(id).classList.toggle("oculto", !sim);
 try {
@@ -1788,7 +1803,7 @@ function atualizarSituacaoNovoLancamento() {
 function renderComprometimento() {
   const el = $("dash-comprometimento");
   if (!el) return;
-  const hoje = new Date();
+  const hoje = agoraServidor();
   const meses = [];
   for (let i = 0; i < 6; i++) {
     const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
@@ -1875,7 +1890,7 @@ async function renderGestao() {
   const nuncaLancaram = usuarios.filter(u => !u.total_lancamentos).length;
   let metricaGrafico = "cadastros", modoGrafico = "mes";
   const desenharGrafico = () => {
-    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const hoje = agoraServidor(); hoje.setHours(0, 0, 0, 0);
     const eventos = metricaGrafico === "cadastros"
       ? usuarios.map(u => ({ data: new Date(u.criado_em), qtd: 1 }))
       : (data.acessos_por_dia || []).filter(a => a.usuarios > 0)
@@ -2262,7 +2277,7 @@ async function semearDemonstracao() {
     const { data: cats } = await db.from("categorias").select("*").eq("dono_id", perfil.id);
     const cat = nome => (cats || []).find(c => c.nome === nome)?.id || null;
     const conta = contas?.[0]?.id || null, carteira = contas?.[1]?.id || null, cartao = cartoes?.[0]?.id || null;
-    const hoje = new Date();
+    const hoje = agoraServidor();
     const dia = (offsetMes, d) => { const x = new Date(hoje.getFullYear(), hoje.getMonth() + offsetMes, Math.min(d, 28)); return x.toISOString().slice(0, 10); };
     const fatura = offsetMes => { const x = new Date(hoje.getFullYear(), hoje.getMonth() + offsetMes + 1, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; };
     const lote = [];
@@ -2534,7 +2549,7 @@ const formatarValor = v => {
 };
 (() => {
   const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-  const hoje = new Date();
+  const hoje = agoraServidor();
   let opcoes = "";
   for (let i = -3; i <= 12; i++) {
     const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
@@ -2550,7 +2565,7 @@ const formatarValor = v => {
     const r = { tipo: "despesa", situacao: null, data: null, valor: null,
                 conta_id: "", cartao_id: "", categoria_id: "", tags: [], descricao: "" };
     const tirar = trecho => { texto = texto.replace(trecho, " "); };
-    const hoje = new Date(); const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const hoje = agoraServidor(); const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     // parcelado: "3x de 100", "em 3 vezes de 100", "parcela 2/6"
     const mParc = texto.match(/\b(\d{1,2})\s*(?:x|vezes|parcelas?)\s+(de)\b/) || texto.match(/\b(\d{1,2})\s*(?:x|vezes|parcelas?)\b/);
     if (mParc) { r.parcelas = parseInt(mParc[1]); r.valorEhParcela = !!mParc[2]; tirar(mParc[0]); }
@@ -2725,7 +2740,7 @@ function atualizarRepetirAte() {
   $("linha-repetir-ate").classList.toggle("oculto", !marcado);
   if (!marcado) return;
   const dataLanc = document.querySelector('#form-lancamento [name="data"]').value;
-  const base = dataLanc ? new Date(dataLanc + "T12:00:00") : new Date();
+  const base = dataLanc ? new Date(dataLanc + "T12:00:00") : agoraServidor();
   const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
   const sel = $("lanc-repetir-ate");
   const anterior = sel.value;
@@ -2800,7 +2815,7 @@ function atualizarParcelado() {
     return;
   }
   const parcelas = valoresParcelas(total, n);
-  const dataBase = f.elements.data.value || new Date().toISOString().slice(0, 10);
+  const dataBase = f.elements.data.value || agoraReal().toISOString().slice(0, 10);
   const refBase = f.elements.cartao_id.value && f.elements.fatura.value
     ? f.elements.fatura.value : dataBase.slice(0, 7);
   const primeira = rotuloRef(refBase), ultima = rotuloRef(somaMesesRef(refBase, n - 1));
@@ -2940,7 +2955,7 @@ $("form-lancamento").addEventListener("submit", async ev => {
     : lote.length > 1
     ? `Lançamento salvo ✓ e repetido em mais ${lote.length - 1} mês(es), ${dados.cartao_id ? "na fatura" : "como pendente"}`
     : "Lançamento salvo ✓";
-  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); $("lanc-casa").dataset.manual = ""; $("lanc-casa").checked = padraoInterruptorCasa(); pintarCasaPessoal(); pintarRecorrente(); $("lanc-parcelado").checked = false; valorParceladoEhParcela = false; pintarParcelado(); atualizarParcelado(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = new Date(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
+  if (!error) { ev.target.reset(); ev.target.dataset.naFaturaAoEscolherCartao = ""; atualizarSituacaoNovoLancamento(); $("lanc-casa").dataset.manual = ""; $("lanc-casa").checked = padraoInterruptorCasa(); pintarCasaPessoal(); pintarRecorrente(); $("lanc-parcelado").checked = false; valorParceladoEhParcela = false; pintarParcelado(); atualizarParcelado(); if (!ev.target.elements.situacao.disabled) ev.target.elements.situacao.value = "pago"; $("linha-fatura").classList.add("oculto"); $("linha-repetir-ate").classList.add("oculto"); const _h = agoraServidor(); ev.target.elements.data.value = `${_h.getFullYear()}-${String(_h.getMonth()+1).padStart(2,"0")}-${String(_h.getDate()).padStart(2,"0")}`; carregarLancamentos(); }
 });
 
 
@@ -2955,7 +2970,7 @@ function atualizarDestinoImportacao() {
     const mesesImp = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
     let opcoesImp = `<option value="">Pela data da transação</option>`;
     for (let i = -6; i <= 12; i++) {
-      const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + i);
+      const d = agoraServidor(); d.setDate(1); d.setMonth(d.getMonth() + i);
       const ref = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       opcoesImp += `<option value="${ref}">${mesesImp[d.getMonth()][0].toUpperCase() + mesesImp[d.getMonth()].slice(1)} de ${d.getFullYear()}</option>`;
     }
@@ -3229,7 +3244,7 @@ $("btn-cancelar-importacao").addEventListener("click", () => {
 let consultaCache = [];
 const opcoesFatura = selecionada => {
   const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-  const hoje = new Date(); let html = "";
+  const hoje = agoraServidor(); let html = "";
   for (let i = -12; i <= 12; i++) {
     const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
     const valor = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -3516,7 +3531,7 @@ $("btn-alterar-massa").addEventListener("click", async () => {
     if (mudancas.cartao_id) resumo.push(`Cartão → ${nomeDe(cartoesCache, mudancas.cartao_id)}`);
     if (mudancas.observacoes) resumo.push(`Observações → ${mudancas.observacoes}`);
     if (!(await confirmar(`Alterar ${ids.length} lançamento(s)?\n${resumo.join("\n")}`, "Alterar"))) return;
-    mudancas.atualizado_em = new Date().toISOString();
+    mudancas.atualizado_em = agoraReal().toISOString();
     const { error } = await db.from("lancamentos").update(mudancas).in("id", ids);
     if (error) { await avisar("Erro: " + error.message); return; }
     fecharTodosModais(); consultar(); carregarLancamentos();
@@ -3540,7 +3555,7 @@ async function consultar() {
   const faturaSelecionada = $("f-fatura").value;
   if ($("f-mes-ano").options.length <= 1) {
     const mesesNomes = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-    const hoje = new Date();
+    const hoje = agoraServidor();
     let opcoesMes = `<option value="">Todos os meses</option>`, opcoesFatura = `<option value="">Todas</option>`;
     for (let i = -12; i <= 12; i++) {
       const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
@@ -3612,7 +3627,7 @@ async function consultar() {
       .eq("dono_id", perfil.id).order("criado_em", { ascending: false }).limit(1);
     const el = $("dias-sem-lancar");
     if (ultimo && ultimo.length && ultimo[0].criado_em) {
-      const hoje0 = new Date(); hoje0.setHours(0,0,0,0);
+      const hoje0 = agoraServidor(); hoje0.setHours(0,0,0,0);
       const ultimo0 = new Date(ultimo[0].criado_em); ultimo0.setHours(0,0,0,0);
       const dias = Math.round((hoje0 - ultimo0) / 86400000);
       el.textContent = dias <= 0 ? "Você lançou hoje. 👏"
@@ -3911,7 +3926,7 @@ async function consultar() {
         casa: tipoEdit === "receita" ? false : form.elements.casa_edit.checked,
         faz_parte_porcentagem: tipoEdit === "receita" ? form.elements.casa_edit.checked : null,
         observacoes: form.elements.observacoes.value.trim() || null,
-        atualizado_em: new Date().toISOString(),
+        atualizado_em: agoraReal().toISOString(),
       }).eq("id", id);
       if (error) { await avisar("Erro: " + error.message); return; }
       let criados = 0;
@@ -4118,7 +4133,7 @@ function abrirRegistrarAcerto(restante, refMes) {
     }
     const contaPessoal = f.elements.conta_id.value;
     const contaCasa = perfilCasa.conta_casa_id;
-    const hojeIso = new Date().toLocaleDateString("en-CA");
+    const hojeIso = agoraServidor().toLocaleDateString("en-CA");
     const chave = `acerto-casa:${refMes}:` +
       (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random());
     const base = { dono_id: perfil.id, criado_por: perfil.id, valor, data: hojeIso,
@@ -4168,7 +4183,7 @@ function abrirRegistrarAcerto(restante, refMes) {
 async function renderPerfilCasa() {
   const alvo = $("casa-conteudo");
   await carregarPerfilCasa();
-  const hoje = new Date();
+  const hoje = agoraServidor();
   const anoAtualCasa = hoje.getFullYear(), mesAtualCasa = hoje.getMonth() + 1;
   const ano = Number(window.__anoCasa || anoAtualCasa);
   const mes = Number(window.__mesCasa || mesAtualCasa) || mesAtualCasa;
@@ -4243,7 +4258,9 @@ async function renderPerfilCasa() {
     const acerto = cota - pagou - jaAcertado;
     const nome = pid === perfil.id ? (perfil.nome || "Você")
       : (perfilCasa && perfilCasa.parceiro_nome) || "Parceiro(a)";
-    const linhaAcerto = acerto >= 0
+    const linhaAcerto = Math.abs(acerto) <= 0.005
+      ? `<strong style="color:#047857">Mês acertado ✓</strong>`
+      : acerto > 0
       ? `<strong style="color:#b3261e">Acerto para a conta da casa: ${brl(acerto)}</strong>`
       : `<strong style="color:#047857">A casa te deve: ${brl(-acerto)}</strong>`;
     return `<div class="item"><strong>${esc(nome)}</strong><br>
@@ -4347,7 +4364,7 @@ async function renderPerfilCasa() {
       <strong>⏳ Devolução pendente de ${brl(pd.valor)}</strong>
       ${saldoCasaAtual >= Number(pd.valor)
         ? `— a Conta da Casa já tem saldo para pagar.
-           <div style="margin-top:8px"><button type="button" class="btn-baixar-devolucao" data-id="${esc(pd.id)}" data-valor="${pd.valor}" data-ref="${esc(String(pd.identificador_externo).split(":")[1])}">Baixar devolução</button></div>`
+           <div style="margin-top:8px"><button type="button" class="btn-baixar-devolucao" data-id="${esc(pd.id)}" data-valor="${pd.valor}" data-chave="${esc(String(pd.identificador_externo).replace(/:pendente$/, ""))}">Baixar devolução</button></div>`
         : `— aguardando saldo na Conta da Casa (saldo atual: ${brl(saldoCasaAtual)}).`}
     </div>`).join("");
   alvo.innerHTML = `
@@ -4377,7 +4394,7 @@ async function renderPerfilCasa() {
       : { proposta_porcentagem: null, proposta_por: null };
     await db.from("perfil_casa").update(dados).eq("id", perfilCasa.id);
     if (aprovar) {
-      const hojeV = new Date();
+      const hojeV = agoraServidor();
       await db.from("perfil_casa_vigencias").upsert([{
         perfil_casa_id: perfilCasa.id,
         inicio: `${hojeV.getFullYear()}-${String(hojeV.getMonth() + 1).padStart(2, "0")}-01`,
@@ -4418,7 +4435,7 @@ async function renderPerfilCasa() {
   document.querySelectorAll(".btn-desfazer-acerto").forEach(btn =>
     btn.addEventListener("click", async () => {
       const valor = Number(btn.dataset.valor);
-      if (!(await confirmar(`Desfazer ${btn.dataset.tipo} de ${brl(valor)}? Os lançamentos dele são apagados e o valor volta a ficar em aberto no mês. Use para corrigir erro de digitação.`, "Desfazer", true))) return;
+      if (!(await confirmar(`Desfazer ${btn.dataset.tipo} de ${brl(valor)}? Os lançamentos dele são apagados e o valor volta a ficar em aberto no mês. Use se registrou antes da hora ou na conta errada.`, "Desfazer", true))) return;
       if (!(await confirmar("Confirma desfazer agora?", "Sim, desfazer", true))) return;
       const { error } = await db.from("lancamentos").delete()
         .eq("dono_id", perfil.id).like("identificador_externo", btn.dataset.chave + ":%");
@@ -4429,9 +4446,8 @@ async function renderPerfilCasa() {
   document.querySelectorAll(".btn-baixar-devolucao").forEach(btn =>
     btn.addEventListener("click", async () => {
       const valor = Number(btn.dataset.valor);
-      const chave = `acerto-casa:${btn.dataset.ref}:` +
-        (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random());
-      const hojeIso = new Date().toLocaleDateString("en-CA");
+      const chave = btn.dataset.chave;
+      const hojeIso = agoraServidor().toLocaleDateString("en-CA");
       const { error } = await db.from("lancamentos").insert([{
         dono_id: perfil.id, criado_por: perfil.id, tipo: "despesa",
         descricao: "Devolução do acerto da Casa", valor,
@@ -4466,7 +4482,7 @@ async function renderPerfilCasa() {
       : await db.from("perfil_casa").insert([dados]);
     if (error) { await avisar("Erro: " + error.message); return; }
     if (perfilCasa && novaPct !== pct) {
-      const hojeV = new Date();
+      const hojeV = agoraServidor();
       await db.from("perfil_casa_vigencias").upsert([{
         perfil_casa_id: perfilCasa.id,
         inicio: `${hojeV.getFullYear()}-${String(hojeV.getMonth() + 1).padStart(2, "0")}-01`,
@@ -4500,7 +4516,7 @@ function baixarArquivo(nome, conteudo, tipo) {
 async function exportarDados(formato) {
   try {
     const lancamentos = await buscarTodosMeus("lancamentos");
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = agoraReal().toISOString().slice(0, 10);
     if (formato === "csv") {
       const nomeDe = (lista, id) => (lista.find(x => x.id === id) || {}).nome || "";
       const cel = v => `"${String(v ?? "").replaceAll('"', '""')}"`;
@@ -4516,7 +4532,7 @@ async function exportarDados(formato) {
       const [contas, cartoes, categorias, tags] = await Promise.all(
         ["contas","cartoes","categorias","tags"].map(buscarTodosMeus));
       baixarArquivo(`controlfin-backup-${hoje}.json`,
-        JSON.stringify({ exportado_em: new Date().toISOString(), lancamentos, contas, cartoes, categorias, tags }, null, 2),
+        JSON.stringify({ exportado_em: agoraReal().toISOString(), lancamentos, contas, cartoes, categorias, tags }, null, 2),
         "application/json");
     }
     await avisar("Exportação concluída. O arquivo foi baixado para o seu aparelho.");
@@ -4564,7 +4580,7 @@ function saldoConta(c, ateData) {
 function abrirTransferencia() {
   if (contasCache.length < 2) { avisar("Cadastre pelo menos duas contas para transferir, em Perfil."); return; }
   const no = document.createElement("div");
-  const hoje = new Date();
+  const hoje = agoraServidor();
   const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,"0")}-${String(hoje.getDate()).padStart(2,"0")}`;
   const opcoes = sel => contasCache.map(c =>
     `<option value="${esc(c.id)}" ${c.id === sel ? "selected" : ""}>${esc(c.nome)} · saldo ${brl(saldoConta(c))}</option>`).join("");
@@ -4587,7 +4603,7 @@ function abrirTransferencia() {
     const valor = Number(f.elements.valor.value);
     if (origem === destino) { await avisar("Escolha contas diferentes."); return; }
     if (!(valor > 0)) { await avisar("Informe um valor maior que zero."); return; }
-    const hojeIso = new Date().toLocaleDateString("en-CA");
+    const hojeIso = agoraServidor().toLocaleDateString("en-CA");
     if (f.elements.data.value > hojeIso) { await avisar("Transferência com data futura ainda não é permitida."); return; }
     const contaOrigem = contasCache.find(c => c.id === origem);
     const saldoOrigem = contaOrigem ? saldoConta(contaOrigem) : 0;
@@ -4653,7 +4669,7 @@ $("btn-transferir").addEventListener("click", abrirTransferencia);
 
 // ===== Gerenciar cartões: fatura do mês, limite usado e pagamento =====
 function refFaturaAberta(cartao) {
-  const hoje = new Date();
+  const hoje = agoraServidor();
   let a = hoje.getFullYear(), m = hoje.getMonth() + 1;
   if (cartao.dia_fechamento && hoje.getDate() > cartao.dia_fechamento) {
     m++; if (m > 12) { m = 1; a++; }
@@ -4706,7 +4722,7 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
     const situacao = d.total > 0 && d.restante <= 0.005 ? "paga"
       : d.pagoTotal > 0 ? "parcial"
       : refAtual < aberta ? "fechada" : refAtual === aberta ? "aberta" : "futura";
-    const hojeLim = new Date(); const hojeIsoLim = `${hojeLim.getFullYear()}-${String(hojeLim.getMonth()+1).padStart(2,"0")}-${String(hojeLim.getDate()).padStart(2,"0")}`;
+    const hojeLim = agoraServidor(); const hojeIsoLim = `${hojeLim.getFullYear()}-${String(hojeLim.getMonth()+1).padStart(2,"0")}-${String(hojeLim.getDate()).padStart(2,"0")}`;
     const em30 = new Date(hojeLim); em30.setDate(em30.getDate() + 30);
     const em30Iso = `${em30.getFullYear()}-${String(em30.getMonth()+1).padStart(2,"0")}-${String(em30.getDate()).padStart(2,"0")}`;
     // Recorrente futura é previsão, não dívida: não bloqueia limite até a data da cobrança.
@@ -4801,7 +4817,7 @@ function abrirAnteciparParcelas(id) {
   const futuras = resumoCache.filter(l => l.parcelamento_id === base.parcelamento_id && !l.pago)
     .sort((a,b) => a.parcela_numero - b.parcela_numero);
   if (!futuras.length) { avisar("Não há parcelas em aberto para antecipar."); return; }
-  const hoje = new Date();
+  const hoje = agoraServidor();
   const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,"0")}-${String(hoje.getDate()).padStart(2,"0")}`;
   const no = document.createElement("div");
   no.innerHTML = `
@@ -4845,7 +4861,7 @@ function abrirAnteciparParcelas(id) {
 }
 function abrirPagarFatura(cartao, ref, d, aoTerminar) {
   const no = document.createElement("div");
-  const hoje = new Date();
+  const hoje = agoraServidor();
   const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,"0")}-${String(hoje.getDate()).padStart(2,"0")}`;
   no.innerHTML = `
     <p class="muted" style="margin-top:0">${esc(cartao.nome)} · Fatura de ${esc(rotuloFatura(ref).toLowerCase())}</p>
@@ -4899,7 +4915,7 @@ function abrirPagarFatura(cartao, ref, d, aoTerminar) {
 
 function renderLembretes() {
   const caixa = $("inicio-lembretes"); if (!caixa) return;
-  const hoje = new Date(); const iso = d => d.toISOString().slice(0,10);
+  const hoje = agoraServidor(); const iso = d => d.toLocaleDateString("en-CA");
   const hojeIso = iso(hoje);
   let fechadoHoje = false; try { fechadoHoje = localStorage.getItem("cf-lembretes-fechado") === hojeIso; } catch (e) {}
   if (fechadoHoje) { caixa.innerHTML = ""; return; }
@@ -4910,11 +4926,15 @@ function renderLembretes() {
   const proximas = pend.filter(l => l.data === hojeIso || l.data === amanhaIso).sort((a,b) => a.data.localeCompare(b.data));
   const faturas = cartoesCache.map(c => {
     if (!c.dia_vencimento) return null;
-    const aberto = soma(resumoCache, l => l.cartao_id === c.id && !l.pago && l.tipo === "despesa");
+    const refs = [...new Set(resumoCache.filter(l => l.cartao_id === c.id && !l.pago && l.tipo === "despesa" && l.fatura).map(l => l.fatura))].sort();
+    if (!refs.length) return null;
+    const ref = refs[0];
+    const aberto = soma(resumoCache, l => l.cartao_id === c.id && !l.pago && l.tipo === "despesa" && l.fatura === ref);
     if (aberto <= 0) return null;
-    const venc = new Date(hoje.getFullYear(), hoje.getMonth(), Math.min(c.dia_vencimento, 28));
-    const dias = Math.round((venc - new Date(hojeIso)) / 86400000);
-    return dias >= 0 && dias <= 3 ? { nome: c.nome, dia: c.dia_vencimento, valor: aberto, dias } : null;
+    const [anoRef, mesRef] = ref.split("-").map(Number);
+    const venc = new Date(anoRef, mesRef - 1, Math.min(c.dia_vencimento, 28));
+    const dias = Math.round((venc - new Date(hojeIso + "T12:00:00")) / 86400000);
+    return dias <= 3 ? { nome: c.nome, dia: c.dia_vencimento, valor: aberto, dias } : null;
   }).filter(Boolean);
   if (!atrasadas.length && !proximas.length && !faturas.length) { caixa.innerHTML = ""; return; }
   const linha = (icone, texto, valor, cor) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0">
@@ -4927,7 +4947,7 @@ function renderLembretes() {
     ${atrasadas.slice(0,5).map(l => linha("🔴", `${l.descricao} venceu em ${l.data.split("-").reverse().join("/")}`, l.valor, "#b3261e")).join("")}
     ${atrasadas.length > 5 ? `<p class="muted" style="margin:2px 0">…e mais ${atrasadas.length - 5} atrasada(s)</p>` : ""}
     ${proximas.map(l => linha("🟠", `${l.descricao} vence ${l.data === hojeIso ? "hoje" : "amanhã"}`, l.valor, "#d97706")).join("")}
-    ${faturas.map(f => linha("💳", `Fatura do ${f.nome} vence ${f.dias === 0 ? "hoje" : f.dias === 1 ? "amanhã" : "dia " + f.dia}`, f.valor, "#6d28d9")).join("")}
+    ${faturas.map(f => linha("💳", `Fatura do ${f.nome} ${f.dias < 0 ? "venceu dia " + f.dia + " e está em aberto" : "vence " + (f.dias === 0 ? "hoje" : f.dias === 1 ? "amanhã" : "dia " + f.dia)}`, f.valor, f.dias < 0 ? "#b3261e" : "#6d28d9")).join("")}
   </div>`;
   $("btn-fechar-lembretes").addEventListener("click", () => {
     try { localStorage.setItem("cf-lembretes-fechado", hojeIso); } catch (e) {} caixa.innerHTML = "";
@@ -4936,7 +4956,7 @@ function renderLembretes() {
 function renderInicio() {
   renderLembretes();
   if (typeof aplicarOrdemInicio === "function") aplicarOrdemInicio();
-  const hoje = new Date(), ano = hoje.getFullYear(), mes = hoje.getMonth() + 1;
+  const hoje = agoraServidor(), ano = hoje.getFullYear(), mes = hoje.getMonth() + 1;
   $("inicio-mes").textContent = `${MESES[mes - 1]} de ${ano}`;
   const doMes = resumoCache.filter(l => noMes(l, ano, mes));
   const rec = soma(doMes, l => !l.interna && l.tipo === "receita");
@@ -5019,7 +5039,7 @@ function renderInicio() {
 
 let calAno = null, calMes = null;
 function renderCalendarioVencimentos() {
-  const hoje = new Date();
+  const hoje = agoraServidor();
   if (calAno === null) { calAno = hoje.getFullYear(); calMes = hoje.getMonth() + 1; }
   const porDia = {};
   resumoCache.filter(l => !l.interna && noMes(l, calAno, calMes))
@@ -5262,13 +5282,13 @@ function renderMatriz(ano) {
 
 function renderDashboard() {
   if (!$("d-ano").options.length) {
-    const anoAtual = new Date().getFullYear();
+    const anoAtual = agoraServidor().getFullYear();
     const anosDados = [...new Set(resumoCache.map(l => Number((l.data || "").slice(0,4))).filter(Boolean))];
     const anos = [...new Set([anoAtual + 1, anoAtual, ...anosDados])].sort((a,b) => b - a);
     $("d-ano").innerHTML = anos
       .map(a => `<option ${a === anoAtual ? "selected" : ""}>${a}</option>`).join("");
     $("d-ano").value = String(anoAtual);
-    $("d-mes-num").value = String(new Date().getMonth() + 1);
+    $("d-mes-num").value = String(agoraServidor().getMonth() + 1);
   }
   ["item-ano","matriz-ano"].forEach(id => {
     const el = $(id);
@@ -5370,7 +5390,7 @@ async function carregarResumo() {
 
 
 db.auth.onAuthStateChange(() => carregar());
-carregar();
+sincronizarRelogio().then(() => carregar());
 
   // ===== Caixas de seleção próprias (estilo da referência) =====
   function fecharCaixas() { document.querySelectorAll(".cx-lista").forEach(l => l.remove()); }
@@ -5483,7 +5503,7 @@ carregar();
   $("btn-limpar-filtros").addEventListener("click", () => {
     ["f-busca","f-mes-ano","f-fatura","f-tipo","f-categoria","f-conta","f-cartao","f-tag","f-lancado-em","f-pago","f-casa"]
       .forEach(id => { const el = $(id); if (el) el.value = ""; });
-    const hojeLimpar = new Date();
+    const hojeLimpar = agoraServidor();
     $("f-mes-ano").value = hojeLimpar.getFullYear() + "-" + String(hojeLimpar.getMonth() + 1).padStart(2, "0");
     ["f-mes-ano","f-fatura"].forEach(id => { const el = $(id); if (el) el.dispatchEvent(new Event("change", { bubbles: true })); });
     consultar();
@@ -5520,7 +5540,7 @@ carregar();
     btn.addEventListener("click", ev => {
       ev.stopPropagation();
       document.querySelectorAll(".mes-popup").forEach(x => x.remove());
-      const hoje = new Date();
+      const hoje = agoraServidor();
       let ano = sel.value ? Number(sel.value.split("-")[0]) : hoje.getFullYear();
       const pop = document.createElement("div"); pop.className = "mes-popup";
       const desenhar = () => {
