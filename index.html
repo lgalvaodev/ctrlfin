@@ -3712,7 +3712,7 @@ async function consultar() {
             <div style="display:flex;gap:8px;align-items:center"><input type="number" name="parc_n" min="2" max="60" value="10" style="max-width:90px">
             <select name="parc_tipo_valor" style="max-width:190px"><option value="total">Valor digitado é o total</option><option value="parcela">Valor digitado é a parcela</option></select></div>
             <div class="muted" style="font-size:11px;margin-top:3px">Este lançamento vira a parcela 1 e as seguintes são criadas.</div></div></div>` : ""}
-        ${l.parcelamento_id ? `<p class="muted" style="margin:8px 0">🧾 Parcelado: parcela ${l.parcela_numero} de ${l.parcela_total}${l.parcelamento_total ? ` · compra de ${brl(l.parcelamento_total)}` : ""}. Para mudar o parcelamento, exclua esta e as seguintes e lance de novo.</p>` : ""}
+        ${l.parcelamento_id ? `<p class="muted" style="margin:8px 0">🧾 Parcelado: parcela ${l.parcela_numero} de ${l.parcela_total}${l.parcelamento_total ? ` · compra de ${brl(l.parcelamento_total)}` : ""}. Para mudar o parcelamento, exclua esta e as seguintes e lance de novo.</p>${l.cartao_id && !l.pago ? `<button type="button" class="secundario" onclick="abrirAnteciparParcelas('${l.id}')" style="margin:0 0 10px">⏩ Antecipar parcelas</button>` : ""}` : ""}
         <label>Tags — toque para marcar</label>
         <div>${TAGS.map(t => `<label style="display:inline-block;margin:4px 6px 4px 0;font-weight:400">
           <input type="checkbox" name="tag" class="oculto" value="${esc(t)}" ${(l.tags || []).includes(t) ? "checked" : ""}>
@@ -4763,6 +4763,54 @@ function abrirGerenciarCartoes(cartaoId, refInicial) {
   }
   desenhar();
   abrirModal("Gerenciar cartões", no, null, true);
+}
+function abrirAnteciparParcelas(id) {
+  const base = resumoCache.find(l => l.id === id) || consultaCache.find(l => l.id === id);
+  if (!base || !base.parcelamento_id) { avisar("Parcela não encontrada."); return; }
+  const futuras = resumoCache.filter(l => l.parcelamento_id === base.parcelamento_id && !l.pago)
+    .sort((a,b) => a.parcela_numero - b.parcela_numero);
+  if (!futuras.length) { avisar("Não há parcelas em aberto para antecipar."); return; }
+  const hoje = new Date();
+  const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,"0")}-${String(hoje.getDate()).padStart(2,"0")}`;
+  const no = document.createElement("div");
+  no.innerHTML = `
+    <p class="muted" style="margin-top:0">${esc(base.descricao)} · ${futuras.length} parcela(s) em aberto, da ${futuras[0].parcela_numero} à ${futuras[futuras.length-1].parcela_numero} de ${base.parcela_total}.</p>
+    <form id="form-antecipar">
+      <div><label>Quantas parcelas antecipar? *</label>
+        <select name="qtd">${futuras.map((l,i) => `<option value="${i+1}">${i+1} parcela(s) — ${brl(futuras.slice(0,i+1).reduce((t,x)=>t+Number(x.valor||0),0))}</option>`).join("")}</select></div>
+      <div><label>Conta que paga *</label><select name="conta" required>${contasCache.map(c =>
+        `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join("")}</select></div>
+      <div><label>Data do pagamento *</label><input name="data" type="date" required value="${hojeIso}"></div>
+      <p class="muted">As parcelas antecipadas viram Pagas e saem das faturas futuras, liberando o limite. O dinheiro sai da conta como movimentação interna, sem virar despesa nova.</p>
+      <button type="submit" style="width:100%">Confirmar antecipação</button>
+    </form>`;
+  abrirModal("Antecipar parcelas", no);
+  no.querySelector("#form-antecipar").addEventListener("submit", async ev => {
+    ev.preventDefault();
+    const f = ev.target;
+    const escolhidas = futuras.slice(0, Number(f.elements.qtd.value));
+    const total = escolhidas.reduce((t,l) => t + Number(l.valor || 0), 0);
+    if (!f.elements.conta.value) { await avisar("Cadastre uma conta primeiro."); return; }
+    if (!(await confirmar(`Antecipar ${escolhidas.length} parcela(s) de ${esc(base.descricao)}, total ${brl(total)}, saindo da conta escolhida?\n\nElas viram Pagas e saem das faturas futuras.`, "Antecipar", true))) return;
+    f.querySelector("button[type=submit]").disabled = true;
+    const { data: interna, error: erroInterna } = await db.from("lancamentos").insert([{
+      dono_id: perfil.id, criado_por: perfil.id, tipo: "despesa",
+      descricao: `Antecipação de parcelas ${base.descricao}`,
+      valor: total, data: f.elements.data.value, conta_id: f.elements.conta.value,
+      pago: true, interna: true, recorrente: false, tags: [],
+    }]).select().single();
+    if (erroInterna) { f.querySelector("button[type=submit]").disabled = false; await avisar("Não deu para registrar: " + erroInterna.message); return; }
+    const { error } = await db.from("lancamentos").update({ pago: true })
+      .in("id", escolhidas.map(l => l.id));
+    if (error) {
+      await db.from("lancamentos").delete().eq("id", interna.id);
+      f.querySelector("button[type=submit]").disabled = false;
+      await avisar("Não deu para antecipar: " + error.message); return;
+    }
+    fecharModal();
+    await carregarLancamentos(); await carregarResumo();
+    await avisar(`✅ ${escolhidas.length} parcela(s) antecipada(s), total ${brl(total)}. Limite liberado.`);
+  });
 }
 function abrirPagarFatura(cartao, ref, d, aoTerminar) {
   const no = document.createElement("div");
