@@ -4252,8 +4252,10 @@ async function renderPerfilCasa() {
       Já pagou pela casa: ${brl(pagou)}<br>
       ${Math.abs(jaAcertado) > 0.005 ? `Já acertado: ${brl(jaAcertado)}<br>` : ""}
       ${linhaAcerto}
-      ${mesCorrenteCasa && pid === perfil.id && perfilCasa && perfilCasa.conta_casa_id && Math.abs(acerto) > 0.005
-        ? `<div style="margin-top:8px"><button type="button" class="btn-registrar-acerto" data-restante="${acerto}">${acerto > 0 ? "Registrar acerto" : "Registrar devolução"}</button></div>` : ""}
+      ${mesCorrenteCasa && pid === perfil.id && perfilCasa && perfilCasa.conta_casa_id
+        ? (Math.abs(acerto) > 0.005
+          ? `<div style="margin-top:8px"><button type="button" class="btn-registrar-acerto" data-restante="${acerto}">${acerto > 0 ? "Registrar acerto" : "Registrar devolução"}</button></div>`
+          : `<div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" disabled style="opacity:.55;cursor:not-allowed">Acerto feito ✓</button><span class="muted">Bloqueado porque não há nada em aberto neste mês.</span></div>`) : ""}
       ${mesCorrenteCasa && pid === perfil.id ? (() => {
         const grupos = {};
         acertos.filter(l => l.dono_id === pid).forEach(l => {
