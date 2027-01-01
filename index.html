@@ -4254,6 +4254,22 @@ async function renderPerfilCasa() {
       ${linhaAcerto}
       ${mesCorrenteCasa && pid === perfil.id && perfilCasa && perfilCasa.conta_casa_id && Math.abs(acerto) > 0.005
         ? `<div style="margin-top:8px"><button type="button" class="btn-registrar-acerto" data-restante="${acerto}">${acerto > 0 ? "Registrar acerto" : "Registrar devolução"}</button></div>` : ""}
+      ${mesCorrenteCasa && pid === perfil.id ? (() => {
+        const grupos = {};
+        acertos.filter(l => l.dono_id === pid).forEach(l => {
+          const chave = String(l.identificador_externo).replace(/:(saida|entrada|devolucao|reembolso|pendente)$/, "");
+          (grupos[chave] = grupos[chave] || []).push(l);
+        });
+        const lista = Object.entries(grupos).map(([chave, ls]) => {
+          const dev = ls.some(l => /:(devolucao|reembolso|pendente)$/.test(String(l.identificador_externo)));
+          const valor = Math.abs(Number(ls[0].valor));
+          const data = String(ls[0].data).split("-").reverse().join("/");
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0">
+            <span>${dev ? "Devolução" : "Acerto"} de ${brl(valor)} em ${data}</span>
+            <button type="button" class="secundario btn-desfazer-acerto" data-chave="${esc(chave)}" data-valor="${valor}" data-tipo="${dev ? "devolução" : "acerto"}" style="margin:0;padding:3px 10px">Desfazer</button></div>`;
+        }).join("");
+        return lista ? `<div style="margin-top:8px"><strong>Acertos registrados no mês</strong>${lista}</div>` : "";
+      })() : ""}
       </div>`;
   }).join("");
   const casaLancs = todos.filter(l => l.casa && l.tipo === "despesa" && !l.interna);
@@ -4397,6 +4413,17 @@ async function renderPerfilCasa() {
   });
   document.querySelectorAll(".btn-registrar-acerto").forEach(btn =>
     btn.addEventListener("click", () => abrirRegistrarAcerto(Number(btn.dataset.restante), refMes)));
+  document.querySelectorAll(".btn-desfazer-acerto").forEach(btn =>
+    btn.addEventListener("click", async () => {
+      const valor = Number(btn.dataset.valor);
+      if (!(await confirmar(`Desfazer ${btn.dataset.tipo} de ${brl(valor)}? Os lançamentos dele são apagados e o valor volta a ficar em aberto no mês. Use para corrigir erro de digitação.`, "Desfazer", true))) return;
+      if (!(await confirmar("Confirma desfazer agora?", "Sim, desfazer", true))) return;
+      const { error } = await db.from("lancamentos").delete()
+        .eq("dono_id", perfil.id).like("identificador_externo", btn.dataset.chave + ":%");
+      if (error) { await avisar("Erro: " + error.message); return; }
+      await avisar("Acerto desfeito ✓");
+      renderPerfilCasa(); carregarLancamentos();
+    }));
   document.querySelectorAll(".btn-baixar-devolucao").forEach(btn =>
     btn.addEventListener("click", async () => {
       const valor = Number(btn.dataset.valor);
