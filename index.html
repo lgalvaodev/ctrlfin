@@ -1609,8 +1609,8 @@
         </form>
       </div>
       <div class="card">
-        <h2>🏦 Importar arquivo bancário (OFX ou CSV)</h2>
-        <p class="muted">Escolha se o arquivo é de uma conta ou de um cartão de crédito, envie o extrato e confira a prévia antes de importar. Lançamentos repetidos são ignorados.</p>
+        <h2>🏦 Arquivo do banco: importar ou conferir?</h2>
+        <p class="muted">Escolha se o arquivo é de uma conta ou de um cartão de crédito e envie o extrato. <strong>Importar</strong> lança no sistema o que está no arquivo. <strong>Conciliar</strong> só confere com o que você já lançou, sem lançar nada.</p>
         <div class="imp-grade">
           <div><label>Destino da importação</label><select id="imp-destino-tipo">
             <option value="conta">Conta bancária</option>
@@ -1618,8 +1618,8 @@
           <div><label id="imp-destino-rotulo">Conta de destino</label><select id="imp-conta"></select></div>
           <div id="imp-fatura-wrap" class="oculto"><label>Atribuição de fatura</label><select id="imp-fatura"></select></div>
           <div><label>Arquivo OFX ou CSV</label><input id="imp-arquivo" type="file" accept=".ofx,.csv,.txt"></div>
-          <div><label>&nbsp;</label><button type="button" id="btn-previa" style="width:100%;margin-top:0">Ver prévia da importação</button></div>
-          <div><label>&nbsp;</label><button type="button" id="btn-conciliar" class="secundario" style="width:100%;margin-top:0">🔍 Conciliar com extrato</button></div>
+          <div><label>&nbsp;</label><button type="button" id="btn-previa" style="width:100%;margin-top:0">Ver prévia da importação</button><p class="muted" style="margin:4px 0 0;font-size:12px">Quero lançar no sistema</p></div>
+          <div><label>&nbsp;</label><button type="button" id="btn-conciliar" class="secundario" style="width:100%;margin-top:0">🔍 Conciliar com extrato</button><p class="muted" style="margin:4px 0 0;font-size:12px">Já lancei, quero só conferir</p></div>
         </div>
         <div id="imp-previa"></div><div id="conciliacao-resultado"></div>
         <button type="button" id="btn-importar" class="oculto">Confirmar importação</button>
