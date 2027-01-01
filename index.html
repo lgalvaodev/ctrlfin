@@ -3264,14 +3264,14 @@ function avisar(mensagem) {
     no.querySelector(".btn-aviso-ok").addEventListener("click", () => { concluir(); fecharModal(); });
   });
 }
-function pedirTexto(mensagem) {
+function pedirTexto(mensagem, textoBotao = "Excluir minha conta") {
   return new Promise(resolve => {
     const fundo = document.createElement("div"); fundo.className = "modal-fundo";
     fundo.innerHTML = `<div class="modal-caixa"><p>${esc(mensagem)}</p>
       <input id="pedir-texto-campo" style="width:100%">
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
       <button type="button" class="secundario" id="pedir-texto-cancelar">Cancelar</button>
-      <button type="button" id="pedir-texto-ok" style="background:#e5484d">Excluir minha conta</button></div></div>`;
+      <button type="button" id="pedir-texto-ok" style="background:#e5484d">${esc(textoBotao)}</button></div></div>`;
     document.body.appendChild(fundo);
     const campo = fundo.querySelector("#pedir-texto-campo"); campo.focus();
     fundo.querySelector("#pedir-texto-cancelar").onclick = () => { fundo.remove(); resolve(null); };
@@ -4065,7 +4065,7 @@ function agrupar(lista, chave) {
 let perfilCasa = null;
 async function carregarPerfilCasa() {
   const { data, error } = await db.from("perfil_casa").select("*")
-    .or(`dono_id.eq.${perfil.id},parceiro_id.eq.${perfil.id}`).limit(1);
+    .or(`dono_id.eq.${perfil.id},parceiro_id.eq.${perfil.id},ex_parceiro_id.eq.${perfil.id}`).limit(1);
   perfilCasa = !error && data && data.length ? data[0] : null;
   return perfilCasa;
 }
@@ -4236,9 +4236,11 @@ async function renderPerfilCasa() {
     : null;
   // Pessoas do balanço vêm do Perfil Casa, não dos lançamentos visíveis:
   // parceiro só com renda pessoal no mês continua aparecendo.
-  const pessoas = perfilCasa
-    ? [perfilCasa.dono_id, perfilCasa.parceiro_id].filter(Boolean)
-    : [perfil.id];
+  const casalEncerrado = perfilCasa && perfilCasa.casal_encerrado_em
+    && refMes >= String(perfilCasa.casal_encerrado_em).slice(0, 7);
+  const pessoas = !perfilCasa || casalEncerrado
+    ? [perfil.id]
+    : [perfilCasa.dono_id, perfilCasa.parceiro_id || perfilCasa.ex_parceiro_id].filter(Boolean);
   if (!pessoas.includes(perfil.id)) pessoas.unshift(perfil.id);
   const blocos = pessoas.map(pid => {
     const meus = todos.filter(l => l.dono_id === pid);
@@ -4257,7 +4259,7 @@ async function renderPerfilCasa() {
       l => String(l.identificador_externo).endsWith(":devolucao"));
     const acerto = cota - pagou - jaAcertado;
     const nome = pid === perfil.id ? (perfil.nome || "Você")
-      : (perfilCasa && perfilCasa.parceiro_nome) || "Parceiro(a)";
+      : (perfilCasa && (perfilCasa.parceiro_nome || perfilCasa.ex_parceiro_nome)) || "Parceiro(a)";
     const linhaAcerto = Math.abs(acerto) <= 0.005
       ? `<strong style="color:#047857">Mês acertado ✓</strong>`
       : acerto > 0
@@ -4370,6 +4372,7 @@ async function renderPerfilCasa() {
   alvo.innerHTML = `
     <p class="muted">Regra: <strong>${pct}% da renda para a casa</strong> · contabilização mensal, fechando no último dia do mês.</p>
     ${bannerConvite}
+    ${perfilCasa && perfilCasa.casal_encerrado_em ? `<div class="item" style="border:2px solid #f59e0b"><strong>Saída do Perfil Casa registrada.</strong><br>Este mês ainda fecha como casal, com acerto normal. A partir de <strong>${String(perfilCasa.casal_encerrado_em).slice(0,10).split("-").reverse().join("/")}</strong>, o balanço é só de quem ficou. O histórico da Casa continua visível para os dois.</div>` : ""}
     ${bannerPendentes}
     ${proposta}
     ${blocos}
@@ -4385,9 +4388,13 @@ async function renderPerfilCasa() {
       </select></div>
       <div><label>E-mail do parceiro (opcional)</label>
         <input name="parceiro_email" type="email" value="${esc(perfilCasa?.parceiro_email || "")}" placeholder="parceiro@email.com"></div>
-      <button type="submit">${perfilCasa?.parceiro_id ? "Propor / salvar" : "Salvar Perfil Casa"}</button>
+      <button type="submit">${perfilCasa?.parceiro_id && !perfilCasa?.casal_encerrado_em ? "Propor / salvar" : "Salvar Perfil Casa"}</button>
       <span class="muted msg"></span>
-    </form>`;
+    </form>
+    ${perfilCasa && perfilCasa.parceiro_id && !perfilCasa.casal_encerrado_em ? `<div style="margin-top:18px;border-top:1px solid #e5e0f5;padding-top:12px">
+      <button type="button" id="btn-sair-casal" class="secundario" style="color:#b3261e">Sair do Perfil Casa</button>
+      <p class="muted" style="font-size:11.5px;margin:6px 0 0">Este mês fecha como casal, com acerto normal. Do mês seguinte, cada um segue sozinho. O histórico da Casa continua visível para os dois.</p>
+    </div>` : ""}`;
   const decidir = async aprovar => {
     const dados = aprovar
       ? { porcentagem: perfilCasa.proposta_porcentagem, proposta_porcentagem: null, proposta_por: null }
@@ -4460,13 +4467,23 @@ async function renderPerfilCasa() {
       await avisar("Devolução baixada ✓");
       renderPerfilCasa(); carregarLancamentos();
     }));
+  if ($("btn-sair-casal")) $("btn-sair-casal").addEventListener("click", async () => {
+    if (!(await confirmar("Sair do Perfil Casa? Este mês ainda fecha como casal, com acerto normal. Do mês seguinte, a cota do parceiro para de existir e cada um segue sozinho. O histórico da Casa continua visível para os dois.", "Sair do Perfil Casa", true))) return;
+    if (!(await confirmar("Você confirma que realmente quer sair do Perfil Casa?", "Sim, quero sair", true))) return;
+    const frase = await pedirTexto("Para confirmar, digite: quero sair do perfil casa", "Sair do Perfil Casa");
+    if (!frase || frase.trim().toLowerCase() !== "quero sair do perfil casa") { await avisar("A frase não confere. Você continua no Perfil Casa."); return; }
+    const { data: vale, error } = await db.rpc("sair_do_casal");
+    if (error) { await avisar("Não deu para sair: " + error.message); return; }
+    await avisar(`Saída registrada ✓ Vale a partir de ${String(vale).slice(0,10).split("-").reverse().join("/")}. Este mês fecha como casal.`);
+    renderPerfilCasa();
+  });
   if ($("casa-aprovar")) $("casa-aprovar").addEventListener("click", () => decidir(true));
   if ($("casa-recusar")) $("casa-recusar").addEventListener("click", () => decidir(false));
   $("form-perfil-casa").addEventListener("submit", async ev => {
     ev.preventDefault();
     const f = ev.target, novaPct = Number(f.elements.porcentagem.value);
     const msg = f.querySelector(".msg");
-    if (perfilCasa && perfilCasa.parceiro_id && novaPct !== pct) {
+    if (perfilCasa && perfilCasa.parceiro_id && !perfilCasa.casal_encerrado_em && novaPct !== pct) {
       const { error } = await db.from("perfil_casa").update(
         { proposta_porcentagem: novaPct, proposta_por: perfil.id,
           conta_casa_id: f.elements.conta_casa_id.value }).eq("id", perfilCasa.id);
@@ -4856,6 +4873,8 @@ function abrirAnteciparParcelas(id) {
     const { data: atualizadas, error } = await db.from("lancamentos").update({ pago: true })
       .in("id", escolhidas.map(l => l.id)).select("id");
     if (!error && (atualizadas || []).length !== escolhidas.length) {
+      if ((atualizadas || []).length)
+        await db.from("lancamentos").update({ pago: false }).in("id", atualizadas.map(l => l.id));
       await db.from("lancamentos").delete().eq("id", interna.id);
       f.querySelector("button[type=submit]").disabled = false;
       await avisar("Não deu para antecipar todas as parcelas. Nada foi alterado, tente de novo.");
@@ -4944,7 +4963,8 @@ function renderLembretes() {
     const aberto = soma(resumoCache, l => l.cartao_id === c.id && !l.pago && l.tipo === "despesa" && l.fatura === ref);
     if (aberto <= 0) return null;
     const [anoRef, mesRef] = ref.split("-").map(Number);
-    const venc = new Date(anoRef, mesRef - 1, Math.min(c.dia_vencimento, 28));
+    const ultimoDia = new Date(anoRef, mesRef, 0).getDate();
+    const venc = new Date(anoRef, mesRef - 1, Math.min(c.dia_vencimento, ultimoDia));
     const dias = Math.round((venc - new Date(hojeIso + "T12:00:00")) / 86400000);
     return dias <= 3 ? { nome: c.nome, dia: c.dia_vencimento, valor: aberto, dias } : null;
   }).filter(Boolean);
