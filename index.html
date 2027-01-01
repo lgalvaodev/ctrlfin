@@ -1619,8 +1619,9 @@
           <div id="imp-fatura-wrap" class="oculto"><label>Atribuição de fatura</label><select id="imp-fatura"></select></div>
           <div><label>Arquivo OFX ou CSV</label><input id="imp-arquivo" type="file" accept=".ofx,.csv,.txt"></div>
           <div><label>&nbsp;</label><button type="button" id="btn-previa" style="width:100%;margin-top:0">Ver prévia da importação</button></div>
+          <div><label>&nbsp;</label><button type="button" id="btn-conciliar" class="secundario" style="width:100%;margin-top:0">🔍 Conciliar com extrato</button></div>
         </div>
-        <div id="imp-previa"></div>
+        <div id="imp-previa"></div><div id="conciliacao-resultado"></div>
         <button type="button" id="btn-importar" class="oculto">Confirmar importação</button>
         <button type="button" id="btn-cancelar-importacao" class="secundario oculto">Cancelar importação</button>
         <span class="muted" id="imp-msg"></span>
@@ -3222,6 +3223,81 @@ $("btn-cancelar-importacao").addEventListener("click", () => {
   mostrar("btn-cancelar-importacao", false);
   $("imp-msg").textContent = ""; avisar("Importação cancelada. Nada foi importado devido ao cancelamento.");
 });
+
+// ---- Conciliação com extrato: só verificação, nada é lançado sem confirmação ----
+let conciliacaoSoExtrato = [];
+$("btn-conciliar").addEventListener("click", async () => {
+  const arq = $("imp-arquivo").files[0];
+  if (!arq) { avisar("Escolha um arquivo OFX ou CSV primeiro."); return; }
+  const destinoTipo = $("imp-destino-tipo").value;
+  const destinoId = $("imp-conta").value || null;
+  if (!destinoId) { avisar(destinoTipo === "cartao" ? "Selecione o cartão." : "Selecione a conta."); return; }
+  const texto = await arq.text();
+  const itens = /\.ofx$/i.test(arq.name) || /<OFX>/i.test(texto) ? parseOFX(texto) : parseCSV(texto);
+  if (!itens.length) { avisar("Não encontrei lançamentos nesse arquivo."); return; }
+  const extrato = itens.map(x => ({
+    tipo: destinoTipo === "cartao" ? "despesa" : (x.valor >= 0 ? "receita" : "despesa"),
+    descricao: limparDescricaoImp(x.descricao),
+    valor: Math.abs(x.valor), data: x.data,
+  }));
+  const datas = extrato.map(x => x.data).sort();
+  const sistema = resumoCache.filter(l =>
+    (destinoTipo === "cartao" ? l.cartao_id === destinoId : l.conta_id === destinoId) &&
+    !l.interna && l.data >= datas[0] && l.data <= datas[datas.length - 1]);
+  const usados = new Set();
+  const conciliados = [], soExtrato = [];
+  const dias = (a,b) => Math.abs((new Date(a) - new Date(b)) / 86400000);
+  extrato.forEach(x => {
+    const par = sistema.find(l => !usados.has(l.id) && l.tipo === x.tipo &&
+      Math.round(Math.abs(Number(l.valor)) * 100) === Math.round(x.valor * 100) &&
+      dias(l.data, x.data) <= 3);
+    if (par) { usados.add(par.id); conciliados.push({ extrato: x, sistema: par }); }
+    else soExtrato.push(x);
+  });
+  const soSistema = sistema.filter(l => !usados.has(l.id));
+  conciliacaoSoExtrato = soExtrato.map(x => ({
+    tipo: x.tipo, descricao: x.descricao, valor: x.valor, data: x.data,
+    conta_id: destinoTipo === "conta" ? destinoId : null,
+    cartao_id: destinoTipo === "cartao" ? destinoId : null,
+    fatura: destinoTipo === "cartao" ? x.data.slice(0,7) : null,
+    pago: destinoTipo === "conta", casa: false, tags: [],
+    dono_id: perfil?.id, criado_por: perfil?.id,
+  }));
+  const linha = (x, cor, rotulo) => `<div class="item"><strong style="color:${cor}">${rotulo}</strong>
+    <span class="muted">${esc(x.data.split("-").reverse().join("/"))}</span> ${esc(x.descricao)}
+    <strong style="color:${x.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${brl(Math.abs(Number(x.valor)))}</strong></div>`;
+  $("conciliacao-resultado").innerHTML = `
+    <h3>🔍 Conciliação com extrato</h3>
+    <p><strong style="color:#047857">✅ ${conciliados.length} conciliado(s)</strong> ·
+       <strong style="color:#b3261e">⚠️ ${soExtrato.length} só no extrato</strong> ·
+       <strong style="color:#d97706">⚠️ ${soSistema.length} só no sistema</strong></p>
+    <p class="muted">Nada foi lançado. A conciliação é só verificação; lançar o que falta é decisão sua, abaixo.</p>
+    ${soExtrato.length ? `<h4>Só no extrato — falta lançar</h4>` + soExtrato.map((x,i) =>
+      `<div class="item"><label style="margin:0;font-weight:400"><input type="checkbox" class="conc-lancar" data-indice="${i}" checked style="width:auto">
+       <span class="muted">${esc(x.data.split("-").reverse().join("/"))}</span> ${esc(x.descricao)}
+       <strong style="color:${x.tipo === "receita" ? "#2e7d4f" : "#b3261e"}">${brl(x.valor)}</strong></label></div>`).join("") +
+      `<button type="button" id="btn-conc-lancar" style="margin-top:8px">Lançar os marcados</button>` : ""}
+    ${soSistema.length ? `<h4>Só no sistema — confira se ainda não compensou ou se lançou errado</h4>` +
+      soSistema.map(l => linha(l, "#d97706", "Só no sistema")).join("") : ""}
+    ${conciliados.length ? `<h4>Conciliados</h4>` +
+      conciliados.map(c => linha(c.extrato, "#047857", "✅")).join("") : ""}`;
+  const btn = $("btn-conc-lancar");
+  if (btn) btn.addEventListener("click", async () => {
+    const marcados = [...document.querySelectorAll(".conc-lancar")].filter(c => c.checked)
+      .map(c => conciliacaoSoExtrato[Number(c.dataset.indice)]);
+    if (!marcados.length) { avisar("Nenhum item marcado."); return; }
+    const total = marcados.reduce((t,l) => t + Number(l.valor || 0), 0);
+    if (!(await confirmar(`Lançar ${marcados.length} item(ns) que só estavam no extrato, total ${brl(total)}?`, "Lançar"))) return;
+    btn.disabled = true;
+    const { error } = await db.from("lancamentos").insert(marcados);
+    btn.disabled = false;
+    if (error) { avisar("Erro: " + error.message); return; }
+    $("conciliacao-resultado").innerHTML = "";
+    await carregarLancamentos(); await carregarResumo();
+    avisar(`✅ ${marcados.length} lançamento(s) criado(s) a partir da conciliação.`);
+  });
+});
+
 
 
 let consultaCache = [];
