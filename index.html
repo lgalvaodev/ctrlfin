@@ -4551,20 +4551,25 @@ async function restaurarBackup() {
   const total = tabelas.reduce((soma, t) => soma + (dados[t] || []).length, 0);
   const ok = await confirmar(`Restaurar ${total} registros deste backup? O que já existe no sistema não será duplicado nem alterado.`);
   if (!ok) return;
+  let novos = 0, conferidos = 0;
   try {
-    let gravados = 0;
     for (const tabela of tabelas) {
-      const registros = (dados[tabela] || []).map(r => ({ ...r, dono_id: perfil.id }));
+      const registros = (dados[tabela] || []).map(r => ({ ...r, dono_id: perfil.id, criado_por: perfil.id }));
       for (let i = 0; i < registros.length; i += 500) {
         const lote = registros.slice(i, i + 500);
-        const { error } = await db.from(tabela).upsert(lote, { onConflict: "id", ignoreDuplicates: true });
+        const { data: inseridos, error } = await db.from(tabela)
+          .upsert(lote, { onConflict: "id", ignoreDuplicates: true }).select("id");
         if (error) throw error;
-        gravados += lote.length;
+        novos += (inseridos || []).length;
+        conferidos += lote.length;
       }
     }
     await carregar();
-    await avisar(`Backup restaurado: ${gravados} registros conferidos, sem duplicar o que já existia.`);
-  } catch (e) { await avisar("Erro ao restaurar: " + e.message); }
+    await avisar(`Backup restaurado: ${novos} registro(s) novo(s) gravado(s), ${conferidos - novos} já existia(m) e não foi(ram) duplicado(s).`);
+  } catch (e) {
+    await carregar();
+    await avisar(`Restauração interrompida: ${novos} registro(s) novo(s) já gravado(s) antes do erro. Nada foi duplicado. Erro: ` + e.message);
+  }
 }
 function preencherPerfil() {
   if (!perfil) return;
@@ -4838,6 +4843,7 @@ function abrirAnteciparParcelas(id) {
     const escolhidas = futuras.slice(0, Number(f.elements.qtd.value));
     const total = escolhidas.reduce((t,l) => t + Number(l.valor || 0), 0);
     if (!f.elements.conta.value) { await avisar("Cadastre uma conta primeiro."); return; }
+    if (f.elements.data.value > hojeIso) { await avisar("A data do pagamento não pode ser futura. Antecipar é pagar hoje ou antes."); return; }
     if (!(await confirmar(`Antecipar ${escolhidas.length} parcela(s) de ${esc(base.descricao)}, total ${brl(total)}, saindo da conta escolhida?\n\nElas viram Pagas e saem das faturas futuras.`, "Antecipar", true))) return;
     f.querySelector("button[type=submit]").disabled = true;
     const { data: interna, error: erroInterna } = await db.from("lancamentos").insert([{
@@ -4847,8 +4853,14 @@ function abrirAnteciparParcelas(id) {
       pago: true, interna: true, recorrente: false, tags: [],
     }]).select().single();
     if (erroInterna) { f.querySelector("button[type=submit]").disabled = false; await avisar("Não deu para registrar: " + erroInterna.message); return; }
-    const { error } = await db.from("lancamentos").update({ pago: true })
-      .in("id", escolhidas.map(l => l.id));
+    const { data: atualizadas, error } = await db.from("lancamentos").update({ pago: true })
+      .in("id", escolhidas.map(l => l.id)).select("id");
+    if (!error && (atualizadas || []).length !== escolhidas.length) {
+      await db.from("lancamentos").delete().eq("id", interna.id);
+      f.querySelector("button[type=submit]").disabled = false;
+      await avisar("Não deu para antecipar todas as parcelas. Nada foi alterado, tente de novo.");
+      return;
+    }
     if (error) {
       await db.from("lancamentos").delete().eq("id", interna.id);
       f.querySelector("button[type=submit]").disabled = false;
