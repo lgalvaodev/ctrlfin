@@ -1337,7 +1337,7 @@
 
     <div id="pagina-casa" class="oculto">
       <div class="card">
-        <h2>🏠 Perfil Casa</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="margin:0">🏠 Perfil Casa</h2><div id="casa-filtro-topo"></div></div>
         <div id="casa-conteudo"><p class="muted">Carregando…</p></div>
       </div>
     </div>
@@ -4295,6 +4295,38 @@ async function renderPerfilCasa() {
   }).join("");
   const casaLancs = todos.filter(l => l.casa && l.tipo === "despesa" && !l.interna);
   const gastou = soma(casaLancs, () => true);
+  const quebraCasa = (() => {
+    if (!casaLancs.length || gastou <= 0) return "";
+    const pctFmt = v => Math.round(v / gastou * 100) + "%";
+    const tipos = ["Fixa", "Variável", "Extra", "Sem tipo"].map(t => ({
+      nome: t,
+      valor: soma(casaLancs, l => {
+        const tags = l.tags || [];
+        const achado = ["Fixa", "Variável", "Extra"].find(x => tags.includes(x));
+        return (achado || "Sem tipo") === t;
+      }),
+    })).filter(t => t.valor > 0);
+    const cores = { "Fixa": "#6d28d9", "Variável": "#a78bfa", "Extra": "#f59e0b", "Sem tipo": "#c4b5fd" };
+    const porCat = {};
+    casaLancs.forEach(l => {
+      const nome = l.categoria_id ? nomeDe(categoriasCache, l.categoria_id) : "Sem categoria";
+      porCat[nome] = (porCat[nome] || 0) + Number(l.valor || 0);
+    });
+    const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+    const maiores = [...casaLancs].sort((a, b) => Number(b.valor) - Number(a.valor));
+    const linha = (nome, valor, extra) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #e5e0f5"><span>${esc(nome)}</span><span><strong>${brl(valor)}</strong>${extra ? ` <span class="muted">${extra}</span>` : ""}</span></div>`;
+    return `<div class="item" style="margin-top:12px;background:#fff">
+      <h3 style="margin:0 0 4px">🏠 Para onde foi o dinheiro da Casa — ${MESES[mes-1]}/${ano}</h3>
+      <p class="muted" style="margin:0 0 12px">Só despesas da Casa do mês selecionado, dos dois.</p>
+      <strong style="color:#6d28d9">Por tipo</strong>
+      ${tipos.map(t => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${t.nome}</span><strong>${brl(t.valor)} · ${pctFmt(t.valor)}</strong></div><div style="background:#ede9fe;height:12px;border-radius:6px"><div style="width:${Math.max(2, t.valor / gastou * 100)}%;height:12px;border-radius:6px;background:${cores[t.nome]}"></div></div></div>`).join("")}
+      <div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:14px">
+        <div style="flex:1;min-width:260px"><strong style="color:#6d28d9">Por categoria</strong><div style="max-height:320px;overflow-y:auto;padding-right:6px">${cats.map(([n, v]) => linha(n, v, pctFmt(v))).join("")}</div></div>
+        <div style="flex:1;min-width:260px"><strong style="color:#6d28d9">Maiores despesas da Casa</strong><div style="max-height:320px;overflow-y:auto;padding-right:6px">${maiores.map(l => linha(l.descricao, Number(l.valor), pctFmt(Number(l.valor)))).join("")}</div></div>
+      </div>
+      <p class="muted" style="font-size:11.5px;margin:10px 0 0">Despesa sem tag Fixa, Variável ou Extra aparece como “Sem tipo”.</p>
+    </div>`;
+  })();
   const proposta = perfilCasa && perfilCasa.proposta_porcentagem && perfilCasa.proposta_por !== perfil.id
     ? `<div class="item" style="border:2px solid #f59e0b"><strong>🔔 Aprovação pendente:</strong>
        mudar a regra de ${pct}% para ${perfilCasa.proposta_porcentagem}%, valendo no mês da aprovação.
@@ -4331,7 +4363,7 @@ async function renderPerfilCasa() {
   });
   const maiorCasa = Math.max(...anoCasa.flatMap(m => [m.rec, m.des]), 1);
   const graficoCasa = `<h3 style="margin:18px 0 4px">📈 Casa no ano (Cotas x Despesas)</h3>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin:6px 0;flex-wrap:wrap;max-width:100%;box-sizing:border-box;padding-right:2px"><div style="flex:0 1 150px;min-width:0"><label>Mês</label><select id="casa-mes"><option value="0" ${mesCasaSel === 0 ? "selected" : ""}>Ano inteiro</option>${["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].map((n,i) => `<option value="${i+1}" ${i+1 === mesCasaSel ? "selected" : ""}>${n}</option>`).join("")}</select></div><div style="flex:0 1 110px;min-width:0"><label>Ano</label><select id="casa-ano">${[...new Set([ano + 1, ano, ...resumoCache.map(l => Number((l.data || "").slice(0,4))).filter(Boolean)])].sort((a,b) => b - a).map(a => `<option ${a === anoCasaSel ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
+    
     <div class="kpis" style="margin:8px 0">${kpisHtml(cotasGrafico ? cotasGrafico.filter(c => mesCasaSel === 0 || c.mes === mesCasaSel).reduce((t, c) => t + Number(c.cota || 0), 0) : soma((lancsAno || []).filter(l => mesCasaSel === 0 || noMes(l, anoCasaSel, mesCasaSel)), l => l.tipo === "receita" && l.pago && fazParte(l)) * pct / 100, soma(casaAno.filter(l => mesCasaSel === 0 || noMes(l, anoCasaSel, mesCasaSel)), l => !l.interna && l.tipo === "despesa"), 0, mesCasaSel === 0 ? "do ano" : "do mês", mesCasaSel === 0 ? ["Cotas da casa no ano", "Despesas assumidas no ano", "Resultado apurado do ano"] : ["Cotas da casa no mês", "Despesas assumidas no mês", "Resultado apurado do mês"])}</div>
     <p class="muted" style="margin:0 0 8px">Só lançamentos marcados Casa · Clique em uma barra para detalhar o mês · <span style="color:#2e9e6b">■ Cotas da casa</span> <span style="color:#e5484d">■ Despesas</span></p>
     <div class="grafico-barras">` + anoCasa.map(m => `
@@ -4369,7 +4401,9 @@ async function renderPerfilCasa() {
            <div style="margin-top:8px"><button type="button" class="btn-baixar-devolucao" data-id="${esc(pd.id)}" data-valor="${pd.valor}" data-chave="${esc(String(pd.identificador_externo).replace(/:pendente$/, ""))}">Baixar devolução</button></div>`
         : `— aguardando saldo na Conta da Casa (saldo atual: ${brl(saldoCasaAtual)}).`}
     </div>`).join("");
+  if ($("casa-filtro-topo")) $("casa-filtro-topo").innerHTML = `<div style="display:flex;gap:8px;justify-content:flex-end;margin:0;flex-wrap:nowrap;max-width:100%;box-sizing:border-box;padding-right:2px"><div style="flex:0 0 150px;min-width:0"><label>Mês</label><select id="casa-mes"><option value="0" ${mesCasaSel === 0 ? "selected" : ""}>Ano inteiro</option>${["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].map((n,i) => `<option value="${i+1}" ${i+1 === mesCasaSel ? "selected" : ""}>${n}</option>`).join("")}</select></div><div style="flex:0 0 110px;min-width:0"><label>Ano</label><select id="casa-ano">${[...new Set([ano + 1, ano, ...resumoCache.map(l => Number((l.data || "").slice(0,4))).filter(Boolean)])].sort((a,b) => b - a).map(a => `<option ${a === anoCasaSel ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>`;
   alvo.innerHTML = `
+    
     <p class="muted">Regra: <strong>${pct}% da renda para a casa</strong> · contabilização mensal, fechando no último dia do mês.</p>
     ${bannerConvite}
     ${perfilCasa && perfilCasa.casal_encerrado_em ? `<div class="item" style="border:2px solid #f59e0b"><strong>Saída do Perfil Casa registrada.</strong><br>Este mês ainda fecha como casal, com acerto normal. A partir de <strong>${String(perfilCasa.casal_encerrado_em).slice(0,10).split("-").reverse().join("/")}</strong>, o balanço é só de quem ficou. O histórico da Casa continua visível para os dois.</div>` : ""}
@@ -4378,6 +4412,7 @@ async function renderPerfilCasa() {
     ${blocos}
     <p><strong>Casa gastou no mês: ${brl(gastou)}</strong></p>
     ${graficoCasa}
+    ${quebraCasa}
     ${perfilCasa && perfilCasa.conta_casa_id ? (() => { const cc = contasCache.find(c => c.id === perfilCasa.conta_casa_id); return cc ? `<p>Saldo da Conta da Casa (${esc(cc.nome)}) no fim de ${MESES[mes-1]}/${ano}: <strong style="font-size:20px;color:#6d28d9">${brl(saldoConta(cc, fim))}</strong></p>` : ""; })() : ""}
     <form id="form-perfil-casa" style="margin-top:14px">
       <div><label>Porcentagem da casa (%)</label>
